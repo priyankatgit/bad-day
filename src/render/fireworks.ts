@@ -15,7 +15,7 @@ const rand = (a: number, b: number) => a + Math.random() * (b - a), clamp = (x: 
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 
 /** Soft lights, placed afresh every frame. */
-class Glows {
+export class Glows {
   private n = 0; private pos: THREE.BufferAttribute; private info: THREE.BufferAttribute; readonly points: THREE.Points; readonly mat: THREE.ShaderMaterial;
   constructor(scene: THREE.Object3D, readonly max: number) {
     const g = new THREE.BufferGeometry(); this.pos = new THREE.BufferAttribute(new Float32Array(max * 3), 3); this.info = new THREE.BufferAttribute(new Float32Array(max * 4), 4); g.setAttribute('position', this.pos); g.setAttribute('aI', this.info); g.setDrawRange(0, 0);
@@ -40,7 +40,7 @@ function holeModel(scene: THREE.Scene) {
   return { group, u, disc, halo };
 }
 
-function rocketModel(env: THREE.Texture): THREE.Group {
+export function rocketModel(env: THREE.Texture): THREE.Group {
   const g = new THREE.Group(), tube = (r1: number, r2: number, len: number, z: number) => new THREE.CylinderGeometry(r1, r2, len, 14).rotateX(Math.PI / 2).translate(0, 0, z), fin = (a: number) => new THREE.BoxGeometry(0.012, 0.11, 0.14).translate(0, 0.075, -0.24).rotateZ(a);
   g.add(new THREE.Mesh(merge([tube(0.002, 0.056, 0.15, 0.3)]), new THREE.MeshStandardMaterial({ color: 0xa81d16, roughness: 0.35, metalness: 0.3, envMap: env })), new THREE.Mesh(merge([tube(0.056, 0.056, 0.46, 0), tube(0.036, 0.05, 0.07, -0.26), ...[0, 1, 2, 3].map(i => fin(i * Math.PI / 2))]), new THREE.MeshStandardMaterial({ color: 0x3a3d34, roughness: 0.45, metalness: 0.6, envMap: env }))); g.visible = false; return g;
 }

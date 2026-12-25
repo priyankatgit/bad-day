@@ -23,6 +23,11 @@ test('it leans into its moves', () => {
 test('buildings stop it with a scrape, not with death', () => {
   const ev = run(4, { moveZ: 1 }); expect(f.heli.pos.z).toBeGreaterThan(-50); expect(of(ev, 'scrape').length).toBeGreaterThan(0); expect(f.heli.hp).toBeLessThan(100); expect(f.heli.hp).toBeGreaterThan(50); expect(f.phase).not.toBe('dead');
 });
+test('a bridge can be flown under, over, and shot under', () => {
+  f.boxes = [{ x: 0, z: -60, w: 80, d: 8, h: 0, low: -2 }]; f.heli.pos.y = -12; const ev = run(4, { moveZ: 1 }); expect(f.heli.pos.z).toBeLessThan(-70); expect(of(ev, 'scrape')).toHaveLength(0);
+  f.heli = { ...f.heli, pos: { x: 0, y: -4, z: -40 }, vel: { x: 0, y: 0, z: 0 } }; run(3, { moveZ: 1 }); expect(f.heli.pos.y < -4.4 || f.heli.pos.z > -53.1).toBe(true);
+  f.heli = { ...f.heli, pos: { x: 0, y: -14, z: 0 }, vel: { x: 0, y: 0, z: 0 } }; const c = add('carrier', 0, -14, -110); run(0.3, { guns: true }); expect(c.hp).toBeLessThan(FOES.carrier.hp);
+});
 test('it can fly over a building, and never leaves the city or goes under the street', () => {
   f.heli.pos.y = 60; run(3, { moveZ: 1 }); expect(f.heli.pos.z).toBeLessThan(-60);
   run(20, { moveZ: 1, lift: 1 }); expect(Math.hypot(f.heli.pos.x, f.heli.pos.z)).toBeLessThanOrEqual(261); expect(f.heli.pos.y).toBeLessThanOrEqual(131); run(14, { lift: -1 }); expect(f.heli.pos.y).toBeGreaterThanOrEqual(-25);

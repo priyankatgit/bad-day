@@ -1,7 +1,7 @@
 import type { Vec3 } from './types';
 
 /** The helicopter over the city. Metres and seconds, y up, y 0 is the hero's roof. */
-export interface Box { x: number; z: number; w: number; d: number; /** Height of the top. */ h: number }
+export interface Box { x: number; z: number; w: number; d: number; /** Height of the top. */ h: number; /** Height of the underside, for bridges. Without it, it stands on the ground. */ low?: number }
 export type FoeKind = 'darter' | 'carrier';
 export const FOES: Record<FoeKind, { hp: number; radius: number; speed: number }> = { darter: { hp: 45, radius: 2.2, speed: 27 }, carrier: { hp: 900, radius: 9, speed: 5 } };
 export const AIR_WAVES: { darters: number; carriers: number; interval: number }[] = [{ darters: 16, carriers: 0, interval: 0.8 }, { darters: 14, carriers: 2, interval: 1 }, { darters: 22, carriers: 3, interval: 0.8 }];
@@ -38,11 +38,11 @@ export function hitBoxes(boxes: Box[], o: Vec3, d: Vec3): number {
   let best = Infinity;
   for (const b of boxes) {
     let near = 0, far = best; const side = (p: number, v: number, lo: number, hi: number) => { if (Math.abs(v) < 1e-9) { if (p < lo || p > hi) far = -1; return; } const a = (lo - p) / v, c = (hi - p) / v; near = Math.max(near, Math.min(a, c)); far = Math.min(far, Math.max(a, c)); };
-    side(o.x, d.x, b.x - b.w / 2, b.x + b.w / 2); side(o.z, d.z, b.z - b.d / 2, b.z + b.d / 2); side(o.y, d.y, -400, b.h); if (near <= far && near < best) best = near;
+    side(o.x, d.x, b.x - b.w / 2, b.x + b.w / 2); side(o.z, d.z, b.z - b.d / 2, b.z + b.d / 2); side(o.y, d.y, b.low ?? -400, b.h); if (near <= far && near < best) best = near;
   }
   return best;
 }
-const inside = (boxes: Box[], p: Vec3, r = 0) => boxes.find(b => p.y < b.h + r && Math.abs(p.x - b.x) < b.w / 2 + r && Math.abs(p.z - b.z) < b.d / 2 + r);
+const inside = (boxes: Box[], p: Vec3, r = 0) => boxes.find(b => p.y < b.h + r && p.y > (b.low ?? -400) - r && Math.abs(p.x - b.x) < b.w / 2 + r && Math.abs(p.z - b.z) < b.d / 2 + r);
 function hitSphere(o: Vec3, d: Vec3, c: Vec3, r: number): number { const m = sub(o, c), b = dot(m, d), k = dot(m, m) - r * r, disc = b * b - k; if (disc < 0 || (k > 0 && b > 0)) return Infinity; return Math.max(0, -b - Math.sqrt(disc)); }
 
 function hurtHeli(f: Flight, amount: number, events: FlightEvent[]): void {
@@ -54,8 +54,8 @@ function fly(f: Flight, i: FlightInput, dt: number, events: FlightEvent[]): void
   h.yaw = i.yaw; h.pitch = i.pitch; const lean = 1 - Math.exp(-dt * 4); h.roll += (-i.moveX * 0.34 + Math.max(-0.3, Math.min(0.3, turn * 0.12)) - h.roll) * lean; h.nose += (-i.moveZ * 0.2 - h.nose) * lean;
   h.pos = add(h.pos, h.vel, dt); h.scrapeIn = Math.max(0, h.scrapeIn - dt);
   for (const b of f.boxes) {
-    const r = HELI.radius, dx = h.pos.x - b.x, dz = h.pos.z - b.z, px = b.w / 2 + r - Math.abs(dx), pz = b.d / 2 + r - Math.abs(dz), py = b.h + 2 - h.pos.y; if (px <= 0 || pz <= 0 || py <= 0) continue;
-    const axis = py <= px && py <= pz ? 'y' : px < pz ? 'x' : 'z', way = axis === 'y' ? 1 : axis === 'x' ? Math.sign(dx) || 1 : Math.sign(dz) || 1, hard = -h.vel[axis] * way; h.pos[axis] += way * (axis === 'y' ? py : axis === 'x' ? px : pz); if (hard > 0) h.vel[axis] *= -0.35;
+    const r = HELI.radius, dx = h.pos.x - b.x, dz = h.pos.z - b.z, px = b.w / 2 + r - Math.abs(dx), pz = b.d / 2 + r - Math.abs(dz), top = b.h + 2 - h.pos.y, under = h.pos.y + r - (b.low ?? -400), py = Math.min(top, under); if (px <= 0 || pz <= 0 || py <= 0) continue;
+    const axis = py <= px && py <= pz ? 'y' : px < pz ? 'x' : 'z', way = axis === 'y' ? (top < under ? 1 : -1) : axis === 'x' ? Math.sign(dx) || 1 : Math.sign(dz) || 1, hard = -h.vel[axis] * way; h.pos[axis] += way * (axis === 'y' ? py : axis === 'x' ? px : pz); if (hard > 0) h.vel[axis] *= -0.35;
     if (hard > 5 && h.scrapeIn <= 0) { h.scrapeIn = 0.5; events.push({ type: 'scrape', pos: { ...h.pos }, hard }); hurtHeli(f, Math.min(12, hard * 0.3), events); }
   }
   const flat = Math.hypot(h.pos.x, h.pos.z); if (flat > HELI.far) { const k = HELI.far / flat; h.pos.x *= k; h.pos.z *= k; const out = (h.vel.x * h.pos.x + h.vel.z * h.pos.z) / HELI.far ** 2; if (out > 0) { h.vel.x -= h.pos.x * out; h.vel.z -= h.pos.z * out; } }
