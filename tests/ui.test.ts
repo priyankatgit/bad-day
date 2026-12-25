@@ -42,8 +42,9 @@ test('a quick tap between frames is not lost', () => {
 });
 test('number keys and wheel choose guns', () => {
   key('keydown', 'Digit3'); expect(input.read().gun).toBe('sniper'); expect(input.read().gun).toBeNull();
-  window.dispatchEvent(new WheelEvent('wheel', { deltaY: 100 })); expect(input.read('sniper').gun).toBe('shotgun');
-  window.dispatchEvent(new WheelEvent('wheel', { deltaY: -100 })); expect(input.read('shotgun').gun).toBe('sniper');
+  window.dispatchEvent(new WheelEvent('wheel', { deltaY: 100 })); expect(input.read('blackhole').gun).toBe('shotgun');
+  window.dispatchEvent(new WheelEvent('wheel', { deltaY: -100 })); expect(input.read('shotgun').gun).toBe('blackhole');
+  key('keydown', 'Digit8'); expect(input.read().gun).toBe('blackhole');
 });
 test('looking up and down stops before flipping over', () => {
   input.look(0, -99999, 1); expect(input.read().pitch).toBeLessThan(Math.PI / 2);

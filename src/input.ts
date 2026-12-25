@@ -9,7 +9,7 @@ export function createInput(el: HTMLElement) {
   const off = new AbortController(), on = { signal: off.signal };
   const press = (k: string) => { if (!self.enabled) return; if (!held.has(k)) tapped.add(k); held.add(k); };
   const clear = () => { held.clear(); tapped.clear(); gun = null; wheel = 0; };
-  const digits: Record<string, GunId> = { Digit1: 'shotgun', Digit2: 'minigun', Digit3: 'sniper' };
+  const digits: Record<string, GunId> = Object.fromEntries(GUN_ORDER.map((g, i) => [`Digit${i + 1}`, g]));
   window.addEventListener('keydown', e => { if (!self.enabled) return; if (e.code === 'Space') e.preventDefault(); if (!e.repeat && digits[e.code]) gun = digits[e.code]; press(e.code); }, on);
   window.addEventListener('keyup', e => held.delete(e.code), on);
   window.addEventListener('mousedown', e => press(`Mouse${e.button}`), on);

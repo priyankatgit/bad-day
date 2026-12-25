@@ -23,6 +23,7 @@ export function stepWeapon(w: Weapon, spec: GunSpec, fire: boolean, reload: bool
   const ready = spec.spinUp === 0 || w.spin >= 1;
   if (trigger && ready && w.ammo > 0 && w.cooldown <= 1e-9) {
     if (!endless) w.ammo--;
+    if (spec.charge) w.spin = 0;
     w.cooldown += spec.fireInterval; events.push('fired');
     w.heat += spec.heatPerShot;
     if (w.heat >= 1) { w.heat = 1; if (!endless) { w.overheated = true; events.push('overheated'); } }

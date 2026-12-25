@@ -21,9 +21,10 @@ export function weakSpot(t: Target): Vec3 {
   return { x: t.pos.x - Math.sin(t.facing) * reach, y: t.pos.y + s.weakHeight, z: t.pos.z - Math.cos(t.facing) * reach };
 }
 
-export function hitCreature(origin: Vec3, dir: Vec3, t: Target): { distance: number; weak: boolean } | null {
+/** girth makes the shot thicker. */
+export function hitCreature(origin: Vec3, dir: Vec3, t: Target, girth = 0): { distance: number; weak: boolean } | null {
   const s = CREATURES[t.kind];
-  const body = rayEllipsoid(origin, dir, { x: t.pos.x, y: t.pos.y + s.height / 2, z: t.pos.z }, s.radius, s.height / 2);
+  const body = rayEllipsoid(origin, dir, { x: t.pos.x, y: t.pos.y + s.height / 2, z: t.pos.z }, s.radius + girth, s.height / 2 + girth);
   const weak = rayEllipsoid(origin, dir, weakSpot(t), s.weakRadius, s.weakRadius);
   if (weak !== null && (body === null || weak <= body)) return { distance: weak, weak: true };
   return body === null ? null : { distance: body, weak: false };

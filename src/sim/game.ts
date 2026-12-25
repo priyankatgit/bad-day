@@ -4,18 +4,21 @@ import { GUNS, GUN_ORDER, SWITCH_TIME, type GunId } from '../data/guns';
 import { BREAK_SECONDS, LONG_KILL, WAVES } from '../data/waves';
 import { hitCover, hitCreature } from './hit';
 import { avoidCover, createPlayer, damagePlayer, EYE, stepPlayer } from './player';
+import { launch, stepBurning, stepHoles, stepShells, zap, type Hole, type Shell } from './ordnance';
 import type { Input, Player, Vec3 } from './types';
 import { createWeapon, pelletDirections, stepWeapon, type Weapon } from './weapon';
 
 export interface Creature {
   id: number; kind: CreatureKind; pos: Vec3; facing: number; push: Vec3; velY: number; hp: number; attackIn: number;
   falling: boolean; frozen: boolean; holdZ: number; screamIn: number;
+  /** Seconds left on fire, and stiff from a shock. pull 0 to 1: how firmly a black hole holds it. */
+  burn?: number; stun?: number; pull?: number;
 }
 export interface Stats { shots: number; kills: number; damage: number; weakHits: number; thrown: number; longest: number; time: number }
 export interface Game {
   phase: 'fighting' | 'break' | 'dead' | 'won'; phaseLeft: number; wave: number; queue: CreatureKind[]; spawnIn: number;
   player: Player; guns: Record<GunId, Weapon>; current: GunId; switchLeft: number; creatures: Creature[];
-  nextId: number; sinceLongKill: number; stats: Stats;
+  shells: Shell[]; holes: Hole[]; nextId: number; sinceLongKill: number; stats: Stats;
   /** Guns never stop to reload. On unless the player asks for reloading. */
   fullAmmo: boolean;
 }
@@ -27,6 +30,9 @@ export type GameEvent =
   | { type: 'killed'; id: number; kind: CreatureKind; pos: Vec3; dir: Vec3; gun: GunId | null; weak: boolean; fell: boolean }
   | { type: 'longKill'; id: number; kind: CreatureKind; from: Vec3; pos: Vec3; dir: Vec3; distance: number }
   | { type: 'playerHit'; from: Vec3; amount: number } | { type: 'playerDied' }
+  | { type: 'blast'; gun: GunId; pos: Vec3; radius: number; kills: number } | { type: 'opened'; id: number; pos: Vec3 }
+  /** links: the bodies it runs through, in order, or the one place it ends. */
+  | { type: 'arc'; from: Vec3; links: Vec3[] }
   | { type: 'scream'; pos: Vec3 }
   | { type: 'waveStart' | 'waveCleared'; wave: number } | { type: 'won' };
 
@@ -42,12 +48,12 @@ function fillQueue(g: Game, rng: Rng): void {
   g.queue = q; g.spawnIn = 0.5;
 }
 
-const freshGuns = (): Record<GunId, Weapon> => ({ shotgun: createWeapon(GUNS.shotgun), minigun: createWeapon(GUNS.minigun), sniper: createWeapon(GUNS.sniper) });
+const freshGuns = (): Record<GunId, Weapon> => Object.fromEntries(GUN_ORDER.map(id => [id, createWeapon(GUNS[id])])) as Record<GunId, Weapon>;
 
 export function createGame(rng: Rng = Math.random): Game {
   const g: Game = {
     phase: 'fighting', phaseLeft: 0, wave: 0, queue: [], spawnIn: 0, player: createPlayer(), guns: freshGuns(), current: 'shotgun',
-    switchLeft: 0, creatures: [], nextId: 1, sinceLongKill: Infinity, fullAmmo: true,
+    switchLeft: 0, creatures: [], shells: [], holes: [], nextId: 1, sinceLongKill: Infinity, fullAmmo: true,
     stats: { shots: 0, kills: 0, damage: 0, weakHits: 0, thrown: 0, longest: 0, time: 0 },
   };
   fillQueue(g, rng);
@@ -55,7 +61,7 @@ export function createGame(rng: Rng = Math.random): Game {
 }
 
 export function restartWave(g: Game, rng: Rng = Math.random): void {
-  g.phase = 'fighting'; g.creatures = []; g.player = createPlayer(); g.guns = freshGuns(); g.switchLeft = 0;
+  g.phase = 'fighting'; g.creatures = []; g.shells = []; g.holes = []; g.player = createPlayer(); g.guns = freshGuns(); g.switchLeft = 0;
   fillQueue(g, rng);
 }
 
@@ -85,13 +91,13 @@ function spawn(g: Game, dt: number, rng: Rng): void {
   g.creatures.push(makeCreature(g, kind, pos, rng));
 }
 
-function kill(g: Game, c: Creature, dir: Vec3, gun: GunId | null, weak: boolean, fell: boolean, events: GameEvent[], rng: Rng): void {
+export function kill(g: Game, c: Creature, dir: Vec3, gun: GunId | null, weak: boolean, fell: boolean, events: GameEvent[], rng: Rng, split = true): void {
   g.creatures.splice(g.creatures.indexOf(c), 1);
   g.stats.kills++;
   if (g.player.hp > 0 && g.player.hp < 100) g.player.hp = Math.min(100, g.player.hp + KILL_HEAL);
   if (fell) g.stats.thrown++;
   events.push({ type: 'killed', id: c.id, kind: c.kind, pos: { ...c.pos }, dir: { ...dir }, gun, weak, fell });
-  if (fell) return;
+  if (fell || !split) return;
   const n = CREATURES[c.kind].splitsInto;
   for (let i = 0; i < n; i++) {
     const side = i % 2 ? 1 : -1;
@@ -108,14 +114,16 @@ function shoot(g: Game, input: Input, events: GameEvent[], rng: Rng): void {
   const fired: Extract<GameEvent, { type: 'fired' }> = { type: 'fired', gun: id, from, ends: [] };
   events.push(fired);
   g.stats.shots++;
+  if (spec.kind === 'shell') { launch(g, id, from, aimDirection(input.yaw, input.pitch)); return; }
+  if (spec.kind === 'arc') { zap(g, from, aimDirection(input.yaw, input.pitch), events, rng); return; }
   const hurt = new Map<Creature, { count: number; dir: Vec3; weak: boolean; pos: Vec3 }>();
 
   for (const dir of pelletDirections(aimDirection(input.yaw, input.pitch), spec, rng)) {
-    const cover = hitCover(from, dir);
+    const cover = spec.through ? Infinity : hitCover(from, dir);
     const floor = dir.y < 0 ? -from.y / dir.y : Infinity;
     const floorHit = floor < Infinity && isSupported(from.x + dir.x * floor, from.z + dir.z * floor) ? floor : Infinity;
     const wall = Math.min(spec.range, cover, floorHit);
-    const hits = g.creatures.flatMap(c => { const h = hitCreature(from, dir, c); return h && h.distance < wall ? [{ c, ...h }] : []; })
+    const hits = g.creatures.flatMap(c => { const h = hitCreature(from, dir, c, spec.girth); return h && h.distance < wall ? [{ c, ...h }] : []; })
       .sort((a, b) => a.distance - b.distance).slice(0, spec.pierce);
     for (const h of hits) {
       const pos = { x: from.x + dir.x * h.distance, y: from.y + dir.y * h.distance, z: from.z + dir.z * h.distance };
@@ -142,7 +150,7 @@ function shoot(g: Game, input: Input, events: GameEvent[], rng: Rng): void {
     if (c.hp > 0) continue;
     const distance = Math.hypot(h.pos.x - from.x, h.pos.y - from.y, h.pos.z - from.z);
     g.stats.longest = Math.max(g.stats.longest, distance);
-    kill(g, c, h.dir, id, h.weak, false, events, rng);
+    kill(g, c, h.dir, id, h.weak, false, events, rng, id !== 'railgun');
     if (id === 'sniper' && distance > LONG_KILL.distance && distance > (far?.distance ?? 0)) far = { type: 'longKill', id: c.id, kind: c.kind, from, pos: h.pos, dir: h.dir, distance };
   }
   const endsWave = !g.creatures.length && !g.queue.length;
@@ -154,6 +162,12 @@ function moveCreatures(g: Game, input: Input, dt: number, events: GameEvent[], r
   const boost = g.creatures.some(c => c.kind === 'screamer') ? SCREAM_SPEED : 1;
   for (const c of [...g.creatures]) {
     const s = CREATURES[c.kind];
+    if (c.pull) continue;
+    if (!c.falling && c.pos.y > 0) {
+      c.velY -= 20 * dt; c.pos.y += c.velY * dt; c.pos.x += c.push.x * dt; c.pos.z += c.push.z * dt;
+      if (c.pos.y <= 0) { if (isSupported(c.pos.x, c.pos.z)) c.pos.y = c.velY = 0; else c.falling = true; }
+      continue;
+    }
     if (c.falling) {
       c.velY -= 18 * dt; c.pos.y += c.velY * dt; c.pos.x += c.push.x * dt; c.pos.z += c.push.z * dt;
       if (c.pos.y < -25) kill(g, c, { x: 0, y: -1, z: 0 }, null, false, true, events, rng);
@@ -165,6 +179,7 @@ function moveCreatures(g: Game, input: Input, dt: number, events: GameEvent[], r
     const fade = Math.exp(-6 * dt); c.push.x *= fade; c.push.z *= fade;
 
     if (c.pos.y < 0) { c.pos.y = Math.min(0, c.pos.y + 4 * dt); continue; }
+    if (c.stun) continue;
 
     const px = p.pos.x - c.pos.x, pz = p.pos.z - c.pos.z, range = Math.hypot(px, pz) || 1;
     c.facing = Math.atan2(-px, -pz);
@@ -196,10 +211,10 @@ function moveCreatures(g: Game, input: Input, dt: number, events: GameEvent[], r
 function separate(all: Creature[]): void {
   for (let i = 0; i < all.length; i++) {
     const a = all[i];
-    if (a.falling || a.pos.y < 0) continue;
+    if (a.falling || a.pull || a.pos.y < 0 || a.pos.y > 0.5) continue;
     for (let j = i + 1; j < all.length; j++) {
       const b = all[j];
-      if (b.falling || b.pos.y < 0) continue;
+      if (b.falling || b.pull || b.pos.y < 0 || b.pos.y > 0.5) continue;
       const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, min = CREATURES[a.kind].radius + CREATURES[b.kind].radius, d = Math.hypot(dx, dz);
       if (d >= min) continue;
       const nx = d > 1e-6 ? dx / d : 1, nz = d > 1e-6 ? dz / d : 0, half = (min - d) / 2;
@@ -230,6 +245,7 @@ export function stepGame(g: Game, input: Input, dt: number, rng: Rng): GameEvent
     }
   }
 
+  stepShells(g, dt, events, rng); stepHoles(g, dt, events, rng); stepBurning(g, dt, events, rng);
   if (g.phase === 'fighting') spawn(g, dt, rng);
   moveCreatures(g, input, dt, events, rng);
 

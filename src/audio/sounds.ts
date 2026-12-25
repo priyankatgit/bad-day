@@ -1,3 +1,4 @@
+import { HOLE, type GunId } from '../data/guns';
 import type { Game, GameEvent } from '../sim/game';
 import type { Vec3 } from '../sim/types';
 import type { Settings } from '../ui/settings';
@@ -18,7 +19,7 @@ const SHOTS = { shotgun: 4, minigun: 4, sniper: 4 };
 /** Real gun recordings on top of sounds built in the foundry. */
 export function createSounds() {
   let ac: AudioContext | null = null, master: GainNode, world: GainNode, dull: BiquadFilterNode, music: GainNode, echo: ConvolverNode, noise: AudioBuffer, crush: WaveShaperNode;
-  let voices = 0, spinOsc: OscillatorNode, spinGain: GainNode, nextBeat = 0, step = 0, beat = 0, slow = false;
+  let voices = 0, spinOsc: OscillatorNode, spinGain: GainNode, holeGain: GainNode, holeTone: OscillatorNode, holeAir: BiquadFilterNode, nextBeat = 0, step = 0, beat = 0, slow = false;
 
   const bank = new Map<string, AudioBuffer[]>(), last = new Map<string, number>(), add = (id: string, b: AudioBuffer) => { const l = bank.get(id); if (l) l.push(b); else bank.set(id, [b]); };
   let ambient: GainNode, filmGain: GainNode, score: ReturnType<typeof createScore> | null = null, rainLevel = 1;
@@ -60,6 +61,9 @@ export function createSounds() {
     const r = c.createBufferSource(); r.buffer = noise; r.loop = true; const hp = c.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 5200; hp.Q.value = 0.4; const rg = c.createGain(); rg.gain.value = 0.035; r.connect(hp); hp.connect(rg); rg.connect(ambient); r.start();
     const h = c.createBufferSource(); h.buffer = noise; h.loop = true; h.playbackRate.value = 0.3; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 130; const hg = c.createGain(); hg.gain.value = 0.3; h.connect(lp); lp.connect(hg); hg.connect(ambient); h.start();
     spinOsc = c.createOscillator(); spinOsc.type = 'sawtooth'; spinOsc.frequency.value = 40; const sf = c.createBiquadFilter(); sf.type = 'bandpass'; sf.frequency.value = 900; sf.Q.value = 0.8; spinGain = c.createGain(); spinGain.gain.value = 0; spinOsc.connect(sf); sf.connect(spinGain); spinGain.connect(world); spinOsc.start();
+    // A black hole holding its breath: two low notes rubbing together, and air rushing round.
+    holeGain = c.createGain(); holeGain.gain.value = 0; holeGain.connect(world); const hl = c.createBiquadFilter(); hl.type = 'lowpass'; hl.frequency.value = 210; hl.connect(holeGain); holeTone = c.createOscillator(); holeTone.type = 'sawtooth'; holeTone.frequency.value = 33; const h2 = c.createOscillator(); h2.type = 'sawtooth'; h2.frequency.value = 33.7; holeTone.connect(hl); h2.connect(hl); holeTone.start(); h2.start();
+    const hn = c.createBufferSource(); hn.buffer = noise; hn.loop = true; holeAir = c.createBiquadFilter(); holeAir.type = 'bandpass'; holeAir.frequency.value = 300; holeAir.Q.value = 2.2; const ha = c.createGain(); ha.gain.value = 0.9; hn.connect(holeAir); holeAir.connect(ha); ha.connect(holeGain); hn.start();
     const hits = c.createGain(); hits.gain.value = 0.7; hits.connect(master); score = createScore(c, filmGain, hits, sample, band);
   };
   const track = (n: AudioScheduledSourceNode, end: number) => { voices++; n.onended = () => { voices--; }; n.stop(end); };
@@ -77,10 +81,15 @@ export function createSounds() {
   };
   /** Recording for the crack and air, built layers for the weight in the chest. */
   const shot = (gun: 'shotgun' | 'minigun' | 'sniper', t: number, real: number, low: number) => { const has = !!bank.get(`real-${gun}`)?.length; sample(`real-${gun}`, world, t, { gain: real }); sample(gun, world, t, { gain: has ? low : 1 }); };
-  const guns = {
+  const guns: Record<GunId, (t: number) => void> = {
     shotgun(t: number) { shot('shotgun', t, 0.95, 0.75); sample('pump', world, t + 0.24, { gain: 0.5 }); sample('casing', world, t + 0.62, { gain: 0.1, rate: 0.7 }); },
     minigun(t: number) { shot('minigun', t, 0.5, 0.42); if (Math.random() < 0.35) sample('casing', world, t + 0.35, { gain: 0.07, pan: 0.4 }); },
     sniper(t: number) { shot('sniper', t, 1.1, 0.95); hiss(echo, t + 0.05, 'bandpass', 900, 300, 0.6, 0.5, 0.5); sample('bolt', world, t + 0.42, { gain: 0.45 }); sample('casing', world, t + 1, { gain: 0.12 }); },
+    rocket(t: number) { sample('launch', world, t, { gain: 1 }); sample('launch', echo, t + 0.05, { gain: 0.25 }); sample('pump', world, t + 0.4, { gain: 0.35, rate: 0.7 }); },
+    lightning(t: number) { sample('zap', world, t, { gain: 0.5 }); if (Math.random() < 0.3) sample('zap', echo, t, { gain: 0.3 }); },
+    plasma(t: number) { sample('pulse', world, t, { gain: 0.55 }); },
+    railgun(t: number) { sample('rail', world, t, { gain: 1.1 }); sample('impact', world, t, { gain: 0.45, rate: 1.3 }); sample('bolt', world, t + 0.34, { gain: 0.3, rate: 0.8 }); },
+    blackhole(t: number) { sample('beam', world, t, { gain: 0.35, rate: 0.45 }); sample('impact', world, t, { gain: 0.6, rate: 1.2 }); },
   };
 
   const seq = (game: Game, on: boolean) => {
@@ -128,6 +137,10 @@ export function createSounds() {
         if (voices > MAX_VOICES) continue;
         if (e.type === 'hit' && hits++ < 2) { const p = place(e.pos, ear, 14, 0.08); sample('flesh', p, t + 0.01, { gain: e.weak ? 0.9 : 0.6, rate: 0.9 + Math.random() * 0.25 }); if (e.weak) sample('armor', p, t, { gain: 0.35 }); }
         else if (e.type === 'killed') { const p = place(e.pos, ear, 18, 0.25), small = e.kind === 'splitterling'; if (e.fell) { sample('squeal', p, t, { gain: 0.8, rate: 0.8 }); continue; } sample('gore', p, t, { gain: small ? 0.6 : 1, rate: small ? 1.35 : 1 }); sample(e.kind === 'stalker' ? 'growl' : 'squeal', p, t, { gain: 0.55, rate: small ? 1.5 : e.kind === 'screamer' ? 0.8 : 1 }); }
+        else if (e.type === 'blast') {
+          if (e.gun === 'plasma') { sample('sizzle', place(e.pos, ear, 16, 0.2), t, { gain: 0.65 }); continue; }
+          const p = place(e.pos, ear, 60, 0.55), hole = e.gun === 'blackhole'; sample('explosion', p, t, { gain: hole ? 1 : 1.15, rate: hole ? 0.62 : 1 }); sample('impact', p, t, { gain: hole ? 1.1 : 0.55 }); if (!hole) sample('collapse', p, t + 0.12, { gain: 0.3, rate: 1.3 });
+        } else if (e.type === 'opened') { sample('hollow', place(e.pos, ear, 60, 0.5), t, { gain: 1.1 }); }
         else if (e.type === 'scream') sample('shriek', place(e.pos, ear, 60, 0.7), t, { gain: 1 });
         else if (e.type === 'reloadStart') sample('magOut', world, t + 0.08, { gain: 0.6 });
         else if (e.type === 'reloadEnd') sample('magIn', world, t, { gain: 0.65 });
@@ -140,7 +153,8 @@ export function createSounds() {
     },
     update(game: Game, set: Settings, playing: boolean) {
       if (!ac) return; const t = ac.currentTime; master.gain.setTargetAtTime(set.volume, t, 0.05); filmGain.gain.setTargetAtTime(0.75 * Math.min(1.4, set.music / 0.6), t, 0.1); music.gain.setTargetAtTime(playing && !slow ? set.music * 0.5 : 0, t, playing ? 0.15 : 0.4);
-      const w = game.guns.minigun, spin = playing && game.current === 'minigun' ? w.spin : 0; spinOsc.frequency.setTargetAtTime(40 + spin * 210, t, 0.04); spinGain.gain.setTargetAtTime(spin * 0.16, t, 0.05);
+      const w = game.guns.minigun, rail = game.current === 'railgun', spin = !playing ? 0 : rail ? game.guns.railgun.spin : game.current === 'minigun' ? w.spin : 0; spinOsc.frequency.setTargetAtTime(rail ? 120 + spin * spin * 1500 : 40 + spin * 210, t, 0.04); spinGain.gain.setTargetAtTime(spin * 0.16, t, 0.05);
+      const h = game.holes[0], k = h ? Math.min(1, h.age / 0.5) : 0, end = h ? (h.age / HOLE.seconds) ** 3 : 0; holeGain.gain.setTargetAtTime(playing && h ? 0.5 * k / (1 + (Math.hypot(h.pos.x - game.player.pos.x, h.pos.z - game.player.pos.z) / 34) ** 2) : 0, t, h ? 0.08 : 0.02); holeTone.frequency.setTargetAtTime(33 + end * 40, t, 0.05); holeAir.frequency.setTargetAtTime(280 + end * 1900 + 90 * Math.sin(t * 9), t, 0.05);
       seq(game, playing && set.music > 0);
       if (slow && t >= beat) { beat = t + 0.68; sample('heart', master, t, { gain: 1 }); }
     },

@@ -1,25 +1,11 @@
 import * as THREE from 'three';
 import { GUNS, type GunId } from '../data/guns';
 import type { Game, GameEvent } from '../sim/game';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { Settings } from '../ui/settings';
 import { NO_REFLECT } from './scene';
+import { createArsenal } from './arsenal';
+import { box, hand, tube } from './gunParts';
 import { merge } from './geo';
-
-const toIndexed = (g: THREE.BufferGeometry) => { if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]); return g; };
-const box = (w: number, h: number, d: number, x: number, y: number, z: number, rx = 0) => { const g: THREE.BufferGeometry = Math.min(w, h, d) > 0.018 ? toIndexed(new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * 0.24)) : new THREE.BoxGeometry(w, h, d); g.rotateX(rx); g.translate(x, y, z); return g; };
-const tube = (r: number, len: number, x: number, y: number, z: number, r2 = r, sides = 18) => { const g = new THREE.CylinderGeometry(r2, r, len, sides); g.rotateX(-Math.PI / 2); g.translate(x, y, z); return g; };
-/** `reach` is where the elbow is, seen from the hand. Without one there is only the hand. */
-const hand = (x: number, y: number, z: number, side: number, reach: number[] | null = side > 0 ? [0.16, -0.42, 0.5] : [-0.42, -0.36, 0.56]) => {
-  const parts: THREE.BufferGeometry[] = [box(0.075, 0.07, 0.095, x, y, z)];
-  for (let i = 0; i < 4; i++) parts.push(box(0.026, 0.05, 0.022, x - side * 0.045, y + 0.028, z - 0.036 + i * 0.024));
-  if (!reach) return merge(parts);
-  // The forearm runs from the wrist back to an elbow below the picture, so its end is never seen.
-  const wrist = new THREE.Vector3(x + side * 0.012, y - 0.022, z + 0.03), elbow = new THREE.Vector3(x + reach[0], y + reach[1], z + reach[2]), along = elbow.clone().sub(wrist), len = along.length(), turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), along.clone().normalize());
-  const limb = (top: number, low: number, from: number, to: number) => { const g = new THREE.CylinderGeometry(top, low, (to - from) * len, 14); g.applyQuaternion(turn); const m = wrist.clone().addScaledVector(along, (from + to) / 2); g.translate(m.x, m.y, m.z); return g; };
-  parts.push(limb(0.034, 0.04, 0, 0.14), limb(0.05, 0.052, 0.12, 0.2), limb(0.045, 0.074, 0.18, 1));
-  return merge(parts);
-};
 
 export interface GunView {
   root: THREE.Group; muzzle: THREE.Object3D; port: THREE.Object3D;
@@ -69,6 +55,7 @@ export function createGunView(camera: THREE.PerspectiveCamera, env: THREE.Textur
     const move = new THREE.Group(); g.add(move); add(move, [tube(0.01, 0.12, 0.03, 0.02, 0.05), box(0.05, 0.012, 0.012, 0.055, 0.015, 0.09), tube(0.013, 0.025, 0.085, 0.012, 0.09)], steel);
     guns.sniper = { group: g, move, muzzle: new THREE.Vector3(0, 0.012, -1.2), port: new THREE.Vector3(0.04, 0.02, 0.02) };
   }
+  const arsenal = createArsenal({ steel, black, glove, neon, env }); for (const [id, a] of Object.entries(arsenal)) guns[id as GunId] = { group: a.group, move: a.group, muzzle: a.muzzle, port: a.port };
   for (const s of Object.values(guns)) { s.group.visible = false; root.add(s.group); }
   const muzzle = new THREE.Object3D(), port = new THREE.Object3D(); root.add(muzzle, port);
 
@@ -81,9 +68,10 @@ export function createGunView(camera: THREE.PerspectiveCamera, env: THREE.Textur
   const tongue = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 1.1), flashMat); tongue.rotation.x = -Math.PI / 2; tongue.position.z = -0.42; muzzle.add(tongue);
   root.traverse(o => o.layers.set(NO_REFLECT));
 
-  const REST: Record<GunId, THREE.Vector3> = { shotgun: new THREE.Vector3(0.19, -0.19, -0.5), minigun: new THREE.Vector3(0.25, -0.25, -0.52), sniper: new THREE.Vector3(0.19, -0.2, -0.42) };
-  const kick = { z: 0, vz: 0, r: 0, vr: 0 }; let shown: GunId = 'shotgun', raise = 0, since = 9, bob = 0, swayX = 0, swayY = 0, lastYaw = 0, lastPitch = 0, spin = 0;
-  const KICK: Record<GunId, [number, number, number]> = { shotgun: [3.4, 9, 1], minigun: [0.7, 0.9, 0.42], sniper: [4.6, 11, 1.25] };
+  const REST: Record<GunId, THREE.Vector3> = { shotgun: new THREE.Vector3(0.19, -0.19, -0.5), minigun: new THREE.Vector3(0.25, -0.25, -0.52), sniper: new THREE.Vector3(0.19, -0.2, -0.42), rocket: new THREE.Vector3(0.23, -0.17, -0.5), lightning: new THREE.Vector3(0.2, -0.2, -0.5), plasma: new THREE.Vector3(0.21, -0.21, -0.5), railgun: new THREE.Vector3(0.2, -0.19, -0.42), blackhole: new THREE.Vector3(0.22, -0.23, -0.55) };
+  const kick = { z: 0, vz: 0, r: 0, vr: 0 }; let shown: GunId = 'shotgun', raise = 0, since = 9, bob = 0, swayX = 0, swayY = 0, lastYaw = 0, lastPitch = 0, spin = 0, time = 0;
+  const KICK: Record<GunId, [number, number, number]> = { shotgun: [3.4, 9, 1], minigun: [0.7, 0.9, 0.42], sniper: [4.6, 11, 1.25], rocket: [5.2, 12, 1.5], lightning: [0.35, 0.5, 0.22], plasma: [1.5, 2.2, 0.5], railgun: [6, 13, 1.3], blackhole: [5, 9, 0.8] };
+  const FLASH: Partial<Record<GunId, number>> = { sniper: 0xb070ff, lightning: 0x60a8ff, plasma: 0x50ff70, railgun: 0x80c8ff, blackhole: 0xc060ff };
 
   return {
     root, muzzle, port,
@@ -91,7 +79,7 @@ export function createGunView(camera: THREE.PerspectiveCamera, env: THREE.Textur
       for (const e of events) if (e.type === 'fired') {
         const [z, r, f] = KICK[e.gun]; kick.vz += z; kick.vr += r * (0.85 + Math.random() * 0.3); since = 0;
         flashMat.uniforms.uA.value = set.flashes ? 1 : 0.18; flashMat.uniforms.uSeed.value = Math.random() * 9; flash.scale.setScalar(f * (0.8 + Math.random() * 0.5)); tongue.scale.setScalar(f); flash.rotation.z = Math.random() * 6;
-        flashMat.uniforms.uC.value.set(e.gun === 'sniper' ? 0xb070ff : 0xff8c38);
+        flashMat.uniforms.uC.value.set(FLASH[e.gun] ?? 0xff8c38);
       } else if (e.type === 'switched') raise = 0;
       since += dt; raise = Math.min(1, raise + dt / 0.28);
       if (raise > 0.02 || shown === game.current) shown = game.current;
@@ -113,6 +101,7 @@ export function createGunView(camera: THREE.PerspectiveCamera, env: THREE.Textur
         spin += w.spin * dt * 34; g.move.rotation.z = spin; if (w.spin > 0.9) { root.position.x += (Math.random() - 0.5) * 0.004; root.position.y += (Math.random() - 0.5) * 0.004; }
         g.heat!.emissive.setRGB(2.8, 0.34, 0.03).multiplyScalar(Math.max(0, w.heat - 0.25) ** 1.6 * 1.6);
       } else if (shown === 'shotgun') { const p = since > 0.24 && since < 0.6 ? Math.sin((since - 0.24) / 0.36 * Math.PI) : 0; const pump = w.reloadLeft > 0 ? Math.max(0, Math.sin(w.reloadLeft * 16)) * 0.5 : p; g.move.position.z = pump * 0.13; }
+      else if (shown in arsenal) arsenal[shown as keyof typeof arsenal].update(w, time += dt, since, dt);
       else { const p = since > 0.35 && since < 0.95 ? Math.sin((since - 0.35) / 0.6 * Math.PI) : 0; g.move.position.z = p * 0.09; g.move.rotation.z = p * 0.7; }
       muzzle.position.copy(g.muzzle); port.position.copy(g.port);
     },
