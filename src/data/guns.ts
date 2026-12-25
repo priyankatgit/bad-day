@@ -23,7 +23,7 @@ export const GUNS: Record<GunId, GunSpec> = {
   lightning: { ...plain, name: 'CHAIN EMAIL', ammoName: 'LIVE CURRENT', magazine: 90, damage: 26, fireInterval: 0.1, reloadTime: 1.8, range: 28, knockback: 1, kind: 'arc' },
   plasma: { ...plain, name: 'BURNOUT', ammoName: 'PLASMA', magazine: 40, damage: 34, fireInterval: 0.15, reloadTime: 1.8, range: 80, knockback: 5, kind: 'shell', girth: 0.12 },
   railgun: { ...plain, name: 'FAST TRACK', ammoName: 'HYPERSPEED SLUG', magazine: 5, damage: 420, fireInterval: 0.85, reloadTime: 2, range: 250, knockback: 20, pierce: 99, spinUp: 0.6, girth: 0.35, through: true, charge: true },
-  blackhole: { ...plain, name: 'TEAM BUILDING', ammoName: 'SINGULARITY', magazine: 2, damage: 150, fireInterval: 2.4, reloadTime: 3, range: 40, knockback: 13, kind: 'shell', girth: 0.25 },
+  blackhole: { ...plain, name: 'TEAM BUILDING', ammoName: 'SINGULARITY', magazine: 2, damage: 150, fireInterval: 2.4, reloadTime: 3, range: 40, knockback: 13, kind: 'shell', girth: 1.1 },
 };
 export const GUN_ORDER: GunId[] = ['shotgun', 'minigun', 'sniper', 'rocket', 'lightning', 'plasma', 'railgun', 'blackhole'];
 export const SWITCH_TIME = 0.25;
@@ -32,6 +32,6 @@ export interface ShellSpec { speed: number; seconds: number; /** Reach of the bl
 export const SHELLS: Partial<Record<GunId, ShellSpec>> = {
   rocket: { speed: 46, seconds: 3, blast: 5.5, burn: 0 }, plasma: { speed: 42, seconds: 1.9, blast: 1.8, burn: 3 }, blackhole: { speed: 19, seconds: 1.5, blast: 7.5, burn: 0 },
 };
-export const HOLE = { seconds: 3.4, reach: 13, core: 1.1, crush: 900, height: 2.2 };
+export const HOLE = { seconds: 3.4, reach: 13, core: 1.1, crush: 900, height: 2.2, /** Never opens closer to the player than this. */ clear: 6.5 };
 export const ARC = { cone: Math.cos(13 * Math.PI / 180), jump: 7, jumps: 6, fade: 0.8 };
 export const BURN_DAMAGE = 14;

@@ -32,8 +32,9 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
     fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uShift, uBlur, uHurt, uBars, uFlash, uDrain, uFade, uMelt; uniform sampler2D tKeep; uniform vec2 uPx; uniform vec4 uLens[2], uShock; uniform float uAspect; varying vec2 vUv;
     // Light passes a black hole on a curve, so what stands behind it is seen wrapped around it.
+    float hollow = 0.;
     vec2 bend(vec2 u){ vec2 a = vec2(uAspect, 1.);
-      for (int i = 0; i < 2; i++) { float R = uLens[i].z; if (R <= .0005) continue; vec2 d = (u - uLens[i].xy) * a; float l = max(length(d), 1e-4), pull = R * R / l * smoothstep(7. * R, 1.4 * R, l) * smoothstep(.5 * R, 1.05 * R, l); u = uLens[i].xy + d * (max(l - pull, 0.) / l) / a; }
+      for (int i = 0; i < 2; i++) { float R = uLens[i].z; if (R <= .0005) continue; vec2 d = (u - uLens[i].xy) * a; float l = max(length(d), 1e-4), s = l > 1.3 * R ? l - R * R / l * smoothstep(7. * R, 1.4 * R, l) : l * .408; hollow = max(hollow, smoothstep(1.31 * R, 1.24 * R, l)); u = uLens[i].xy + d * (s / l) / a; }
       if (uShock.w > .001) { vec2 d = (u - uShock.xy) * a; float l = max(length(d), 1e-4), k = (l - uShock.z) / (.03 + uShock.z * .22); u -= d / l * exp(-k * k) * uShock.w * .035 / a; }
       return u; }
     vec3 aces(vec3 x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
@@ -49,6 +50,8 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
       float s = max(0., uShift - .04) * .011;
       if (uBlur > .01) { for (int i = 0; i < 8; i++) { float k = (float(i) + h(vUv + uTime)) / 8. * uBlur * .16; vec2 q = u - c * k; col += vec3(texture2D(tDiffuse, q + c * s * 2.).r, texture2D(tDiffuse, q).g, texture2D(tDiffuse, q - c * s * 2.).b); } col /= 8.; }
       else { col = clean(u); if (s > .0002) { col.r = texture2D(tDiffuse, u + c * s * 2.).r; col.b = texture2D(tDiffuse, u - c * s * 2.).b; } }
+      // No haze inside a black hole: only what really stands in front of it.
+      col = mix(col, col * smoothstep(.3, .85, dot(col, vec3(.3,.59,.11))), hollow);
       col = max(col, 0.) * 1.15; float l = dot(col, vec3(.3,.59,.11)); col = mix(col, vec3(l) * vec3(.9,.95,1.1), uDrain);
       col *= 1. - r2 * 1.05; col += vec3(.55,.0,.02) * uHurt * smoothstep(.1, .55, r2 + .1 * uHurt); col += uFlash * vec3(1.,.85,.7);
       col = aces(col); col = pow(col, vec3(1. / 2.2)); col = mix(col, smoothstep(0., 1., col), .35);
@@ -58,7 +61,7 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
       gl_FragColor = vec4(col, 1.);
     }`,
   });
-  composer.addPass(film);
+  film.uniforms.uLens.value = lens; film.uniforms.uShock.value = shock; composer.addPass(film);
   const kept = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }), copy = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { t: { value: null } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 v; void main(){ gl_FragColor = texture2D(t, v); }', depthTest: false }));
   return {
     fx, lens, shock, melt: 0, get height() { return kept.height; },

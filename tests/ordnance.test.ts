@@ -80,3 +80,7 @@ test('bodies thrown beyond the edge fall and count as thrown off', () => {
 test('a new try starts with a clean sky', () => {
   use('rocket'); once({ pitch: 0.5 }); g.holes.push({ id: 5, pos: { x: 0, y: 2, z: -9 }, age: 0 }); restartWave(g, rng); expect(g.shells).toHaveLength(0); expect(g.holes).toHaveLength(0);
 });
+test('a black hole never opens in your own face', () => {
+  use('blackhole'); add('stalker', 0, -1.6, 1e6); once(down(-1.6)); let at = 0; for (let i = 0; i < 120 && !at; i++) { run(1 / 60); const h = g.holes[0]; if (h) at = Math.hypot(h.pos.x, h.pos.z); } expect(at).toBeGreaterThanOrEqual(6);
+  g.holes = []; g.creatures = []; g.guns.blackhole.cooldown = 0; g.guns.blackhole.ammo = 2; once({ yaw: 1, pitch: -1.3 }); run(0.5); expect(Math.hypot(g.holes[0].pos.x, g.holes[0].pos.z)).toBeGreaterThanOrEqual(6);
+});

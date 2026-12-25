@@ -37,11 +37,13 @@ export function stepShells(g: Game, dt: number, events: GameEvent[], rng: Rng): 
     const spec = SHELLS[s.gun]!, v = Math.hypot(s.vel.x, s.vel.y, s.vel.z), dir = { x: s.vel.x / v, y: s.vel.y / v, z: s.vel.z / v }, len = v * dt; s.age += dt;
     let d = Math.min(len, hitCover(s.pos, dir)), hit = d < len;
     if (dir.y < 0) { const f = -(s.pos.y - 0.02) / dir.y; if (f < d && isSupported(s.pos.x + dir.x * f, s.pos.z + dir.z * f)) { d = Math.max(0, f); hit = true; } }
-    for (const c of g.creatures) { const h = hitCreature(s.pos, dir, c, GUNS[s.gun].girth); if (h && h.distance <= d) { d = h.distance; hit = true; } }
+    const armed = s.gun !== 'blackhole' || Math.hypot(s.pos.x - g.player.pos.x, s.pos.z - g.player.pos.z) > HOLE.clear;
+    if (armed) for (const c of g.creatures) { const h = hitCreature(s.pos, dir, c, GUNS[s.gun].girth); if (h && h.distance <= d) { d = h.distance; hit = true; } }
     s.pos.x += dir.x * d; s.pos.y += dir.y * d; s.pos.z += dir.z * d;
     if (!hit && s.age < spec.seconds && s.pos.y > -40) continue;
     g.shells.splice(g.shells.indexOf(s), 1);
     if (s.gun !== 'blackhole') { blast(g, s.gun, s.pos, events, rng); continue; }
+    const x = s.pos.x - g.player.pos.x, z = s.pos.z - g.player.pos.z, off = Math.hypot(x, z), k = off < HOLE.clear ? HOLE.clear / (Math.hypot(dir.x, dir.z) || 1) : 0; if (k) { s.pos.x = g.player.pos.x + dir.x * k; s.pos.z = g.player.pos.z + dir.z * k; }
     const pos = { x: s.pos.x, y: isSupported(s.pos.x, s.pos.z) ? Math.max(HOLE.height, s.pos.y) : s.pos.y, z: s.pos.z }, id = g.nextId++; g.holes.push({ id, pos, age: 0 }); events.push({ type: 'opened', id, pos: { ...pos } });
   }
 }

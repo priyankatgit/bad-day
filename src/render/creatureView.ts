@@ -3,7 +3,7 @@ import { CREATURES, type CreatureKind } from '../data/creatures';
 import type { Creature, Game, GameEvent } from '../sim/game';
 import type { Settings } from '../ui/settings';
 import { NOISE } from './glsl';
-import { blob, cone, limb, merge, paint } from './geo';
+import { blob, cone, limb, sinew, merge, paint } from './geo';
 
 const MAX_WOUNDS = 6;
 interface Skin { mat: THREE.MeshStandardMaterial; hit: { value: number }; wounds: { value: THREE.Vector4[] }; scream: { value: number }; next: number }
@@ -92,16 +92,28 @@ function stalkerRig(): Rig {
   const base = new THREE.Color(4.6, 0.25, 0.35), skin = makeSkin(new THREE.Color(0.9, 0.06, 0.1), 0.25, 0.32), glow = new THREE.MeshBasicMaterial({ color: base.clone() });
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); const pale = 0xa9a7a0;
   body.add(new THREE.Mesh(shared('stk', () => {
-    const p = [paint(limb([[0, 1.02, 0.02], [0, 1.3, 0.09], [0, 1.62, 0.04], [0, 1.82, -0.04]], 0.15, 0.09, 10), pale)];
-    p.push(paint(blob(v => v.set(v.x * 0.23, v.y * 0.3, v.z * 0.13)).translate(0, 1.5, 0), pale));
-    for (let i = 0; i < 5; i++) for (const s of [-1, 1]) p.push(paint(limb([[0, 1.34 + i * 0.08, 0.1], [s * 0.2, 1.33 + i * 0.08, 0.02], [s * 0.07, 1.31 + i * 0.08, -0.14]], 0.016, 0.01, 4), pale));
+    // Starved: hips, a hollow belly, a cage of ribs, a ridge of spine, and shoulders pulled up to the ears.
+    const p = [paint(sinew([[0, 0.98, 0.02], [0, 1.12, 0.05], [0, 1.27, 0.07], [0, 1.46, 0.04], [0, 1.64, 0.0], [0, 1.76, -0.02], [0, 1.92, -0.07]], [0.115, 0.1, 0.07, 0.135, 0.13, 0.062, 0.05], 14), pale)];
+    p.push(paint(blob(v => v.set(v.x * 0.2, v.y * 0.25, v.z * 0.12)).translate(0, 1.5, 0.01), pale), paint(blob(v => v.set(v.x * 0.15, v.y * 0.1, v.z * 0.1), 16, 10).translate(0, 1.02, 0.02), pale));
+    for (const s of [-1, 1]) {
+      p.push(paint(sinew([[0, 1.72, 0.03], [s * 0.13, 1.72, 0.03], [s * 0.245, 1.67, 0]], [0.06, 0.058, 0.062], 10), pale), paint(sinew([[s * 0.02, 1.66, -0.1], [s * 0.12, 1.69, -0.1], [s * 0.22, 1.69, -0.03]], [0.014, 0.019, 0.014], 6), pale), paint(sinew([[s * 0.05, 1.74, -0.01], [s * 0.045, 1.84, -0.05], [s * 0.05, 1.93, -0.05]], [0.022, 0.017, 0.02], 6), pale));
+      for (let i = 0; i < 6; i++) { const y = 1.29 + i * 0.064, w = 0.19 - Math.abs(i - 3) * 0.012; p.push(paint(sinew([[s * 0.01, y + 0.05, 0.13], [s * w * 0.9, y + 0.035, 0.075], [s * w, y, -0.03], [s * 0.045, y - 0.03, -0.128]], [0.011, 0.017, 0.016, 0.009], 6), pale)); }
+    }
+    for (let i = 0; i < 11; i++) p.push(paint(cone(V(0, 1.1 + i * 0.066, 0.12 + 0.03 * Math.sin(i * 0.5)), V(0, 0.35, 1), 0.02, 0.06 + 0.02 * (i % 2)), 0x6f6a66));
     return merge(p);
   }), skin.mat));
   const head = new THREE.Group(); head.position.set(0, 1.9, -0.06); body.add(head);
-  head.add(new THREE.Mesh(shared('stkh', () => paint(blob(v => { v.set(v.x * 0.17, v.y * 0.34, v.z * 0.2); if (v.y < 0) v.x *= 1 + v.y * 1.4; }).translate(0, 0.14, 0), pale)), skin.mat));
-  head.add(new THREE.Mesh(shared('stkg', () => paint(blob(v => v.set(v.x * 0.028, v.y * 0.27, v.z * 0.05), 8, 12).translate(0, 0.13, -0.17), 0xffffff)), glow));
-  const arm = (s: number) => { const m = new THREE.Mesh(shared(`arm${s}`, () => { const p = [paint(limb([[0, 0, 0], [s * 0.12, -0.52, 0.08], [s * 0.06, -1.05, -0.12]], 0.055, 0.03), pale)]; for (let i = 0; i < 4; i++) p.push(paint(cone(V(s * 0.06 + (i - 1.5) * 0.04, -1.05, -0.12), V((i - 1.5) * 0.18, -1, -0.35), 0.017, 0.38), 0x1b1518)); return merge(p); }), skin.mat); m.position.set(s * 0.24, 1.66, 0); body.add(m); return m; };
-  const leg = (s: number) => { const m = new THREE.Mesh(shared('stleg', () => paint(limb([[0, 0, 0], [0, -0.48, -0.16], [0, -0.8, 0.12], [0, -1.02, -0.06]], 0.075, 0.028), pale)), skin.mat); m.position.set(s * 0.12, 1.04, 0); body.add(m); return m; };
+  head.add(new THREE.Mesh(shared('stkh', () => paint(blob(v => { const y = v.y; v.set(v.x * 0.15, v.y * 0.33, v.z * 0.19); if (y < 0) v.x *= 1 + y * 0.55; v.z += Math.max(0, y) ** 2 * 0.1; const dent = Math.exp(-((v.x * v.x) / 0.0016)) * Math.max(0, -v.z) * 4; v.z += dent * 0.035; if (y > -0.75 && y < -0.35 && v.z < 0) v.z -= 0.02; }, 26, 24).translate(0, 0.14, 0), pale)), skin.mat));
+  head.add(new THREE.Mesh(shared('stkg', () => paint(blob(v => v.set(v.x * 0.013, v.y * 0.24, v.z * 0.035), 8, 12).translate(0, 0.15, -0.15), 0xffffff)), glow));
+  const arm = (s: number) => { const m = new THREE.Mesh(shared(`arm${s}`, () => {
+    const p = [paint(sinew([[0, 0.01, 0], [s * 0.05, -0.2, 0.05], [s * 0.1, -0.5, 0.09], [s * 0.09, -0.68, 0.02], [s * 0.06, -1.02, -0.12]], [0.062, 0.05, 0.036, 0.042, 0.021], 10), pale), paint(blob(v => v.set(v.x * 0.045, v.y * 0.06, v.z * 0.03), 10, 8).translate(s * 0.06, -1.08, -0.15), pale)];
+    for (let i = 0; i < 4; i++) { const x = s * 0.06 + (i - 1.5) * 0.026, out = (i - 1.5) * 0.05; p.push(paint(sinew([[x, -1.1, -0.16], [x + out * 0.6, -1.22, -0.21], [x + out, -1.33, -0.19]], [0.015, 0.014, 0.009], 6, true, 3), pale), paint(cone(V(x + out, -1.32, -0.19), V(out * 0.8, -1, 0.25), 0.011, 0.19), 0x1b1518)); }
+    p.push(paint(sinew([[s * 0.02, -1.06, -0.14], [-s * 0.02, -1.14, -0.2], [-s * 0.025, -1.24, -0.22]], [0.015, 0.014, 0.004], 6, true, 3), pale)); return merge(p);
+  }), skin.mat); m.position.set(s * 0.25, 1.67, 0); body.add(m); return m; };
+  const leg = (s: number) => { const m = new THREE.Mesh(shared('stleg', () => {
+    const p = [paint(sinew([[0, 0.03, 0], [0, -0.2, -0.09], [0, -0.48, -0.16], [0, -0.62, -0.05], [0, -0.84, 0.12], [0, -0.99, -0.02]], [0.09, 0.075, 0.046, 0.05, 0.027, 0.024], 10), pale)];
+    for (let i = 0; i < 3; i++) p.push(paint(sinew([[0, -0.97, 0], [(i - 1) * 0.04, -1.0, -0.09], [(i - 1) * 0.075, -1.03, -0.2]], [0.026, 0.02, 0.006], 6, false, 3), pale)); return merge(p);
+  }), skin.mat); m.position.set(s * 0.1, 1.04, 0); body.add(m); return m; };
   const arms = [arm(-1), arm(1)], legs = [leg(-1), leg(1)]; let twitch = 0;
   return rig(root, body, [skin], glow, base, (c, speed, dt, t) => {
     twitch -= dt; if (twitch < 0) { twitch = 0.3 + Math.random() * 1.6; head.rotation.z = (Math.random() - 0.5) * 0.9; head.rotation.y = (Math.random() - 0.5) * 0.4; }
@@ -135,7 +147,7 @@ export const partGeometry = {
   halfLeft: () => shared('half-1', () => splitterHalf(-1)), halfRight: () => shared('half1', () => splitterHalf(1)),
   leg: () => shared('gibleg', () => paint(limb([[0, 0.35, 0], [0.1, 0, 0], [0.04, -0.5, 0]], 0.1, 0.025), 0x2c1a24)),
   screamerHead: () => shared('gibscr', () => { const p = [paint(blob(v => { v.set(v.x * 0.4, v.y * 0.46, v.z * 0.36); v.z = Math.max(v.z, -0.24); }), 0x1d3038)]; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; p.push(paint(cone(V(Math.cos(a) * 0.36, Math.sin(a) * 0.42, -0.2), V(Math.cos(a) * -0.35, Math.sin(a) * -0.35, -0.8), 0.03, 0.19), 0xfff0d8)); } return merge(p); }),
-  stalkerHead: () => shared('stkh', () => paint(blob(v => { v.set(v.x * 0.17, v.y * 0.34, v.z * 0.2); if (v.y < 0) v.x *= 1 + v.y * 1.4; }).translate(0, 0.14, 0), 0xa9a7a0)),
+  stalkerHead: () => { if (!cache.has('stkh')) stalkerRig(); return cache.get('stkh')!; },
 };
 
 export function createCreatureView(scene: THREE.Scene) {

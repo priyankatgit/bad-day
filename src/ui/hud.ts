@@ -3,9 +3,19 @@ import { WAVES } from '../data/waves';
 import type { Game, GameEvent } from '../sim/game';
 import type { Settings } from './settings';
 
-const WAVE_NAMES = ['MONDAY MORNING', 'INBOX: 24 UNREAD', 'THE LOUD MEETING', "DON'T LOOK AWAY", 'EVERYTHING. AT ONCE.'];
-const WAVE_TIPS = ['Shotgun up close. Shove them off the roof.', 'Hold down the minigun.', 'Screamers make the rest faster. Snipe them on the bridge.', 'Stalkers only move when you are not looking.', 'Let it all out.'];
+const WAVE_NAMES = ['MONDAY MORNING', 'INBOX: 46 UNREAD', 'THE LOUD MEETING', "DON'T LOOK AWAY", 'EVERYTHING. AT ONCE.'];
+const WAVE_TIPS = ['Keys 1 to 8 change guns. Every one of them is yours.', 'Press 4. Send them all home at once.', 'Screamers make the rest faster. Snipe them on the bridge.', 'Stalkers only move when you are not looking.', 'Press 8. Let it all out.'];
 const PRAISE = ['', '', '', 'NICE', 'BRUTAL', 'BRUTAL', 'SAVAGE', 'SAVAGE', 'UNHINGED', 'UNHINGED', 'THERAPEUTIC'];
+
+/** Splashes as they look on glass: ragged, thick at the rim, thin and see-through in the middle. */
+function lensDrops(): HTMLCanvasElement[] {
+  return Array.from({ length: 7 }, (_, n) => {
+    const c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d'); if (!x) return c; const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+    const lump = (px: number, py: number, r: number, rough: number) => { const f = [rnd(0, 7), rnd(0, 7), rnd(0, 7)]; x.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40 * Math.PI * 2, k = r * (1 + rough * (Math.sin(t * 3 + f[0]) * 0.5 + Math.sin(t * 5 + f[1]) * 0.3 + Math.sin(t * 9 + f[2]) * 0.2)); x.lineTo(px + Math.cos(t) * k, py + Math.sin(t) * k * rnd(0.97, 1.03)); } x.closePath(); const g = x.createRadialGradient(px - r * 0.2, py - r * 0.2, 0, px, py, r * 1.15); g.addColorStop(0, 'rgba(120,6,12,.42)'); g.addColorStop(0.6, 'rgba(92,2,8,.6)'); g.addColorStop(0.9, 'rgba(48,0,4,.92)'); g.addColorStop(1, 'rgba(34,0,3,.8)'); x.fillStyle = g; x.fill(); };
+    const way = rnd(0, 7), long = n > 3 ? rnd(0.7, 1) : 0.25; for (let i = 0; i < 9 + n * 2; i++) { const d = rnd(14, 66), t = way + rnd(-1, 1) * (1.4 - long); lump(80 + Math.cos(t) * d, 80 + Math.sin(t) * d, rnd(1, 6) * (1.2 - d / 90), 0.25); }
+    if (long > 0.5) for (let i = 0; i < 4; i++) lump(80 + Math.cos(way) * i * 9, 80 + Math.sin(way) * i * 9, 17 - i * 3.4, 0.22); else lump(80, 80, rnd(17, 25), 0.24); return c;
+  });
+}
 
 export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
   root.innerHTML = `<div class="scope" hidden><i></i><span></span></div><div class="cross"><i></i><i></i><i></i><i></i></div><div class="mark"></div><div class="from"></div>
@@ -16,7 +26,7 @@ export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
   const el = { scope: $('.scope'), range: $('.scope span'), cross: $('.cross'), mark: $('.mark'), from: $('.from'), wave: $('.wave'), combo: $('.combo'), big: $('.big'), line: $('.shotline'), health: $('.health'), hp: $('.health b'), bar: $('.bar i'), ammoBox: $('.ammo'), ammo: $('.ammo b'), mag: $('.ammo span'), gun: $('.ammo p'), kind: $('.ammo small'), heatBox: $('.heat'), heat: $('.heat i') };
   const guns = [...root.querySelectorAll('.guns span')];
   const text = new Map<HTMLElement, string>(), put = (e: HTMLElement, s: string) => { if (text.get(e) !== s) { text.set(e, s); e.innerHTML = s; } };
-  const pen = lens.getContext('2d')!; let spots: { x: number; y: number; r: number; life: number; run: number }[] = [], drawn = false;
+  const pen = lens.getContext('2d')!, drops = lensDrops(); let spots: { x: number; y: number; r: number; life: number; run: number; turn: number; kind: number }[] = [], drawn = false;
   let mark = 0, big = 0, line = 0, gap = 0, combo = 0, comboLeft = 0, pop = 0, arrows: { x: number; z: number; t: number; el: HTMLElement }[] = [];
   const announce = (title: string, sub: string, secs = 2.8) => { put(el.big, `${title}<small>${sub}</small>`); big = secs; };
 
@@ -24,7 +34,7 @@ export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
     announce, get combo() { return combo; },
     wave(n: number) { announce(WAVE_NAMES[n], WAVE_TIPS[n], 3.4); },
     longShot(distance: number) { put(el.line, `${Math.round(distance)} METRES<small>Straight to the point.</small>`); line = 1.5; },
-    lensBlood(power: number, set: Settings) { if (set.blood !== 'full') return; for (let i = 0; i < 5 * power; i++) spots.push({ x: Math.random(), y: Math.random() * 0.85, r: (0.004 + Math.random() ** 3 * 0.034) * (0.7 + power * 0.3), life: 1 + Math.random() * 1.2, run: Math.random() * 0.05 }); },
+    lensBlood(power: number, set: Settings) { if (set.blood !== 'full') return; for (let i = 0; i < 5 * power; i++) spots.push({ x: Math.random(), y: Math.random() * 0.85, r: (0.004 + Math.random() ** 3 * 0.034) * (0.7 + power * 0.3), life: 1 + Math.random() * 1.2, run: Math.random() * 0.05, turn: Math.random() * 7, kind: Math.floor(Math.random() * drops.length) }); },
     reset() { combo = comboLeft = big = line = 0; spots = []; for (const a of arrows) a.el.remove(); arrows = []; },
     update(g: Game, events: GameEvent[], dt: number, view: { yaw: number; scope: number; range: number; cinema: boolean }) {
       for (const e of events) {
@@ -53,7 +63,8 @@ export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
       if (spots.length || drawn) {
         if (lens.width !== innerWidth || lens.height !== innerHeight) { lens.width = innerWidth; lens.height = innerHeight; }
         pen.clearRect(0, 0, lens.width, lens.height); drawn = spots.length > 0; if (spots.length > 90) spots.splice(0, spots.length - 90);
-        for (const p of spots) { p.life -= dt * 0.7; p.y += p.run * dt; const a = Math.min(1, p.life) * 0.72; if (a <= 0) continue; const x = p.x * lens.width, y = p.y * lens.height, r = p.r * lens.height; const gr = pen.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.05, x, y, r); gr.addColorStop(0, `rgba(190,22,34,${a * 0.75})`); gr.addColorStop(0.75, `rgba(96,2,8,${a})`); gr.addColorStop(1, `rgba(60,0,4,0)`); pen.fillStyle = gr; pen.beginPath(); pen.ellipse(x, y, r, r * (1.05 + p.run * 5), 0, 0, 7); pen.fill(); }
+        for (const p of spots) { p.life -= dt * 0.7; p.y += p.run * dt; const a = Math.min(1, p.life) * 0.72; if (a <= 0) continue; const r = p.r * lens.height * 3.2; pen.globalAlpha = a; pen.setTransform(Math.cos(p.turn), Math.sin(p.turn), -Math.sin(p.turn), Math.cos(p.turn), p.x * lens.width, p.y * lens.height); pen.drawImage(drops[p.kind], -r, -r, r * 2, r * 2); }
+        pen.setTransform(1, 0, 0, 1, 0, 0); pen.globalAlpha = 1;
         spots = spots.filter(p => p.life > 0);
       }
     },

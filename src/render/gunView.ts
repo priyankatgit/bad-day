@@ -71,6 +71,7 @@ export function createGunView(camera: THREE.PerspectiveCamera, env: THREE.Textur
   const REST: Record<GunId, THREE.Vector3> = { shotgun: new THREE.Vector3(0.19, -0.19, -0.5), minigun: new THREE.Vector3(0.25, -0.25, -0.52), sniper: new THREE.Vector3(0.19, -0.2, -0.42), rocket: new THREE.Vector3(0.23, -0.17, -0.5), lightning: new THREE.Vector3(0.2, -0.2, -0.5), plasma: new THREE.Vector3(0.21, -0.21, -0.5), railgun: new THREE.Vector3(0.2, -0.19, -0.42), blackhole: new THREE.Vector3(0.22, -0.23, -0.55) };
   const kick = { z: 0, vz: 0, r: 0, vr: 0 }; let shown: GunId = 'shotgun', raise = 0, since = 9, bob = 0, swayX = 0, swayY = 0, lastYaw = 0, lastPitch = 0, spin = 0, time = 0;
   const KICK: Record<GunId, [number, number, number]> = { shotgun: [3.4, 9, 1], minigun: [0.7, 0.9, 0.42], sniper: [4.6, 11, 1.25], rocket: [5.2, 12, 1.5], lightning: [0.35, 0.5, 0.22], plasma: [1.5, 2.2, 0.5], railgun: [6, 13, 1.3], blackhole: [5, 9, 0.8] };
+  const OWN: Partial<Record<GunId, number>> = { lightning: 0.001, plasma: 0.5 };
   const FLASH: Partial<Record<GunId, number>> = { sniper: 0xb070ff, lightning: 0x60a8ff, plasma: 0x50ff70, railgun: 0x80c8ff, blackhole: 0xc060ff };
 
   return {
@@ -78,7 +79,7 @@ export function createGunView(camera: THREE.PerspectiveCamera, env: THREE.Textur
     update(game, events, dt, set, m) {
       for (const e of events) if (e.type === 'fired') {
         const [z, r, f] = KICK[e.gun]; kick.vz += z; kick.vr += r * (0.85 + Math.random() * 0.3); since = 0;
-        flashMat.uniforms.uA.value = set.flashes ? 1 : 0.18; flashMat.uniforms.uSeed.value = Math.random() * 9; flash.scale.setScalar(f * (0.8 + Math.random() * 0.5)); tongue.scale.setScalar(f); flash.rotation.z = Math.random() * 6;
+        flashMat.uniforms.uA.value = set.flashes ? 1 : 0.18; flashMat.uniforms.uSeed.value = Math.random() * 9; const own = OWN[e.gun] ?? 1; flash.scale.setScalar(own * f * (0.8 + Math.random() * 0.5)); tongue.scale.setScalar(own * f); flash.rotation.z = Math.random() * 6;
         flashMat.uniforms.uC.value.set(FLASH[e.gun] ?? 0xff8c38);
       } else if (e.type === 'switched') raise = 0;
       since += dt; raise = Math.min(1, raise + dt / 0.28);

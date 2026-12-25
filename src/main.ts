@@ -79,7 +79,7 @@ function start(): void {
       if (e.type === 'fired') { const [s, color, power] = KICK[e.gun]; shake = Math.min(1, shake + s); if (e.gun === 'railgun') rush = 1; if (e.gun === 'lightning' && fireworks.arcing) continue; world.muzzle.pos.copy(muzzleAt); world.muzzle.color.set(color); world.muzzle.power = settings.flashes ? power : 0.6; world.muzzle.fade = 26; }
       else if (e.type === 'blast') {
         const d = Math.hypot(e.pos.x - game.player.pos.x, e.pos.z - game.player.pos.z), k = e.gun === 'plasma' ? 0.05 : e.gun === 'rocket' ? 1.1 : 1.6; shake = Math.min(1, shake + k / (1 + (d / 11) ** 2)); if (e.gun === 'plasma') continue;
-        if (e.kills) freeze = Math.max(freeze, 0.05); if (e.kills >= 4) slow = 1; if (e.gun === 'blackhole' && settings.flashes) flash = Math.max(flash, 0.3);
+        if (e.kills) freeze = Math.max(freeze, 0.05); if (e.kills >= 4) slow = 1; if (e.gun === 'blackhole' && settings.flashes) flash = Math.max(flash, 0.12);
       }
       else if (e.type === 'killed') {
         if (e.gun === 'shotgun' || e.gun === 'sniper') freeze = Math.max(freeze, 0.045);
