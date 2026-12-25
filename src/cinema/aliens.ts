@@ -1,7 +1,9 @@
 import * as THREE from 'three';
-import { blob, cone, limb, merge, paint } from '../render/geo';
+import { blob, limb, merge } from '../render/geo';
 import { NOISE } from '../render/glsl';
 import { createActor, type Actor } from '../render/creatureView';
+import { createHarvesters, type Harvester } from './harvester';
+import type { Skin } from './sculpt';
 import { glow, starfield } from './space';
 
 const box = (w: number, h: number, d: number, x: number, y: number, z: number, ry = 0) => { const g = new THREE.BoxGeometry(w, h, d); g.rotateY(ry); g.translate(x, y, z); return g; };
@@ -86,7 +88,7 @@ export function createFleet(env: THREE.Texture) {
 }
 
 /** The bridge of the flagship. The hall runs along -Z toward a great window. */
-export function createInterior(env: THREE.Texture, mask: THREE.Texture) {
+export function createInterior(env: THREE.Texture, mask: THREE.Texture, clay: Promise<{ body: Skin; head: Skin; chief: Skin }>) {
   const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x03080d, 0.024); scene.environment = env; scene.environmentIntensity = 0.12; scene.add(starfield(2400, 300));
   const metal = alloy(env, new THREE.Color(0.5, 2.6, 3.4), 1.6), ribs: THREE.BufferGeometry[] = [];
   for (let z = 6; z > -46; z -= 3.4) { const pts: [number, number, number][] = []; for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI; pts.push([Math.cos(a) * (8.6 + Math.sin(a * 3) * 0.5), Math.sin(a) * 9 - 0.2, z + Math.sin(a) * -1.4]); } ribs.push(limb(pts, 0.42, 0.42, 7)); for (const s of [-1, 1]) ribs.push(limb([[s * 8.4, 0, z], [s * 6.6, 1.1, z - 0.6], [s * 5.6, 0.1, z - 1.2]], 0.34, 0.1, 6)); }
@@ -106,25 +108,27 @@ export function createInterior(env: THREE.Texture, mask: THREE.Texture) {
   const coilMat = new THREE.MeshBasicMaterial({ color: 0x000000 }), gun = () => { const g = new THREE.Group(); g.add(new THREE.Mesh(steel, metal), new THREE.Mesh(coil, coilMat)); return g; };
   for (let i = 0; i < 9; i++) for (const s of [-1, 1]) { const w = gun(); w.position.set(s * 4.1, 1.25, 2.4 - i * 0.62); w.rotation.set(1.25, 0, 0); scene.add(w); }
 
-  const crew: { a: Actor; i: number }[] = [], seat = (kind: 'stalker' | 'screamer' | 'splitter', x: number, z: number, ry: number, s = 1) => { const a = createActor(kind); a.root.position.set(x, 0, z); a.root.rotation.y = ry; a.root.scale.setScalar(s); scene.add(a.root); crew.push({ a, i: crew.length }); return a; };
-  for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { const a = seat('stalker', s * 3.3, -6.5 - i * 3, s * Math.PI / 2, 1.18), w = gun(); w.position.set(0, 1.25, -0.42); w.rotation.set(0.9, 1.25, 0); a.root.add(w); }
-  for (const s of [-1, 1]) { seat('screamer', s * 6, -22.5, s * 0.6 + Math.PI * 0, 1.1); seat('screamer', s * 5.4, -29, s * 1.2, 1.1); }
+  const beasts: Actor[] = [], seat = (x: number, z: number, ry: number) => { const a = createActor('splitter'); a.root.position.set(x, 0, z); a.root.rotation.y = ry; scene.add(a.root); beasts.push(a); };
+  // The crew arrives when its clay has been sculpted, off the main thread.
+  const crew: Harvester[] = []; let chief: Harvester | null = null;
+  const manned = clay.then(c => {
+    const make = createHarvesters(c, env), put = (big: boolean, x: number, z: number, ry: number, scale: number) => { const h = make(big, crew.length * 1.7); h.root.position.set(x, 0, z); h.root.rotation.y = ry; h.root.scale.setScalar(scale); scene.add(h.root); crew.push(h); return h; };
+    for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { const h = put(false, s * 3.35, -6.5 - i * 3, s * (Math.PI / 2 - 0.35), 1.12 + (i * 7 % 3) * 0.05), w = gun(); w.position.set(0, 0.95, -0.47); w.rotation.set(0.42, 1.2 * s, 0); h.root.add(w); }
+    for (const s of [-1, 1]) { put(false, s * 6, -22.5, s * 0.6, 1.05); put(false, s * 5.2, -29, s * 1.2, 1.1); }
+    chief = put(true, 0, -31, Math.PI, 2);
+  });
   const glass = new THREE.MeshStandardMaterial({ color: 0x66ffcc, transparent: true, opacity: 0.13, roughness: 0.05, metalness: 0.2, emissive: 0x0b5a44, depthWrite: false, side: THREE.DoubleSide });
-  for (let i = 0; i < 3; i++) for (const s of [-1, 1]) { seat('splitter', s * 6.7, -7 - i * 4.6, s * Math.PI / 2, 1); const t = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 3.2, 24, 1, true), glass); t.position.set(s * 6.7, 1.6, -7 - i * 4.6); scene.add(t); }
+  for (let i = 0; i < 3; i++) for (const s of [-1, 1]) { seat(s * 6.7, -7 - i * 4.6, s * Math.PI / 2); const t = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 3.2, 24, 1, true), glass); t.position.set(s * 6.7, 1.6, -7 - i * 4.6); scene.add(t); }
 
-  const boss = seat('stalker', 0, -31, Math.PI, 2.05), bone = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.4, envMap: env });
-  // Crown and mantle of the commander.
-  boss.root.add(new THREE.Mesh(merge([...Array.from({ length: 9 }, (_, i) => { const a = (i / 8 - 0.5) * 2.5; return paint(limb([[Math.sin(a) * 0.12, 2.14, 0.05], [Math.sin(a) * 0.34, 2.32 + Math.cos(a) * 0.14, 0.16], [Math.sin(a) * 0.46, 2.4 + Math.cos(a) * 0.42, 0.05]], 0.035, 0.005, 5), 0x24202a); }), ...[-1, 1].flatMap(s => [0, 1, 2].map(i => paint(cone(V(s * (0.24 + i * 0.05), 1.62 - i * 0.03, 0.05), V(s, 0.7 - i * 0.35, 0.25), 0.075, 0.5 - i * 0.08), 0x24202a))), paint(blob(v => { v.set(v.x * (0.36 + 0.2 * (1 - v.y)), v.y * 0.85 + 0.82, Math.abs(v.z) * 0.24 + 0.1); }, 22, 14), 0x1c1016)]), bone));
   const holo = new THREE.Group(); holo.position.set(0, 2.6, -25.4); scene.add(holo);
   const hu = { uMask: { value: mask }, uTime: { value: 0 } }; holo.add(new THREE.Mesh(new THREE.SphereGeometry(1.25, 48, 32), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: hu, vertexShader: 'varying vec3 vL, vN, vE; void main(){ vL = position; vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalMatrix * normal; vE = -mv.xyz; gl_Position = projectionMatrix * mv; }', fragmentShader: 'uniform sampler2D uMask; uniform float uTime; varying vec3 vL, vN, vE; void main(){ vec3 d = normalize(vL); vec2 uv = vec2(atan(-d.z, d.x) / 6.28318 + .5, asin(d.y) / 3.14159 + .5); vec4 m = texture2D(uMask, uv); float g = max(step(.965, fract(uv.x * 24.)), step(.965, fract(uv.y * 12.))); float edge = pow(1. - abs(dot(normalize(vN), normalize(vE))), 2.); float scan = .65 + .35 * sin(d.y * 170. + uTime * 9.); vec3 c = vec3(.07,.33,.62) * (m.r * .8 + g * .22 + edge * .8) * scan + vec3(2.6,.35,.12) * m.g * (.6 + .5 * sin(uTime * 6.)); gl_FragColor = vec4(c, 1.); }' })));
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 0.35, 2.2, 32, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.012, 0.05, 0.09), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = -1.5; holo.add(beam); const rings = [1.7, 2].map((r, i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.012, 5, 80), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.22, 1, 1.5) })); m.rotation.x = 1.3 + i * 0.5; holo.add(m); return m; });
   return {
-    scene, eye: V(0, 4.25, -31.6),
+    scene, manned, eye: V(0, 3.836, -29.8),
     /** charge lights the weapons, open wakes the commander. Both 0 to 1. */
     update(t: number, dt: number, charge: number, open: number) {
       const flick = 0.85 + 0.15 * Math.sin(t * 31); coilMat.color.setRGB(0.3, 1.7, 3).multiplyScalar(0.05 + charge * flick);
-      for (const { a, i } of crew) if (a !== boss) a.act(dt, { yell: Math.max(0, Math.sin(t * 0.9 + i)) * 0.5 });
-      boss.act(dt, { eye: open * (0.9 + 0.1 * Math.sin(t * 40)) }); red.intensity = open * 5; holoLight.intensity = 12 + 3 * Math.sin(t * 13); hu.uTime.value = t; holo.children[0].rotation.y = 1.4 + t * 0.4; rings.forEach((r, i) => { r.rotation.z = t * (i ? -0.7 : 0.5); });
+      for (const b of beasts) b.act(dt); for (const c of crew) c.act(t, c === chief ? open : 0); red.intensity = open * 5; holoLight.intensity = 12 + 3 * Math.sin(t * 13); hu.uTime.value = t; holo.children[0].rotation.y = 1.4 + t * 0.4; rings.forEach((r, i) => { r.rotation.z = t * (i ? -0.7 : 0.5); });
     },
   };
 }

@@ -43,7 +43,7 @@ export function createSounds() {
     const r = c.createBufferSource(); r.buffer = noise; r.loop = true; const hp = c.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 5200; hp.Q.value = 0.4; const rg = c.createGain(); rg.gain.value = 0.035; r.connect(hp); hp.connect(rg); rg.connect(ambient); r.start();
     const h = c.createBufferSource(); h.buffer = noise; h.loop = true; h.playbackRate.value = 0.3; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 130; const hg = c.createGain(); hg.gain.value = 0.3; h.connect(lp); lp.connect(hg); hg.connect(ambient); h.start();
     spinOsc = c.createOscillator(); spinOsc.type = 'sawtooth'; spinOsc.frequency.value = 40; const sf = c.createBiquadFilter(); sf.type = 'bandpass'; sf.frequency.value = 900; sf.Q.value = 0.8; spinGain = c.createGain(); spinGain.gain.value = 0; spinOsc.connect(sf); sf.connect(spinGain); spinGain.connect(world); spinOsc.start();
-    score = createScore(c, filmGain, master, sample);
+    const hits = c.createGain(); hits.gain.value = 0.7; hits.connect(master); score = createScore(c, filmGain, hits, sample);
   };
   const track = (n: AudioScheduledSourceNode, end: number) => { voices++; n.onended = () => { voices--; }; n.stop(end); };
   const env = (g: GainNode, at: number, peak: number, attack: number, len: number) => { g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), at + attack); g.gain.exponentialRampToValueAtTime(0.0001, at + attack + len); };
@@ -113,7 +113,7 @@ export function createSounds() {
       }
     },
     update(game: Game, set: Settings, playing: boolean) {
-      if (!ac) return; const t = ac.currentTime; master.gain.setTargetAtTime(set.volume, t, 0.05); filmGain.gain.setTargetAtTime(Math.min(1.4, set.music / 0.6), t, 0.1); music.gain.setTargetAtTime(playing && !slow ? set.music * 0.5 : 0, t, playing ? 0.15 : 0.4);
+      if (!ac) return; const t = ac.currentTime; master.gain.setTargetAtTime(set.volume, t, 0.05); filmGain.gain.setTargetAtTime(0.75 * Math.min(1.4, set.music / 0.6), t, 0.1); music.gain.setTargetAtTime(playing && !slow ? set.music * 0.5 : 0, t, playing ? 0.15 : 0.4);
       const w = game.guns.minigun, spin = playing && game.current === 'minigun' ? w.spin : 0; spinOsc.frequency.setTargetAtTime(40 + spin * 210, t, 0.04); spinGain.gain.setTargetAtTime(spin * 0.16, t, 0.05);
       seq(game, playing && set.music > 0);
       if (slow && t >= beat) { beat = t + 0.68; sample('heart', master, t, { gain: 1 }); }
