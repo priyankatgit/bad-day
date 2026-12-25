@@ -20,12 +20,12 @@ function makeSkin(glow: THREE.Color, crack: number, roughness: number): Skin {
       .replace('#include <color_fragment>', `#include <color_fragment>
         float bone = step(.5, vColor.g); float skin = fbm(vO * 9.); gBlood = 0.;
         for (int i = 0; i < ${MAX_WOUNDS}; i++) { vec4 w = uWounds[i]; if (w.w <= 0.) continue; vec3 d = vO - w.xyz; d.xz *= 1. + .5 * step(d.y, 0.); d.y *= d.y < 0. ? .3 : 1.1; gBlood = max(gBlood, 1. - smoothstep(w.w * .55, w.w, length(d) + (vnoise(vec3(vO.x * 26., vO.y * 4., vO.z * 26.)) - .5) * w.w * .9)); }
-        diffuseColor.rgb *= .7 + 1.3 * skin; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42,.004,.01), gBlood);`)
+        diffuseColor.rgb *= .7 + 1.3 * skin; float hole = smoothstep(.72, 1., gBlood); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.34,.003,.007), vec3(.05,.0,.001), hole), gBlood);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .12, gBlood);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float cr = smoothstep(.034, 0., abs(fbm(vO * 4.2 + 11.) - .46)) * (1. - bone) * (1. - gBlood);
         float rim = pow(1. - max(dot(normalize(vViewPosition), normal), 0.), 3.);
-        totalEmissiveRadiance += uGlow * cr * cr * uCrack * .62 * (1. + uScream * 2.) + rim * (uGlow * .22 + vec3(.1,.07,.22)) + vec3(.13,.0,.003) * gBlood + vec3(.85,.34,.24) * uHit;`);
+        totalEmissiveRadiance += uGlow * cr * cr * uCrack * .62 * (1. + uScream * 2.) + rim * (uGlow * .22 + vec3(.1,.07,.22)) + vec3(.1,.0,.002) * gBlood * (1.2 - gBlood) + vec3(.3,.06,.045) * uHit;`);
   };
   mat.customProgramCacheKey = () => 'creature-skin';
   return { mat, hit, wounds, scream, next: 0 };

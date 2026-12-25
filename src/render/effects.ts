@@ -10,18 +10,18 @@ import { partGeometry } from './creatureView';
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
 
-interface Bit { pos: THREE.Vector3; vel: THREE.Vector3; rot: THREE.Quaternion; spin: THREE.Vector3; size: number; life: number; full: number }
+interface Bit { pos: THREE.Vector3; vel: THREE.Vector3; rot: THREE.Quaternion; spin: THREE.Vector3; size: number; life: number; full: number; /** Part of a rope of blood that pulls apart: metres a second. */ rope: number }
 /** Fixed pool of moving bits. When full, the oldest is reused. */
 export class Pool {
   mesh: THREE.InstancedMesh; bits: Bit[]; next = 0;
   private m = new THREE.Matrix4(); private s = new THREE.Vector3(); private q = new THREE.Quaternion(); private e = new THREE.Euler(); private up = new THREE.Vector3(0, 0, 1); private d = new THREE.Vector3();
   constructor(scene: THREE.Scene, geo: THREE.BufferGeometry, mat: THREE.Material, readonly max: number, readonly o: { gravity: number; bounce: number; stretch: number; drag: number; rest?: number; onFloor?: (b: Bit) => void }) {
     this.mesh = new THREE.InstancedMesh(geo, mat, max); this.mesh.frustumCulled = false; this.mesh.layers.set(NO_REFLECT); scene.add(this.mesh);
-    this.bits = Array.from({ length: max }, (_, i) => { this.mesh.setMatrixAt(i, HIDE); this.mesh.setColorAt(i, new THREE.Color(1, 1, 1)); return { pos: new THREE.Vector3(), vel: new THREE.Vector3(), rot: new THREE.Quaternion(), spin: new THREE.Vector3(), size: 0, life: 0, full: 1 }; });
+    this.bits = Array.from({ length: max }, (_, i) => { this.mesh.setMatrixAt(i, HIDE); this.mesh.setColorAt(i, new THREE.Color(1, 1, 1)); return { pos: new THREE.Vector3(), vel: new THREE.Vector3(), rot: new THREE.Quaternion(), spin: new THREE.Vector3(), size: 0, life: 0, full: 1, rope: 0 }; });
   }
   add(pos: THREE.Vector3, vel: THREE.Vector3, size: number, life: number, color: THREE.Color): Bit {
     const i = this.next++ % this.max, b = this.bits[i];
-    b.pos.copy(pos); b.vel.copy(vel); b.size = size; b.life = b.full = life; b.spin.set(rand(-12, 12), rand(-12, 12), rand(-12, 12)); b.rot.random();
+    b.pos.copy(pos); b.vel.copy(vel); b.size = size; b.rope = 0; b.life = b.full = life; b.spin.set(rand(-12, 12), rand(-12, 12), rand(-12, 12)); b.rot.random();
     this.mesh.setColorAt(i, color); this.mesh.instanceColor!.needsUpdate = true; return b;
   }
   update(dt: number) {
@@ -34,7 +34,7 @@ export class Pool {
         b.pos.y = low; b.vel.y *= -this.o.bounce; b.vel.x *= 0.6; b.vel.z *= 0.6; b.spin.multiplyScalar(0.5);
       }
       const k = b.size * Math.min(1, b.life / b.full * 3), v = b.vel.length();
-      if (this.o.stretch) { this.d.copy(b.vel).divideScalar(v || 1); this.q.setFromUnitVectors(this.up, this.d); this.s.set(k, k, k * (1 + v * this.o.stretch)); }
+      if (this.o.stretch) { if (b.rope) this.d.copy(b.spin); else this.d.copy(b.vel).divideScalar(v || 1); this.q.setFromUnitVectors(this.up, this.d); if (b.rope) { const l = k * 1.3 + b.rope * 0.62 * Math.min(b.full - b.life, 0.24), w = k * Math.sqrt(k * 3 / (l + k * 1.7)); this.s.set(w, w, l); } else this.s.set(k, k, k * (1 + v * this.o.stretch)); }
       else { this.e.set(b.spin.x * dt, b.spin.y * dt, b.spin.z * dt); b.rot.multiply(this.q.setFromEuler(this.e)); this.q.copy(b.rot); this.s.setScalar(k); }
       this.mesh.setMatrixAt(i, this.m.compose(b.pos, this.q, this.s));
     }
@@ -57,7 +57,7 @@ function splatTexture(): THREE.Texture {
   return new THREE.CanvasTexture(c);
 }
 
-const RED = new THREE.Color(0.42, 0.006, 0.012), SPARK = new THREE.Color(6, 2.6, 0.7), ICE = new THREE.Color(0.8, 4, 5), GORE: Record<CreatureKind, THREE.Color> = {
+const RED = new THREE.Color(0.2, 0.0016, 0.004), SPARK = new THREE.Color(6, 2.6, 0.7), ICE = new THREE.Color(0.8, 4, 5), GORE: Record<CreatureKind, THREE.Color> = {
   splitter: new THREE.Color(0x4a1a22), splitterling: new THREE.Color(0x4a1a22), screamer: new THREE.Color(0x16323a), stalker: new THREE.Color(0x9a8f88) };
 
 export function createEffects(scene: THREE.Scene) {
@@ -66,7 +66,7 @@ export function createEffects(scene: THREE.Scene) {
   const splats = new THREE.InstancedMesh(splatGeo, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, uniforms: { uMap: { value: splatTexture() } },
     vertexShader: 'attribute vec2 aCell; attribute float aAge; varying vec2 vU; varying float vA; varying vec3 vW; void main(){ vU = (uv + aCell) * .5; vA = aAge; vec4 w = instanceMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: 'uniform sampler2D uMap; varying vec2 vU; varying float vA; varying vec3 vW; void main(){ float m = texture2D(uMap, vU).a; float e = texture2D(uMap, vU + vec2(.004)).a; if (m * vA < .1) discard; vec3 v = normalize(cameraPosition - vW); float gl = pow(1. - v.y, 3.) * .35 + max(0., m - e) * .5; gl_FragColor = vec4(vec3(.16,.003,.006) + gl * vec3(.55,.16,.3), m * vA * .93); }',
+    fragmentShader: 'uniform sampler2D uMap; varying vec2 vU; varying float vA; varying vec3 vW; void main(){ float m = texture2D(uMap, vU).a; float e = texture2D(uMap, vU + vec2(.004)).a; if (m * vA < .1) discard; vec3 v = normalize(cameraPosition - vW); float gl = pow(1. - v.y, 3.) * .35 + max(0., m - e) * .5; gl_FragColor = vec4(vec3(.085,.0012,.003) + gl * vec3(.34,.1,.19), m * vA * .93); }',
   }), splatN);
   splats.frustumCulled = false; splats.layers.set(NO_REFLECT); scene.add(splats);
   let splatNext = 0; const sm = new THREE.Matrix4(), sq = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), tv = new THREE.Vector3(), tv2 = new THREE.Vector3(), sv = new THREE.Vector3();
@@ -75,8 +75,8 @@ export function createEffects(scene: THREE.Scene) {
     splatCell.setXY(i, Math.random() < 0.5 ? 0 : 1, Math.random() < 0.5 ? 0 : 1); splatCell.needsUpdate = splats.instanceMatrix.needsUpdate = true; splatAge.setX(i, 1); splatAge.needsUpdate = true;
   };
 
-  const wet = new THREE.MeshStandardMaterial({ roughness: 0.15, metalness: 0.1, emissive: 0x2a0003 });
-  const blood = new Pool(scene, new THREE.IcosahedronGeometry(1, 0), wet, 600, { gravity: 15, bounce: 0, stretch: 0.22, drag: 0.6, onFloor: b => { if (Math.random() < 0.3) splat(b.pos.x, b.pos.z, b.size * rand(9, 20)); } });
+  const wet = new THREE.MeshStandardMaterial({ roughness: 0.15, metalness: 0.1, emissive: 0x1c0001 });
+  const blood = new Pool(scene, new THREE.IcosahedronGeometry(1, 1), wet, 900, { gravity: 15, bounce: 0, stretch: 0.22, drag: 0.6, onFloor: b => { if (Math.random() < 0.22) splat(b.pos.x, b.pos.z, Math.min(0.75, b.size * rand(16, 38))); } });
   const gore = new Pool(scene, blob(v => v.multiplyScalar(1 + 0.35 * Math.sin(v.x * 6 + v.y * 5) * Math.cos(v.z * 5)), 8, 6), new THREE.MeshStandardMaterial({ roughness: 0.3, emissive: 0x160003 }), 160, { gravity: 18, bounce: 0.32, stretch: 0, drag: 0.2 });
   const sparks = new Pool(scene, new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), 260, { gravity: 13, bounce: 0.4, stretch: 0.5, drag: 1.2 });
   const torn = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, emissive: 0x2a0206 }), part = (g: THREE.BufferGeometry, n: number, rest: number) => new Pool(scene, g, torn, n, { gravity: 17, bounce: 0.28, stretch: 0, drag: 0.15, rest });
@@ -113,12 +113,18 @@ export function createEffects(scene: THREE.Scene) {
   /** power 1 is a normal hit. */
   const spray = (pos: THREE.Vector3, dir: THREE.Vector3, power: number, set: Settings) => {
     if (set.blood === 'off') { for (let i = 0; i < 6 * power; i++) sparks.add(pos, tv.set(rand(-1, 1), rand(-0.4, 1.2), rand(-1, 1)).multiplyScalar(rand(2, 7)), 0.02, rand(0.2, 0.5), ICE); return; }
-    const n = Math.ceil(11 * power * (set.blood === 'reduced' ? 0.25 : 1));
+    const much = set.blood === 'reduced' ? 0.25 : 1, n = Math.ceil(16 * power * much), ropes = Math.ceil(2.2 * power * much);
+    // Fine drops everywhere.
     for (let i = 0; i < n; i++) {
-      const back = Math.random() < 0.25 ? -0.45 : 1, f = rand(2, 9) * back * (0.7 + power * 0.18);
-      blood.add(pos, tv.set(dir.x * f + rand(-2, 2), dir.y * f + rand(-0.6, 3.6), dir.z * f + rand(-2, 2)), rand(0.012, 0.045) * (1 + power * 0.08), rand(0.7, 1.7), RED);
+      const back = Math.random() < 0.25 ? -0.45 : 1, f = rand(2, 11) * back * (0.7 + power * 0.18);
+      blood.add(pos, tv.set(dir.x * f + rand(-2, 2), dir.y * f + rand(-0.6, 3.6), dir.z * f + rand(-2, 2)), (0.0035 + 0.012 * Math.random() ** 3) * (1 + power * 0.06), rand(0.6, 1.5), RED);
     }
-    puff(pos, tv.set(dir.x * 1.6, 0.4, dir.z * 1.6), 0.5 + power * 0.14, 0.45, set.blood === 'full' ? 0.6 : 0.25, 0.24, 0.006, 0.014);
+    // And ropes that leave together, thin out and tear into beads.
+    for (let i = 0; i < ropes; i++) {
+      const back = Math.random() < 0.3 ? -0.5 : 1, f = rand(3, 8.5) * back * (0.75 + power * 0.12), w = rand(0.01, 0.021) * (1 + power * 0.04), life = rand(0.8, 1.5); tv2.set(dir.x * f + rand(-2.4, 2.4), dir.y * f + rand(0.2, 4), dir.z * f + rand(-2.4, 2.4)); const links = 9, fast = tv2.length(), pull = fast * 0.62 / links;
+      for (let j = 0; j < links; j++) { const k = 1 - 0.62 * j / links + rand(-0.012, 0.012), b = blood.add(pos, tv.copy(tv2).multiplyScalar(k), w * (0.55 + 0.75 * Math.sin(Math.PI * (0.15 + 0.8 * j / links))) * rand(0.7, 1.25), life, RED); b.rope = pull; /* A bead lies along its rope. */ b.spin.copy(tv2).divideScalar(fast); }
+    }
+    for (let i = 0; i < (much < 1 ? 1 : 3); i++) puff(pos, tv.set(dir.x * (0.8 + i * 1.5) + rand(-0.5, 0.5), 0.3 + rand(0, 0.7), dir.z * (0.8 + i * 1.5) + rand(-0.5, 0.5)), 0.34 + power * 0.1 + i * 0.12, 0.38 + i * 0.1, much < 1 ? 0.25 : 0.55, 0.13, 0.002, 0.005);
   };
 
   return {
@@ -130,7 +136,7 @@ export function createEffects(scene: THREE.Scene) {
       for (let i = 0; i < n; i++) { const f = rand(1, 6); gore.add(tv2.copy(pos).add(tv.set(rand(-0.3, 0.3), rand(-0.4, 0.4), rand(-0.3, 0.3))), tv.set(dir.x * f + rand(-3, 3), rand(1.5, 6.5), dir.z * f + rand(-3, 3)), rand(0.04, kind === 'splitterling' ? 0.08 : 0.15), rand(3, 6), i % 3 ? GORE[kind] : RED); }
       if (isSupported(pos.x, pos.z) && pos.y > -0.5) { splat(pos.x, pos.z, rand(1.3, 2) * (kind === 'splitterling' ? 0.55 : 1)); splat(pos.x + dir.x * 1.4, pos.z + dir.z * 1.4, rand(0.9, 1.7) * (kind === 'splitterling' ? 0.5 : 1)); }
     },
-    drip(pos: THREE.Vector3, n: number, dt: number, set: Settings) { if (set.blood === 'full' && Math.random() < dt * 1.6 * Math.min(4, n)) blood.add(tv2.copy(pos).add(tv.set(rand(-0.3, 0.3), rand(0.6, 1), rand(-0.3, 0.3))), tv.set(0, -0.5, 0), 0.026, 1, RED); },
+    drip(pos: THREE.Vector3, n: number, dt: number, set: Settings) { if (set.blood === 'full' && Math.random() < dt * 1.6 * Math.min(4, n)) blood.add(tv2.copy(pos).add(tv.set(rand(-0.3, 0.3), rand(0.6, 1), rand(-0.3, 0.3))), tv.set(0, -0.5, 0), 0.013, 1, RED); },
     events(events: GameEvent[], muzzle: THREE.Vector3, port: THREE.Vector3, right: THREE.Vector3, set: Settings) {
       for (const e of events) {
         if (e.type === 'fired') {
