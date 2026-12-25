@@ -39,8 +39,13 @@ function setPart(s: Space, rng: Rng): void {
 /** How the story ends, in seconds after the last heart goes out: the great ship is gone, the door is shut, the Sun starts to climb, the last words, full light, the end. */
 export const ENDING = { pulled: 6, shut: 7.4, dawn: 9.8, word: 12.4, risen: 21, over: 26.5 };
 export function createSpace(): Space { const s: Space = { craft: fresh(), foes: [], rockets: [], bolts: [], flagship: null, part: 0, queue: 0, spawnIn: 1, nextId: 1, phase: 'flying', phaseLeft: 0, stats: { downed: 0, time: 0 } }; setPart(s, Math.random); return s; }
-/** The same part once more, from its beginning. */
-export function restartSpace(s: Space, rng: Rng = Math.random): void { s.craft = fresh(); if (s.part) s.craft.pos.z = -240; s.foes = []; s.rockets = []; s.bolts = []; s.phase = 'flying'; setPart(s, rng); }
+/** The same part once more. After a death, whatever was already broken stays broken: losing should not cost you what you did. */
+export function restartSpace(s: Space, rng: Rng = Math.random): void {
+  const kept = s.phase === 'dead' ? s.foes : null, left = s.queue + s.foes.length;
+  s.craft = fresh(); if (s.part) s.craft.pos.z = -240; s.foes = []; s.rockets = []; s.bolts = []; s.phase = 'flying'; setPart(s, rng);
+  if (!kept) return; if (s.part === 0) s.queue = left;
+  s.foes = s.foes.filter(c => { const was = kept.find(k => k.kind === c.kind && k.spot === c.spot); if (was) c.hp = Math.max(1, was.hp); return !!was; });
+}
 
 function hurt(s: Space, amount: number, events: SpaceEvent[]): void { if (s.phase === 'dead' || s.phase === 'won') return; const h = s.craft; h.hp = Math.max(0, h.hp - amount); h.sinceHit = 0; if (h.hp <= 0) { s.phase = 'dead'; events.push({ type: 'lost' }); } }
 function fly(s: Space, i: FlightInput, dt: number, events: SpaceEvent[]): void {

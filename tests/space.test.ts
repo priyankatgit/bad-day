@@ -53,6 +53,14 @@ test('putting out the last heart wins, and every fighter dies with it', () => {
   begin(2); wait(10); s.craft.hp = 100; add('darter', 0, 60, -200); s.foes.filter(c => c.kind === 'heart').forEach(c => { c.hp = 0; }); const ev = run(0.1); expect(of(ev, 'won')).toHaveLength(1); expect(s.phase).toBe('won'); expect(s.foes).toHaveLength(0); expect(of(ev, 'down').some(e => e.kind === 'darter')).toBe(true);
   s.craft.hp = 1; run(3); expect(s.phase).toBe('won');
 });
+test('what you broke before you were lost stays broken', () => {
+  begin(2); s.foes = s.foes.filter(c => c.kind !== 'heart' || c.spot > 1); s.foes.find(c => c.spot === 3)!.hp = 900; s.craft.hp = 0; s.phase = 'dead'; restartSpace(s);
+  expect(s.foes.filter(c => c.kind === 'heart').map(c => [c.spot, c.hp])).toEqual([[2, SPACE_FOES.heart.hp], [3, 900]]);
+  begin(1); s.foes = s.foes.filter(c => c.kind !== 'anchor' || c.spot !== 0); s.phase = 'dead'; restartSpace(s); expect(s.foes.filter(c => c.kind === 'anchor').map(c => c.spot)).toEqual([1, 2]);
+  begin(0); s.queue = 9; s.foes = []; s.phase = 'dead'; restartSpace(s); expect(s.queue).toBe(9);
+  // A part begun afresh is always whole.
+  s.phase = 'flying'; begin(2); expect(s.foes.filter(c => c.kind === 'heart')).toHaveLength(4);
+});
 test('after being lost you begin the same part again, whole', () => {
   begin(1); s.craft.hp = 1; s.bolts.push({ id: 9999, pos: { ...s.craft.pos }, vel: { x: 0, y: 0, z: 0 }, age: 0 }); const ev = run(0.05); expect(of(ev, 'lost')).toHaveLength(1); expect(s.phase).toBe('dead');
   restartSpace(s); expect(s.part).toBe(1); expect(s.craft.hp).toBe(100); expect(s.phase).toBe('flying'); expect(s.bolts).toHaveLength(0); expect(s.foes.filter(c => c.kind === 'anchor')).toHaveLength(3);

@@ -49,10 +49,10 @@ export function createSpaceMode({ renderer, world, env, post, sky, sounds, hud, 
     /** Earth from the film, and one quiet look at everything while the menu is up. */
     async prepare(earth: THREE.Group) { view.earth(earth); const warm = createWarmer(renderer, () => stage === 'flying' || out); lens(cam, 80); view.clouds(true); await warm(view.scene, cam); view.clouds(false); },
     /** From wherever the helicopter is now. */
-    begin(from: AscentFrom) { shot = createAscent(from); stage = 'ascent'; t = 0; clear(); s.part = 0; s.stats = { downed: 0, time: 0 }; restartSpace(s); view.reset(s.part); hud.reset(); place(false); sky.view.show(true); sky.view.arrive(PICKUP.seconds); world.film.arrive = 0; world.air = true; world.neon.visible = false; sounds.space.start(true); },
+    begin(from: AscentFrom) { shot = createAscent(from); stage = 'ascent'; t = 0; clear(); s.part = 0; s.phase = 'flying'; s.stats = { downed: 0, time: 0 }; restartSpace(s); view.reset(s); hud.reset(); place(false); sky.view.show(true); sky.view.arrive(PICKUP.seconds); world.film.arrive = 0; world.air = true; world.neon.visible = false; sounds.space.start(true); },
     skip() { if (stage === 'ascent' && t > 0.6) { t = ASCENT.seconds; fog.city.visible = false; sky.view.show(false); film(shot(t), 0); take(); } },
     /** The same part again. */
-    retry() { restartSpace(s); view.reset(s.part); hud.reset(); clear(); take(); },
+    retry() { restartSpace(s); view.reset(s); hud.reset(); clear(); take(); },
     leave() { if (stage === 'off') return; hush(); stage = 'off'; fog.city.visible = false; craft.root.visible = false; sky.view.show(false); world.air = false; world.film.arrive = 1; world.neon.visible = true; post.view(world.scene, city); Object.assign(post.fx, { fade: 0, flash: 0, bars: 0 }); post.shock.set(0, 0, 0, 0); sounds.space.stop(); hud.marks([]); },
     pilot(p: SpacePilot | null) { pilot = p; if (stage === 'flying') input.enabled = !p; },
     frame(dt: number, height: number): 'dead' | 'won' | null {

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { alloy, fighters, mothership } from '../cinema/aliens';
 import { createEntry } from '../cinema/entry';
 import { glow, milkyBand, starfield, streaks } from '../cinema/space';
-import { ANCHORS, CRAFT, DOOR, DOOR_R, HEARTS, SEEKERS, SPACE_FOES, type Space, type SpaceEvent } from '../sim/space';
+import { ANCHORS, CRAFT, DOOR, DOOR_R, HEARTS, SEEKERS, SPACE_FOES, type Space, type SpaceEvent, type SpaceFoeKind } from '../sim/space';
 import { Bolts } from './bolts';
 import { createCraft, TIPS } from './craft';
 import { createFire, createStreaks, puffMap } from './fire';
@@ -84,7 +84,7 @@ export function createSpaceView(renderer: THREE.WebGLRenderer, env: THREE.Textur
       earth.traverse(o => { o.frustumCulled = false; }); earth.scale.setScalar(EARTH_R); earth.rotation.set(0.55, 2.2, 0.35, 'YXZ'); earth.userData.ball = ball; ball.renderOrder = -2; scene.add(earth);
     },
     get near() { return near; },
-    reset(part: number) { glory = 0; craft.u.uCalm.value = 0; streak.visible = false; king.quaternion.identity(); wrecks.length = booms.length = flashes.length = lances.length = 0; bank.clear(); doorSize = 1; wild = pull = 0; door.u.uWave.value = 0; door.u.uOpen.value = 1; blast.intensity = 0; sunDir.set(0.8, 0.2, 0.56).normalize(); earthAt.copy(EARTH_AT); earth?.rotation.set(0.55, 2.2, 0.35, 'YXZ'); king.visible = true; king.scale.setScalar(1); hull.visible = true; for (const o of others) o.visible = true; for (const x of anchors) { x.gone = 0; x.g.visible = part < 2; x.core.visible = x.halo.visible = true; for (const c of x.claws) { c.h.position.set(0, 0, 0); c.h.rotation.set(0, 0, x.claws.indexOf(c) * Math.PI * 2 / 3); } } for (const h of hearts) { h.alive = true; h.ball.visible = h.halo.visible = true; } },
+    reset(s: Space) { const part = s.part, up = (kind: SpaceFoeKind, spot: number) => s.foes.some(c => c.kind === kind && c.spot === spot); glory = 0; craft.u.uCalm.value = 0; streak.visible = false; king.quaternion.identity(); wrecks.length = booms.length = flashes.length = lances.length = 0; bank.clear(); doorSize = 1; wild = pull = 0; door.u.uWave.value = 0; door.u.uOpen.value = 1; blast.intensity = 0; sunDir.set(0.8, 0.2, 0.56).normalize(); earthAt.copy(EARTH_AT); earth?.rotation.set(0.55, 2.2, 0.35, 'YXZ'); king.visible = true; king.scale.setScalar(1); hull.visible = true; for (const o of others) o.visible = true; for (const [i, x] of anchors.entries()) { x.gone = 0; x.g.visible = part === 0 || part === 1 && up('anchor', i); x.core.visible = x.halo.visible = true; for (const c of x.claws) { c.h.position.set(0, 0, 0); c.h.rotation.set(0, 0, x.claws.indexOf(c) * Math.PI * 2 / 3); } } hearts.forEach((h, i) => { h.alive = h.ball.visible = h.halo.visible = part < 2 || up('heart', i); }); },
     /** The last thing that happens. k 0 to 1: the great ship goes home, tail first. close 0 to 1: the door shuts behind it. */
     close(k: number, shut: number) { pull = k; wild = Math.min(1, k * 1.4); doorSize = Math.max(0.0001, 1 - shut) * (1 + 0.05 * Math.sin(time * 31) * k); door.u.uOpen.value = shut >= 1 ? 0 : 1; },
     /** Clouds for the city side of the climb: the same clouds, hung in the other scene. */

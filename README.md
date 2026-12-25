@@ -15,7 +15,7 @@ You can start any chapter from the first menu. **Overtime** is the roof without 
 
 ## Play it on this computer
 
-Needs [Node.js](https://nodejs.org) 22.12 or newer, and Chrome or Edge.
+Needs [Node.js](https://nodejs.org), version 24.15 or newer, and Chrome or Edge.
 
 ```
 npm install

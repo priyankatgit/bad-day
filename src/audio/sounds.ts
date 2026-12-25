@@ -103,7 +103,7 @@ export function createSounds() {
     rocket(t: number) { sample('launch', world, t, { gain: 1 }); sample('launch', echo, t + 0.05, { gain: 0.25 }); sample('pump', world, t + 0.4, { gain: 0.35, rate: 0.7 }); },
     lightning(t: number) { sample('zap', world, t, { gain: 0.5 }); if (Math.random() < 0.3) sample('zap', echo, t, { gain: 0.3 }); },
     plasma(t: number) { sample('pulse', world, t, { gain: 0.55 }); },
-    railgun(t: number) { sample('rail', world, t, { gain: 1.1 }); sample('impact', world, t, { gain: 0.45, rate: 1.3 }); sample('bolt', world, t + 0.34, { gain: 0.3, rate: 0.8 }); },
+    railgun(t: number) { sample('rail', world, t, { gain: 0.95 }); sample('impact', world, t, { gain: 0.45, rate: 1.3 }); sample('bolt', world, t + 0.34, { gain: 0.3, rate: 0.8 }); },
     blackhole(t: number) { sample('beam', world, t, { gain: 0.35, rate: 0.45 }); sample('impact', world, t, { gain: 0.6, rate: 1.2 }); },
   };
 

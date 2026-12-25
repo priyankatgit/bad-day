@@ -8,7 +8,7 @@ import type { Settings } from './settings';
 const OVERTIME = ['Nobody asked if you had plans.', 'This could have been an email.', 'They moved the deadline. Again.', 'Quick question before you go.', 'The coffee machine is out of order.', 'Per my last bullet.', 'Somebody booked the roof until midnight.', 'Let us circle back to this.', 'Your weekend has been postponed.', 'Have you tried turning them off?'];
 const WAVE_NAMES = ['MONDAY MORNING', 'INBOX: 46 UNREAD', 'THE LOUD MEETING', "DON'T LOOK AWAY", 'EVERYTHING. AT ONCE.'];
 const WAVE_TIPS = ['Keys 1 to 8 change guns. Every one of them is yours.', 'Press 4. Send them all home at once.', 'Screamers make the rest faster. Snipe them on the bridge.', 'Stalkers only move when you are not looking.', 'Press 8. Let it all out.'];
-const SPACE_NAMES = ['THE COMMUTE', 'THE DOOR', 'THE EXIT INTERVIEW'], SPACE_TIPS = ['Left mouse: lances. Right mouse: twelve seekers. W is full thrust.', 'Three anchors hold it open. Break all three.', 'Four burning hearts along its hull. Fly close and put them out.'];
+const SPACE_NAMES = ['THE COMMUTE', 'THE DOOR', 'THE EXIT INTERVIEW'], SPACE_TIPS = ['Left mouse: lances. Right mouse: twelve seekers. W is full thrust.', 'Anchors on its rim hold it open. Break them all.', 'Burning hearts along its hull. Fly close and put them out.'];
 const AIR_NAMES = ['RUSH HOUR', 'MIDDLE MANAGEMENT', 'THE BOARD MEETING'], AIR_TIPS = ['Left mouse: guns. Right mouse: six rockets that know the way.', 'The big ones keep sending more. Break them first.', 'Space climbs, Shift dives. The streets are yours.'];
 const PRAISE = ['', '', '', 'NICE', 'BRUTAL', 'BRUTAL', 'SAVAGE', 'SAVAGE', 'UNHINGED', 'UNHINGED', 'THERAPEUTIC'];
 
