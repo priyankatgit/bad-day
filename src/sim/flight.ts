@@ -3,14 +3,14 @@ import type { Vec3 } from './types';
 /** The helicopter over the city. Metres and seconds, y up, y 0 is the hero's roof. */
 export interface Box { x: number; z: number; w: number; d: number; /** Height of the top. */ h: number; /** Height of the underside, for bridges. Without it, it stands on the ground. */ low?: number }
 export type FoeKind = 'darter' | 'carrier';
-export const FOES: Record<FoeKind, { hp: number; radius: number; speed: number }> = { darter: { hp: 45, radius: 2.2, speed: 27 }, carrier: { hp: 900, radius: 9, speed: 5 } };
-export const AIR_WAVES: { darters: number; carriers: number; interval: number }[] = [{ darters: 16, carriers: 0, interval: 0.8 }, { darters: 14, carriers: 2, interval: 1 }, { darters: 22, carriers: 3, interval: 0.8 }];
+export const FOES: Record<FoeKind, { hp: number; radius: number; speed: number }> = { darter: { hp: 60, radius: 2.2, speed: 29 }, carrier: { hp: 1900, radius: 9, speed: 5 } };
+export const AIR_WAVES: { darters: number; carriers: number; interval: number }[] = [{ darters: 26, carriers: 0, interval: 0.9 }, { darters: 28, carriers: 2, interval: 0.9 }, { darters: 44, carriers: 3, interval: 0.7 }];
 export const HELI = { speed: 34, back: 18, slide: 22, lift: 14, grip: 2.2, radius: 3, hp: 100, far: 260, low: -25, high: 130 };
-export const AIR_GUN = { every: 0.06, damage: 14, range: 230, girth: 1 }, SALVO = { count: 6, every: 1.6, speed: 78, damage: 130, blast: 6.5, seconds: 4 }, BOLT = { speed: 42, damage: 7, reach: 2.4, seconds: 6 };
-const MAX_DARTERS = 16, BREAK = 4;
+export const AIR_GUN = { every: 0.06, damage: 14, range: 230, girth: 1 }, SALVO = { count: 6, every: 3, speed: 78, damage: 130, blast: 6.5, seconds: 4 }, BOLT = { speed: 58, damage: 5, reach: 2.6, seconds: 5 };
+const MAX_DARTERS = 18, BREAK = 4;
 
 export interface FlightInput { moveX: number; moveZ: number; lift: number; yaw: number; pitch: number; guns: boolean; rockets: boolean }
-export interface Foe { id: number; kind: FoeKind; pos: Vec3; vel: Vec3; hp: number; fireIn: number; spawnIn: number; turn: number; /** Seconds left of breaking away. */ away: number }
+export interface Foe { id: number; kind: FoeKind; pos: Vec3; vel: Vec3; hp: number; fireIn: number; spawnIn: number; turn: number; /** Seconds left of breaking away. */ away: number; /** Shots left in a carrier's volley. */ volley?: number }
 export interface Flying { id: number; pos: Vec3; vel: Vec3; age: number }
 export interface HomingRocket extends Flying { target: number }
 export type FlightEvent =
@@ -60,7 +60,7 @@ function fly(f: Flight, i: FlightInput, dt: number, events: FlightEvent[]): void
   }
   const flat = Math.hypot(h.pos.x, h.pos.z); if (flat > HELI.far) { const k = HELI.far / flat; h.pos.x *= k; h.pos.z *= k; const out = (h.vel.x * h.pos.x + h.vel.z * h.pos.z) / HELI.far ** 2; if (out > 0) { h.vel.x -= h.pos.x * out; h.vel.z -= h.pos.z * out; } }
   if (h.pos.y > HELI.high) { h.pos.y = HELI.high; h.vel.y = Math.min(0, h.vel.y); } if (h.pos.y < HELI.low) { h.pos.y = HELI.low; h.vel.y = Math.max(0, h.vel.y); }
-  h.sinceHit += dt; if (h.sinceHit > 5) h.hp = Math.min(HELI.hp, h.hp + 10 * dt);
+  h.sinceHit += dt; if (h.sinceHit > 4) h.hp = Math.min(HELI.hp, h.hp + 14 * dt);
 }
 /** Where the barrels and rocket pods sit, to the left and right below the nose. */
 const mount = (f: Flight, side: number, out = 1.3): Vec3 => { const h = f.heli; return { x: h.pos.x + Math.cos(h.yaw) * side * out, y: h.pos.y - 0.9, z: h.pos.z - Math.sin(h.yaw) * side * out }; };
@@ -86,6 +86,10 @@ function stepRockets(f: Flight, dt: number, events: FlightEvent[]): void {
     for (const x of f.foes) { const k = len(sub(x.pos, r.pos)) - FOES[x.kind].radius; if (k < SALVO.blast) x.hp -= SALVO.damage * (1 - 0.6 * Math.max(0, k) / SALVO.blast); }
   }
 }
+/** A bolt toward where the helicopter will be. spread: how far off it may go, in parts of the distance. */
+function shootAt(f: Flight, from: Vec3, spread: number, events: FlightEvent[], rng: Rng): void {
+  const d = len(sub(f.heli.pos, from)), to = add(f.heli.pos, f.heli.vel, d / BOLT.speed * 0.95), off = () => (rng() - 0.5) * d * spread; f.bolts.push({ id: f.nextId++, pos: { ...from }, vel: add({ x: 0, y: 0, z: 0 }, unit({ x: to.x - from.x + off(), y: to.y - from.y + off(), z: to.z - from.z + off() }), BOLT.speed), age: 0 }); events.push({ type: 'foeFired', pos: { ...from } });
+}
 function stepFoes(f: Flight, dt: number, events: FlightEvent[], rng: Rng): void {
   const h = f.heli, room = f.foes.filter(c => c.kind === 'darter').length;
   for (const c of [...f.foes]) {
@@ -93,12 +97,13 @@ function stepFoes(f: Flight, dt: number, events: FlightEvent[], rng: Rng): void 
     if (c.kind === 'carrier') {
       // Circles at a distance, always a little above.
       const out = d > 120 ? 1 : d < 75 ? -1 : 0; toward(c.vel, { x: (dir.x * out - dir.z * 0.7) * s.speed, y: Math.max(-2, Math.min(2, Math.max(62, h.pos.y + 8) - c.pos.y)), z: (dir.z * out + dir.x * 0.7) * s.speed }, 1 - Math.exp(-dt * 0.6));
+      c.fireIn -= dt; if (c.fireIn <= 0 && d < 190 && f.phase !== 'dead') { const left = c.volley = (c.volley ?? 5) - 1; c.fireIn = left > 0 ? 0.13 : 3.4 + rng() * 1.5; if (left <= 0) c.volley = 5; shootAt(f, { x: c.pos.x + (rng() - 0.5) * 12, y: c.pos.y - 3, z: c.pos.z + (rng() - 0.5) * 12 }, 0.09, events, rng); }
       c.spawnIn -= dt; if (c.spawnIn <= 0) { c.spawnIn = 6.5; for (let i = 0; i < 2 && room + i < MAX_DARTERS; i++) f.foes.push(foe(f, 'darter', { x: c.pos.x + (i ? 6 : -6), y: c.pos.y - 5, z: c.pos.z }, rng)); }
     } else {
       c.away = Math.max(0, c.away - dt); if (d < 17 && !c.away) c.away = 1.8 + rng(); const weave = Math.sin(c.turn * 1.7 + c.id) * 0.55, up = Math.cos(c.turn * 1.3 + c.id * 2) * 0.3, run = c.away ? -1 : 1;
       const want = unit({ x: dir.x * run * (c.away ? 0.6 : 1) - dir.z * (weave + (c.away ? (c.id % 2 ? 1 : -1) : 0)), y: dir.y * run + up + (c.away ? 0.5 : 0), z: dir.z * run * (c.away ? 0.6 : 1) + dir.x * (weave + (c.away ? (c.id % 2 ? 1 : -1) : 0)) }); if (inside(f.boxes, add(c.pos, unit(c.vel), 12), 3)) want.y = 1.6;
       toward(c.vel, { x: want.x * s.speed, y: want.y * s.speed, z: want.z * s.speed }, 1 - Math.exp(-dt * 2.4));
-      c.fireIn -= dt; if (c.fireIn <= 0 && !c.away && d < 130 && f.phase !== 'dead' && hitBoxes(f.boxes, c.pos, dir) > d) { c.fireIn = 1.3 + rng() * 1.6; const lead = add(h.pos, h.vel, d / BOLT.speed * 0.7), aim = unit({ x: lead.x - c.pos.x + (rng() - 0.5) * d * 0.07, y: lead.y - c.pos.y + (rng() - 0.5) * d * 0.07, z: lead.z - c.pos.z + (rng() - 0.5) * d * 0.07 }); f.bolts.push({ id: f.nextId++, pos: { ...c.pos }, vel: add({ x: 0, y: 0, z: 0 }, aim, BOLT.speed), age: 0 }); events.push({ type: 'foeFired', pos: { ...c.pos } }); }
+      c.fireIn -= dt; if (c.fireIn <= 0 && !c.away && d < 150 && f.phase !== 'dead' && hitBoxes(f.boxes, c.pos, dir) > d) { c.fireIn = 1 + rng() * 1.2; shootAt(f, c.pos, 0.05, events, rng); }
     }
     c.pos = add(c.pos, c.vel, dt); const b = inside(f.boxes, c.pos, s.radius * 0.5); if (b) { c.pos.y += 24 * dt; c.vel.y = Math.max(c.vel.y, 8); }
   }

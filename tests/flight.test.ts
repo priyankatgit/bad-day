@@ -49,6 +49,9 @@ test('a carrier lets out darters, and falls burning into the streets', () => {
   f.heli.pos.y = 90; const c = add('carrier', 60, 80, -120); c.spawnIn = 0.1; run(0.5); expect(f.foes.filter(x => x.kind === 'darter').length).toBeGreaterThan(0);
   c.hp = 1; f.foes = [c]; f.heli.pos = { x: 60, y: 80, z: -60 }; const ev = run(0.3, { guns: true }); expect(of(ev, 'down')[0].kind).toBe('carrier'); expect(f.foes).not.toContain(c);
 });
+test('a carrier fires whole volleys at whoever comes near', () => {
+  f.heli.pos.y = 90; const c = add('carrier', 0, 95, -110); c.fireIn = 0.1; expect(of(run(1), 'foeFired').length).toBeGreaterThanOrEqual(5); c.fireIn = 0.1; c.pos = { x: 0, y: 95, z: -400 }; c.vel = { x: 0, y: 0, z: 0 }; expect(of(run(1), 'foeFired')).toHaveLength(0);
+});
 test('health comes back after quiet seconds; at zero the flight ends and can start again', () => {
   f.heli.hp = 50; f.heli.sinceHit = 0; run(8); expect(f.heli.hp).toBeGreaterThan(60);
   f.heli.hp = 3; f.bolts = [{ id: 5, pos: { x: f.heli.pos.x, y: f.heli.pos.y, z: f.heli.pos.z - 4 }, vel: { x: 0, y: 0, z: 40 }, age: 0 }]; const ev = run(0.5); expect(of(ev, 'crashed')).toHaveLength(1); expect(f.phase).toBe('dead');

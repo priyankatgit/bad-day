@@ -1,4 +1,5 @@
 import { HOLE, type GunId } from '../data/guns';
+import type { FlightEvent } from '../sim/flight';
 import type { Game, GameEvent } from '../sim/game';
 import type { Vec3 } from '../sim/types';
 import type { Settings } from '../ui/settings';
@@ -19,7 +20,7 @@ const SHOTS = { shotgun: 4, minigun: 4, sniper: 4 };
 /** Real gun recordings on top of sounds built in the foundry. */
 export function createSounds() {
   let ac: AudioContext | null = null, master: GainNode, world: GainNode, dull: BiquadFilterNode, music: GainNode, echo: ConvolverNode, noise: AudioBuffer, crush: WaveShaperNode;
-  let voices = 0, spinOsc: OscillatorNode, spinGain: GainNode, holeGain: GainNode, holeTone: OscillatorNode, holeAir: BiquadFilterNode, nextBeat = 0, step = 0, beat = 0, slow = false;
+  let voices = 0, spinOsc: OscillatorNode, spinGain: GainNode, holeGain: GainNode, holeTone: OscillatorNode, holeAir: BiquadFilterNode, nextBeat = 0, step = 0, beat = 0, slow = false, sky: { all: GainNode; tone: BiquadFilterNode; saw: OscillatorNode; whine: GainNode; hum: OscillatorNode; wind: GainNode } | null = null, skyHeat = -1, turn = 0, alarmAt = 0, passAt = 0;
 
   const bank = new Map<string, AudioBuffer[]>(), last = new Map<string, number>(), add = (id: string, b: AudioBuffer) => { const l = bank.get(id); if (l) l.push(b); else bank.set(id, [b]); };
   let ambient: GainNode, filmGain: GainNode, score: ReturnType<typeof createScore> | null = null, rainLevel = 1;
@@ -64,6 +65,11 @@ export function createSounds() {
     // A black hole holding its breath: two low notes rubbing together, and air rushing round.
     holeGain = c.createGain(); holeGain.gain.value = 0; holeGain.connect(world); const hl = c.createBiquadFilter(); hl.type = 'lowpass'; hl.frequency.value = 210; hl.connect(holeGain); holeTone = c.createOscillator(); holeTone.type = 'sawtooth'; holeTone.frequency.value = 33; const h2 = c.createOscillator(); h2.type = 'sawtooth'; h2.frequency.value = 33.7; holeTone.connect(hl); h2.connect(hl); holeTone.start(); h2.start();
     const hn = c.createBufferSource(); hn.buffer = noise; hn.loop = true; holeAir = c.createBiquadFilter(); holeAir.type = 'bandpass'; holeAir.frequency.value = 300; holeAir.Q.value = 2.2; const ha = c.createGain(); ha.gain.value = 0.9; hn.connect(holeAir); holeAir.connect(ha); ha.connect(holeGain); hn.start();
+    // The helicopter: every blade slaps the air, a turbine sings above it, wind rushes past the open doors.
+    const all = c.createGain(); all.gain.value = 0; all.connect(world); const slap = c.createGain(), saw = c.createOscillator(), pulse = c.createWaveShaper(), pc = new Float32Array(513); for (let i = 0; i <= 512; i++) { const x = i / 512; pc[i] = x < 0.04 ? x / 0.04 : Math.exp(-(x - 0.04) * 5.2); } pulse.curve = pc; saw.type = 'sawtooth'; saw.frequency.value = 13; saw.connect(pulse); slap.gain.value = 0.1; pulse.connect(slap.gain); saw.start();
+    const rn = c.createBufferSource(); rn.buffer = noise; rn.loop = true; const rl = c.createBiquadFilter(); rl.type = 'lowpass'; rl.frequency.value = 700; rl.Q.value = 0.8; const thump = c.createOscillator(); thump.frequency.value = 52; const tg = c.createGain(); tg.gain.value = 0.9; rn.connect(rl); rl.connect(slap); thump.connect(tg); tg.connect(slap); const sg = c.createGain(); sg.gain.value = 0.5; slap.connect(sg); sg.connect(all); rn.start(); thump.start();
+    const whine = c.createGain(), hum = c.createOscillator(), h3 = c.createOscillator(), wf = c.createBiquadFilter(); whine.gain.value = 0.02; hum.type = 'sawtooth'; hum.frequency.value = 640; h3.type = 'triangle'; h3.frequency.value = 1283; wf.type = 'bandpass'; wf.frequency.value = 1150; wf.Q.value = 1.4; hum.connect(wf); h3.connect(wf); wf.connect(whine); whine.connect(all); hum.start(); h3.start();
+    const wn = c.createBufferSource(); wn.buffer = noise; wn.loop = true; wn.playbackRate.value = 0.7; const wb = c.createBiquadFilter(); wb.type = 'bandpass'; wb.frequency.value = 760; wb.Q.value = 0.5; const wind = c.createGain(); wind.gain.value = 0; wn.connect(wb); wb.connect(wind); wind.connect(all); wn.start(); sky = { all, tone: rl, saw, whine, hum, wind };
     const hits = c.createGain(); hits.gain.value = 0.7; hits.connect(master); score = createScore(c, filmGain, hits, sample, band);
   };
   const track = (n: AudioScheduledSourceNode, end: number) => { voices++; n.onended = () => { voices--; }; n.stop(end); };
@@ -94,7 +100,7 @@ export function createSounds() {
 
   const seq = (game: Game, on: boolean) => {
     const c = ac!; if (!on) { nextBeat = 0; return; } if (nextBeat < c.currentTime) nextBeat = c.currentTime + 0.05;
-    const heat = Math.min(1, game.creatures.length / 16), tick = 60 / 132 / 4;
+    const heat = skyHeat >= 0 ? skyHeat : Math.min(1, game.creatures.length / 16), tick = 60 / 132 / 4;
     while (nextBeat < c.currentTime + 0.12) {
       const t = nextBeat, s = step % 16, bar = Math.floor(step / 16) % 4, root = [41.2, 41.2, 49, 36.7][bar];
       if (s % 4 === 0) { sample('drum', music, t, { gain: s % 8 ? 0.55 : 0.8 }); hiss(music, t, 'highpass', 3000, 5000, 0.5, 0.1, 0.012); }
@@ -120,6 +126,31 @@ export function createSounds() {
       /** 0 in space, 1 in the rainy city. */
       rain(level: number) { if (level === rainLevel) return; rainLevel = level; if (ac) ambient.gain.setTargetAtTime(level, ac.currentTime, 0.4); },
       hold(on: boolean) { if (ac) void (on ? ac.suspend() : ac.resume()); },
+    },
+    /** The helicopter chapter. */
+    air: {
+      start() { skyHeat = 0; }, stop() { skyHeat = -1; if (ac && sky) sky.all.gain.setTargetAtTime(0, ac.currentTime, 0.15); },
+      /** near 0 to 1: how loud. load 0 to 1: how hard it works. */
+      rotor(near: number, load: number, inside: boolean) { if (!ac || !sky) return; const t = ac.currentTime; sky.all.gain.setTargetAtTime(near * 0.62, t, 0.08); sky.tone.frequency.setTargetAtTime((inside ? 520 : 1500) + load * 500, t, 0.15); sky.saw.frequency.setTargetAtTime(12.4 + load * 1.8, t, 0.4); sky.hum.frequency.setTargetAtTime(610 + load * 90, t, 0.5); sky.whine.gain.setTargetAtTime(inside ? 0.022 : 0.05, t, 0.2); sky.wind.gain.setTargetAtTime(inside ? load * load * 0.5 : 0.1, t, 0.2); },
+      /** Something tears past the open door. */
+      pass(k: number) { if (!ac || k < 0.25 || ac.currentTime < passAt) return; const t = ac.currentTime; passAt = t + 0.6; hiss(world, t, 'bandpass', 2600, 240, 1.1, 0.8 * k, 0.5, 0.09); tone(world, t, 'sawtooth', 420, 90, 0.12 * k, 0.55, 0.08); },
+      play(events: FlightEvent[], ear: Ear, state: { hp: number; heat: number }) {
+        skyHeat = state.heat; if (!ac) return; const t = ac.currentTime; let small = 0;
+        if (state.hp > 0 && state.hp < 35 && t > alarmAt) { alarmAt = t + 0.9; for (const k of [0, 0.16]) tone(world, t + k, 'square', 1480, 1480, 0.055, 0.09, 0.004); }
+        for (const e of events) {
+          if (e.type === 'shot') { if (turn++ % 2 === 0) shot('minigun', t, 0.34, 0.5); if (e.hit === 'foe' && Math.random() < 0.4) sample('armor', world, t + 0.05, { gain: 0.16, rate: 0.8 }); continue; }
+          if (e.type === 'salvo') { for (let i = 0; i < 6; i++) sample('launch', world, t + i * 0.055, { gain: 0.42, rate: 1.15 + i * 0.05, pan: i % 2 ? 0.6 : -0.6 }); continue; }
+          if (e.type === 'heliHit') { sample('armor', world, t, { gain: 0.7, rate: 0.6 }); sample('hurt', world, t, { gain: 0.55 }); continue; }
+          if (e.type === 'crashed') { sample('explosion', world, t, { gain: 1.2, rate: 0.8 }); sample('collapse', world, t + 0.2, { gain: 0.8 }); sample('heart', world, t + 1, { gain: 0.9, rate: 0.8 }); continue; }
+          if (e.type === 'down') { const p = place(e.pos, ear, 90, 0.5); if (e.kind === 'carrier') { sample('explosion', p, t, { gain: 1.3, rate: 0.6 }); sample('collapse', p, t + 0.25, { gain: 1.2, rate: 0.7 }); sample('collapse', p, t + 1.1, { gain: 0.9, rate: 0.9 }); sample('impact', master, t, { gain: 0.8, rate: 0.8 }); sample('roar', p, t + 0.4, { gain: 0.7, rate: 0.55 }); } else { sample('explosion', p, t, { gain: 1, rate: 0.95 + Math.random() * 0.25 }); hiss(p, t + 0.1, 'bandpass', 1900, 260, 2, 0.4, 1.3, 0.15); } continue; }
+          if (voices > MAX_VOICES || small > 3) continue;
+          if (e.type === 'boom') { small++; sample('explosion', place(e.pos, ear, 80, 0.5), t, { gain: 0.8, rate: 1.1 + Math.random() * 0.2 }); }
+          else if (e.type === 'foeFired') { small++; sample('beam', place(e.pos, ear, 60, 0.3), t, { gain: 0.4, rate: 1.35 + Math.random() * 0.3 }); }
+          else if (e.type === 'scrape') { sample('armor', world, t, { gain: 1, rate: 0.45 }); sample('armor', world, t + 0.07, { gain: 0.7, rate: 0.6 }); sample('impact', world, t, { gain: 0.35, rate: 1.3 }); }
+          else if (e.type === 'airWave') { sample('roar', world, t, { gain: 0.6, rate: 0.6 }); sample('impact', world, t, { gain: 0.6 }); for (const [k, f] of [55, 82.4, 110].entries()) tone(crush, t + k * 0.02, 'sawtooth', f, f * 0.97, 0.22, 1.5, 0.12); }
+          else if (e.type === 'airClear' || e.type === 'won') (e.type === 'won' ? [220, 330, 440, 554, 659, 880] : [220, 277, 330, 440]).forEach((f, i) => tone(world, t + i * 0.12, 'triangle', f, f, 0.22, e.type === 'won' ? 1.6 : 0.6, 0.01));
+        }
+      },
     },
     /** Builds the mixing desk early, still silent, so the first click does not stutter. */
     prepare() { try { if (!ac) setup(); } catch { ac = null; } },

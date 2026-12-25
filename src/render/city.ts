@@ -3,7 +3,8 @@ import { NOISE } from './glsl';
 
 export interface Building { i: number; x: number; z: number; w: number; d: number; top: number }
 const seeded = (s: number) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-export const MOON_DIR = 'normalize(vec3(-.42,.4,-1.))';
+/** Where the moon is painted. The sky is baked into a cube, which mirrors it, so it is seen, and shines, from MOON_AT. */
+export const MOON_DIR = 'normalize(vec3(-.42,.4,-1.))', MOON_AT = 'normalize(vec3(.42,.4,-1.))';
 
 const euler = new THREE.Euler(), quat = new THREE.Quaternion(), at = new THREE.Vector3(), size = new THREE.Vector3(), pose = new THREE.Matrix4(), part = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
 /** What stands on a roof: the building it belongs to, where, how big, and what it is (0 upper floors, 1 plain box, 2 mast). */
@@ -21,7 +22,7 @@ const FRAG = `${NOISE} varying vec3 vP, vN, vL, vSz; varying vec2 vB; uniform fl
     vec2 uv = vec2(mix(vL.x, vL.z, side), vSz.y - vL.y); float wide = mix(vSz.x, vSz.z, side), kind = fract(seed * 7.31), rough = texture2D(uNoise, uv * .035 + seed).g, streak = texture2D(uNoise, vec2(uv.x * .12, uv.y * .011) + seed * 3.).b;
     vec3 wall = mix(vec3(.05,.052,.064), vec3(.078,.055,.048), step(.6, fract(seed * 3.7))) * (.42 + .75 * rough + .28 * (streak - .5));
     // The sky, the moon, the neon signs and the street far below all colour the walls.
-    vec3 s1 = vP - vec3(-42., 13., -26.), s2 = vP - vec3(40., 12., -22.); vec3 light = vec3(.2,.21,.36) + vec3(1.25,.62,.5) * smoothstep(46., -34., vP.y) + vec3(.7,.62,.6) * max(0., dot(vN, ${MOON_DIR})) + vec3(1.7,.14,.75) / (1. + dot(s1, s1) * .007) + vec3(.1,.75,1.2) / (1. + dot(s2, s2) * .007) + uBolt * vec3(1.6,1.9,2.8) * (.25 + .75 * max(0., dot(vN, uBoltDir)));
+    vec3 s1 = vP - vec3(-42., 13., -26.), s2 = vP - vec3(40., 12., -22.); vec3 light = vec3(.2,.21,.36) + vec3(1.25,.62,.5) * smoothstep(46., -34., vP.y) + vec3(.7,.62,.6) * max(0., dot(vN, ${MOON_AT})) + vec3(1.7,.14,.75) / (1. + dot(s1, s1) * .007) + vec3(.1,.75,1.2) / (1. + dot(s2, s2) * .007) + uBolt * vec3(1.6,1.9,2.8) * (.25 + .75 * max(0., dot(vN, uBoltDir)));
     vec3 col;
     if (flatTop > .5) { vec2 e = min(vL.xz, vSz.xz - vL.xz); float rim = min(e.x, e.y); col = wall * light * (rim < .5 ? 1.5 : .45 * smoothstep(.4, 1.8, rim) + .1); }
     else if (vB.y > 1.5) { col = vec3(.012) + vec3(5.,.22,.12) * step(uv.y, 1.1) * (.15 + smoothstep(.55, 1., sin(uTime * 2.1 + seed * 40.))); }
@@ -36,7 +37,7 @@ const FRAG = `${NOISE} varying vec3 vP, vN, vL, vSz; varying vec2 vB; uniform fl
       // Walls: floors, pillars and window sills catch the light.
       col = wall * light * (.72 + .22 * smoothstep(.14, .02, f.y) + .1 * smoothstep(.09, .0, min(f.x, 1. - f.x)) + .55 * smoothstep(.05, .0, abs(f.y - r.w - .035)) * step(r.x - .04, f.x) * step(f.x, r.z + .04) - .3 * smoothstep(r.y - .12, r.y, f.y) * step(f.y, r.y));
       // Glass: every pane sits a little crooked, so each mirrors its own piece of sky.
-      vec3 N = normalize(vN + (vec3(h, h2, fract(h * 7.)) - .5) * .045), R = reflect(V, N); float fr = .07 + .7 * pow(1. - abs(dot(V, N)), 4.); vec3 sky = mix(vec3(.3,.11,.16), vec3(.03,.03,.07), smoothstep(-.05, .4, R.y)) * step(-.3, R.y) + vec3(2.2,1.8,1.5) * smoothstep(.994, .998, dot(R, ${MOON_DIR})) + uBolt * vec3(.7,.8,1.2) * .5; vec3 glass = vec3(.004,.005,.009) + sky * fr;
+      vec3 N = normalize(vN + (vec3(h, h2, fract(h * 7.)) - .5) * .045), R = reflect(V, N); float fr = .07 + .7 * pow(1. - abs(dot(V, N)), 4.); vec3 sky = mix(vec3(.3,.11,.16), vec3(.03,.03,.07), smoothstep(-.05, .4, R.y)) * step(-.3, R.y) + vec3(2.2,1.8,1.5) * smoothstep(.994, .998, dot(R, ${MOON_AT})) + uBolt * vec3(.7,.8,1.2) * .5; vec3 glass = vec3(.004,.005,.009) + sky * fr;
       if (on > .5) { float span = kind < .4 ? 3. : 1.; vec3 d = vec3((side > .5 ? V.z : V.x) / (cell.x * span), -V.y / cell.y, max(.02, -dot(V, vN)) / 5.); vec3 seen = far > .98 ? vec3(.5) : room(vec2(fract(q.x / span), f.y), d, hash2(vec2(floor(id.x / span), id.y) + seed)); if (kind >= .4 && h2 > .62) seen = mix(seen, vec3(.5) * (.8 + .2 * sin(f.x * 70.)), step(fract(h * 5.) * .8 + .15, abs(f.x - .5) * 2.)); glass += mix(seen, vec3(.5), far) * tint * power * 1.7; }
       col = mix(col, glass, win);
     }
@@ -55,9 +56,11 @@ export function skyline(u: Record<string, THREE.IUniform>): { group: THREE.Group
   }
   // Nearest first, so hidden walls behind them cost nothing.
   list.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)).forEach((b, i) => { b.i = i; });
+  // The hero's own house and the one the bridge leads to. Their roofs are built by hand.
+  const own = list.length; list.push({ i: own, x: 0, z: -165, w: 44, d: 40, top: -0.4 }, { i: own + 1, x: 0, z: 0, w: 40.6, d: 40.6, top: -0.45 });
   const extras: Extra[] = [], of: number[][] = list.map(() => []), more = seeded(31), add = (e: Extra) => { of[e.b.i].push(extras.length); extras.push(e); };
   for (const b of list) {
-    let up = 0, w = b.w, d = b.d; if (b.top > 14 && more() < 0.62) { w *= 0.55 + more() * 0.25; d *= 0.55 + more() * 0.25; const h = 5 + more() * 14; add({ b, x: 0, z: 0, up: h / 2, w, h, d, kind: 0 }); up = h; }
+    if (b.i >= own) continue; let up = 0, w = b.w, d = b.d; if (b.top > 14 && more() < 0.62) { w *= 0.55 + more() * 0.25; d *= 0.55 + more() * 0.25; const h = 5 + more() * 14; add({ b, x: 0, z: 0, up: h / 2, w, h, d, kind: 0 }); up = h; }
     const n = 2 + Math.floor(more() * 4); for (let i = 0; i < n; i++) { const bw = 1.4 + more() * 3.4, bd = 1.4 + more() * 3.4, h = 1 + more() * 2.6; add({ b, x: (more() - 0.5) * (w - bw - 2), z: (more() - 0.5) * (d - bd - 2), up: up + h / 2, w: bw, h, d: bd, kind: 1 }); }
     if (more() < 0.45) { const h = 6 + more() * 15; add({ b, x: (more() - 0.5) * w * 0.5, z: (more() - 0.5) * d * 0.5, up: up + h / 2, w: 0.22, h, d: 0.22, kind: 2 }); }
   }

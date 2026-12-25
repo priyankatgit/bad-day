@@ -34,7 +34,7 @@ export function createFlightView(renderer: THREE.WebGLRenderer, world: World, en
   // The city still burns: smoke and fire on some of the roofs you fly past.
   const burning = world.buildings.filter((b, i) => i % 7 === 2 && b.top > 0 && Math.hypot(b.x, b.z) < 250).slice(0, 26), pyres = burning.map(b => { const s = glow(C(0.7, 0.19, 0.035), 34); s.position.set(b.x, b.top + 5, b.z); root.add(s); return s; });
   const wrecks: { p: THREE.Vector3; v: THREE.Vector3; roll: number; spin: number; t: number }[] = [], booms: { p: THREE.Vector3; k: number; at: number }[] = [];
-  const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), q = new THREE.Quaternion(), bank = new Map<number, number>(), flashes: { p: THREE.Vector3; size: number; t: number; life: number; k: number; c: THREE.Color }[] = [], wave = { p: new THREE.Vector3(), t: 9, size: 1, power: 0 }; let time = 0, gunHeat = 0, near = 0, bright = true;
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), q = new THREE.Quaternion(), bank = new Map<number, number>(), flashes: { p: THREE.Vector3; size: number; t: number; life: number; k: number; c: THREE.Color }[] = [], wave = { p: new THREE.Vector3(), t: 9, size: 1, power: 0 }; let time = 0, gunHeat = 0, near = 0, bright = true, came = 1;
   const light = (p: P, size: number, life: number, k: number, c = HOT) => { if (flashes.length > 26) flashes.shift(); flashes.push({ p: new THREE.Vector3(p.x, p.y, p.z), size, t: 0, life, k, c }); };
   const explode = (p: P, k: number, soot = 1) => {
     const eye = heli.root.position, far = Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z), few = far > 130 ? 0.6 : 1;
@@ -47,6 +47,8 @@ export function createFlightView(renderer: THREE.WebGLRenderer, world: World, en
 
   return {
     root, heli, king, explode,
+    /** The great ship sinks through the clouds while the helicopter comes. */
+    arrive(t: number) { came = 1 - (1 - Math.min(1, t / 7)) ** 2; },
     show(on: boolean) { root.visible = on; if (!on) { cabin.intensity = 0; post.shock.set(0, 0, 0, 0); } else cabin.intensity = 0.5; },
     reset() { wrecks.length = booms.length = flashes.length = 0; broken = 99; for (const h of halves) h.g.visible = false; for (const s of ships) s.visible = false; bank.clear(); },
     /** How close a passing enemy or blast is, 0 to 1, for the shake. */
@@ -68,7 +70,7 @@ export function createFlightView(renderer: THREE.WebGLRenderer, world: World, en
     /** `solid`: is this place inside a building? */
     update(f: Flight, dt: number, camera: THREE.PerspectiveCamera, height: number, solid: (p: P) => boolean) {
       time += dt; const eye = camera.position, uH = height / (2 * Math.tan(camera.fov * Math.PI / 360)); fire.mat.uniforms.uH.value = glows.mat.uniforms.uH.value = uH; glows.clear(); bars.clear(); near *= Math.exp(-dt * 5); gunHeat *= Math.exp(-dt * 5); heli.update(dt, gunHeat); flash.intensity *= Math.exp(-dt * 40); blast.intensity *= Math.exp(-dt * 4.5);
-      king.position.y = 250 + Math.sin(time * 0.2) * 2; let s = 0, n = 0; const u = heli.u.uFoe.value, yaw = f.heli.yaw; let dial = 0;
+      king.position.y = 250 + (1 - came) * 330 + Math.sin(time * 0.2) * 2; let s = 0, n = 0; const u = heli.u.uFoe.value, yaw = f.heli.yaw; let dial = 0;
       const put = (p: P, d0: P, size: number, roll: number, tail: number) => { small.place(n++, a.set(p.x, p.y, p.z), b.set(d0.x, d0.y, d0.z).normalize(), size, roll, tail); };
       for (const c of f.foes) {
         const dx = c.pos.x - f.heli.pos.x, dz = c.pos.z - f.heli.pos.z; if (dial < 12) { const k = 1 / 170, rx = Math.cos(yaw) * dx - Math.sin(yaw) * dz, rz = Math.sin(yaw) * dx + Math.cos(yaw) * dz, l = Math.max(1, Math.hypot(rx, rz) * k / 0.88); u[dial++].set(rx * k / l, -rz * k / l, c.kind === 'carrier' ? 2 : 1); }
@@ -81,15 +83,15 @@ export function createFlightView(renderer: THREE.WebGLRenderer, world: World, en
       if (broken < 9) { broken += dt; for (const h of halves) { h.vel.y -= 6.5 * dt; h.g.position.addScaledVector(h.vel, dt); h.g.rotateX(h.spin.x * dt * Math.min(1.6, broken)); h.g.rotateZ(h.spin.z * dt); d.set(0, 0, h.side).applyQuaternion(h.g.quaternion); b.set(0, 0, -5 * 0.62).applyQuaternion(h.g.quaternion).add(h.g.position); h.plane.setFromNormalAndCoplanarPoint(d, b); if (h.g.position.y < -70) h.g.visible = false; else if (Math.random() < dt * 34) fire.add(a.set(rand(-6, 6), rand(-1, 2), 0).applyQuaternion(h.g.quaternion).add(b), d.copy(h.vel).multiplyScalar(0.3), rand(3, 6), rand(1, 2), rand(0.7, 1.2), 2); if (h.g.visible) glows.add(b, 14, AMBER, 0.24 + 0.06 * Math.sin(time * 37)); } if (broken >= 9) for (const h of halves) h.g.visible = false; }
       for (let i = booms.length - 1; i >= 0; i--) if ((booms[i].at -= dt) <= 0) { const e = booms.splice(i, 1)[0]; e.p.y -= broken * broken * 2.4; explode(e.p, e.k, 0.6); }
 
-      let r = 0; for (const x of f.rockets) { const m = rockets[r++]; if (!m) break; d.set(x.vel.x, x.vel.y, x.vel.z).normalize(); m.visible = true; m.position.set(x.pos.x, x.pos.y, x.pos.z); m.quaternion.copy(q.setFromUnitVectors(Z, d)); a.copy(m.position).addScaledVector(d, -1); glows.add(a, 3.6, AMBER, 1.1); glows.add(a, 1.2, HOT, 1.5); if (dt > 0) for (let i = 0; i < 2; i++) fire.add(b.copy(a).addScaledVector(d, -Math.random() * SALVO.speed * dt), d2.copy(d).multiplyScalar(-3), rand(0.5, 1), rand(0.7, 1.3), 0.32, 0.5); }
+      let r = 0; for (const x of f.rockets) { const m = rockets[r++]; if (!m) break; d.set(x.vel.x, x.vel.y, x.vel.z).normalize(); m.visible = true; m.position.set(x.pos.x, x.pos.y, x.pos.z); m.quaternion.copy(q.setFromUnitVectors(Z, d)); a.copy(m.position).addScaledVector(d, -1); glows.add(a, 3.6, AMBER, 1.1); glows.add(a, 1.2, HOT, 1.5); if (dt > 0) { fire.add(b.copy(a).addScaledVector(d, -Math.random() * 1.2), d2.copy(d).multiplyScalar(8), rand(0.5, 0.8), 0.16, 1.1, 0); for (let i = 0; i < 2; i++) fire.add(b.copy(a).addScaledVector(d, -Math.random() * SALVO.speed * dt), d2.copy(d).multiplyScalar(-2).add(s3.set(rand(-0.5, 0.5), rand(-0.5, 0.5), rand(-0.5, 0.5))), rand(1, 1.7), rand(0.8, 1.5), 0.15, 0.4); } }
       for (; r < rockets.length; r++) rockets[r].visible = false;
       for (const x of f.bolts) { a.set(x.pos.x, x.pos.y, x.pos.z); d.set(x.vel.x, x.vel.y, x.vel.z).normalize(); bars.bar(b.copy(a).addScaledVector(d, -1.6), a, 0.13, WHITEHOT); bars.bar(b.copy(a).addScaledVector(d, -3.4), a, 0.07, VENOM); glows.add(a, 2.6, VENOM, 0.55); near = Math.max(near, Math.max(0, 1 - a.distanceTo(eye) / 7) * 0.4); } bars.done();
-      burning.forEach((o, i) => { const far = Math.hypot(o.x - eye.x, o.z - eye.z); (pyres[i].material as THREE.SpriteMaterial).opacity = 0.42 + 0.14 * Math.sin(time * 11 + i) + 0.08 * Math.sin(time * 23 + i * 2); if (far < 170 && Math.random() < dt * 1.7) fire.add(a.set(o.x + rand(-0.4, 0.4) * o.w, o.top + rand(0, 2), o.z + rand(-0.4, 0.4) * o.d), b.set(1.5, 5, 0.5), rand(5, 10), rand(2.2, 3.6), rand(0.4, 0.9), 1.6); });
+      burning.forEach((o, i) => { const far = Math.hypot(o.x - eye.x, o.z - eye.z); (pyres[i].material as THREE.SpriteMaterial).opacity = 0.42 + 0.14 * Math.sin(time * 11 + i) + 0.08 * Math.sin(time * 23 + i * 2); if (far > 150) return; if (Math.random() < dt * 9) fire.add(a.set(o.x + rand(-0.3, 0.3) * o.w, o.top + 0.5, o.z + rand(-0.3, 0.3) * o.d), b.set(rand(-0.5, 1.5), rand(3, 6), rand(-0.5, 0.5)), rand(2, 4.4), rand(0.5, 1.1), rand(0.7, 1.1), 3); if (Math.random() < dt * 2) fire.add(a.set(o.x + rand(-0.3, 0.3) * o.w, o.top + 4, o.z + rand(-0.3, 0.3) * o.d), b.set(2, 6, 0.6), rand(6, 11), rand(3, 4.5), 0.14, 1.2); });
       for (let i = flashes.length - 1; i >= 0; i--) { const x = flashes[i]; x.t += dt; if (x.t >= x.life) { flashes.splice(i, 1); continue; } glows.add(x.p, x.size * (0.7 + 0.5 * x.t / x.life), x.c, x.k * (1 - x.t / x.life) ** 2); } glows.done(); for (const x of [fire, embers, chunks, tracers]) x.update(dt);
       wave.t += dt; const w = wave.t / 0.5; if (w < 1) { a.copy(wave.p); const far = a.distanceTo(eye); a.project(camera); if (Math.abs(a.z) < 1) post.shock.set(a.x * 0.5 + 0.5, a.y * 0.5 + 0.5, wave.size * Math.sqrt(w) / far / (2 * Math.tan(camera.fov * Math.PI / 360)), wave.power * (1 - w) ** 1.5); } else post.shock.set(0, 0, 0, 0);
       const h = f.heli; heli.u.uSpeed.value = Math.min(1, Math.hypot(h.vel.x, h.vel.y, h.vel.z) / 44); heli.u.uHeight.value = Math.max(0, Math.min(1, (h.pos.y - HELI.low) / (HELI.high - HELI.low))); heli.u.uRoll.value = h.roll; heli.u.uNose.value = h.pitch * 0.6 + h.nose; heli.u.uHp.value = h.hp / HELI.hp; heli.u.uSalvo.value = 1 - h.salvoIn / SALVO.every;
     },
   };
 }
-const C1 = C(0.25, 0.9, 1.7), WHITEHOT = C(8, 3, 6), d2 = new THREE.Vector3();
+const C1 = C(0.25, 0.9, 1.7), WHITEHOT = C(8, 3, 6), d2 = new THREE.Vector3(), s3 = new THREE.Vector3();
 export type FlightView = ReturnType<typeof createFlightView>;

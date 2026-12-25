@@ -1,10 +1,12 @@
 import { GUNS, GUN_ORDER } from '../data/guns';
 import { WAVES } from '../data/waves';
 import type { Game, GameEvent } from '../sim/game';
+import { AIR_WAVES, HELI, SALVO, type Flight, type FlightEvent } from '../sim/flight';
 import type { Settings } from './settings';
 
 const WAVE_NAMES = ['MONDAY MORNING', 'INBOX: 46 UNREAD', 'THE LOUD MEETING', "DON'T LOOK AWAY", 'EVERYTHING. AT ONCE.'];
 const WAVE_TIPS = ['Keys 1 to 8 change guns. Every one of them is yours.', 'Press 4. Send them all home at once.', 'Screamers make the rest faster. Snipe them on the bridge.', 'Stalkers only move when you are not looking.', 'Press 8. Let it all out.'];
+const AIR_NAMES = ['RUSH HOUR', 'MIDDLE MANAGEMENT', 'THE BOARD MEETING'], AIR_TIPS = ['Left mouse: guns. Right mouse: six rockets that know the way.', 'The big ones keep sending more. Break them first.', 'Space climbs, Shift dives. The streets are yours.'];
 const PRAISE = ['', '', '', 'NICE', 'BRUTAL', 'BRUTAL', 'SAVAGE', 'SAVAGE', 'UNHINGED', 'UNHINGED', 'THERAPEUTIC'];
 
 /** Splashes as they look on glass: ragged, thick at the rim, thin and see-through in the middle. */
@@ -26,10 +28,28 @@ export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
   const el = { scope: $('.scope'), range: $('.scope span'), cross: $('.cross'), mark: $('.mark'), from: $('.from'), wave: $('.wave'), combo: $('.combo'), big: $('.big'), line: $('.shotline'), health: $('.health'), hp: $('.health b'), bar: $('.bar i'), ammoBox: $('.ammo'), ammo: $('.ammo b'), mag: $('.ammo span'), gun: $('.ammo p'), kind: $('.ammo small'), heatBox: $('.heat'), heat: $('.heat i') };
   const guns = [...root.querySelectorAll('.guns span')];
   const text = new Map<HTMLElement, string>(), put = (e: HTMLElement, s: string) => { if (text.get(e) !== s) { text.set(e, s); e.innerHTML = s; } };
-  const pen = lens.getContext('2d')!, drops = lensDrops(); let spots: { x: number; y: number; r: number; life: number; run: number; turn: number; kind: number }[] = [], drawn = false;
+  const pen = lens.getContext('2d')!, drops = lensDrops(); let spots: { x: number; y: number; r: number; life: number; run: number; turn: number; kind: number }[] = [], drawn = false, boxes: { x: number; y: number; r: number; big: boolean; out: number }[] = [];
   let mark = 0, big = 0, line = 0, gap = 0, combo = 0, comboLeft = 0, pop = 0, arrows: { x: number; z: number; t: number; el: HTMLElement }[] = [];
   const announce = (title: string, sub: string, secs = 2.8) => { put(el.big, `${title}<small>${sub}</small>`); big = secs; };
 
+  /** What the roof and the helicopter share: fading marks, praise, arrows toward whoever hit you, and the glass in front of the eye. */
+  const fade = (dt: number, view: { yaw: number; cinema: boolean }, me: { x: number; z: number }) => {
+    for (const name of ['cross', 'wave', 'health', 'ammoBox'] as const) el[name].style.visibility = view.cinema ? 'hidden' : '';
+    mark = Math.max(0, mark - dt * 5); el.mark.style.opacity = view.cinema ? '0' : String(Math.min(1, mark * 1.6)); el.mark.style.transform = `scale(${1.35 - mark * 0.4})`;
+    comboLeft -= dt; if (comboLeft <= 0) combo = 0; pop *= Math.exp(-dt * 11);
+    put(el.combo, combo > 2 ? `${combo}×<small>${PRAISE[Math.min(10, combo)]}</small>` : ''); el.combo.style.transform = `scale(${1 + pop * 0.35}) rotate(${-pop * 4}deg)`; el.combo.style.opacity = view.cinema ? '0' : String(Math.min(1, comboLeft * 1.5));
+    big = Math.max(0, big - dt); el.big.style.opacity = view.cinema ? '0' : String(Math.min(1, big * 2)); line = Math.max(0, line - dt); el.line.style.opacity = String(Math.min(1, line * 3));
+    arrows = arrows.filter(a => { a.t -= dt * 0.9; if (a.t <= 0) { a.el.remove(); return false; } const ang = Math.atan2(-(a.x - me.x), -(a.z - me.z)); a.el.style.transform = `rotate(${view.yaw - ang}rad)`; a.el.style.opacity = view.cinema ? '0' : String(a.t); return true; });
+    if (spots.length || boxes.length || drawn) {
+      if (lens.width !== innerWidth || lens.height !== innerHeight) { lens.width = innerWidth; lens.height = innerHeight; }
+      pen.clearRect(0, 0, lens.width, lens.height); drawn = spots.length + boxes.length > 0; if (spots.length > 90) spots.splice(0, spots.length - 90);
+      for (const p of spots) { p.life -= dt * 0.7; p.y += p.run * dt; const a = Math.min(1, p.life) * 0.72; if (a <= 0) continue; const r = p.r * lens.height * 3.2; pen.globalAlpha = a; pen.setTransform(Math.cos(p.turn), Math.sin(p.turn), -Math.sin(p.turn), Math.cos(p.turn), p.x * lens.width, p.y * lens.height); pen.drawImage(drops[p.kind], -r, -r, r * 2, r * 2); }
+      pen.setTransform(1, 0, 0, 1, 0, 0); pen.globalAlpha = 1;
+      spots = spots.filter(p => p.life > 0);
+      // Four small corners round every ship, so a dark hull is never lost against a dark city.
+      if (!view.cinema) for (const b of boxes) { const x = b.x * lens.width, y = b.y * lens.height, r = b.r * lens.height, c = Math.min(10, r * 0.5); pen.strokeStyle = b.big ? '#ffb020' : '#ff3d6e'; pen.lineWidth = b.big ? 2.5 : 1.6; pen.globalAlpha = 0.25 + 0.6 * b.out; pen.beginPath(); for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pen.moveTo(x + u * r, y + v * (r - c)); pen.lineTo(x + u * r, y + v * r); pen.lineTo(x + u * (r - c), y + v * r); } pen.stroke(); } pen.globalAlpha = 1;
+    }
+  };
   return {
     announce, get combo() { return combo; },
     wave(n: number) { announce(WAVE_NAMES[n], WAVE_TIPS[n], 3.4); },
@@ -45,28 +65,29 @@ export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
         else if (e.type === 'waveCleared' && g.phase !== 'won') announce('BREATHE', 'Next wave in a moment', 2.6);
         else if (e.type === 'waveStart') this.wave(e.wave);
       }
-      for (const name of ['cross', 'wave', 'health', 'ammoBox'] as const) el[name].style.visibility = view.cinema ? 'hidden' : '';
       root.querySelector<HTMLElement>('.guns')!.style.visibility = view.cinema ? 'hidden' : '';
       const w = g.guns[g.current], s = GUNS[g.current];
       gap *= Math.exp(-dt * 9); el.cross.style.setProperty('--gap', `${(g.current === 'shotgun' ? 13 : 5) + gap}px`); el.cross.style.opacity = view.scope > 0.5 ? '0' : '0.9';
-      mark = Math.max(0, mark - dt * 5); el.mark.style.opacity = view.cinema ? '0' : String(Math.min(1, mark * 1.6)); el.mark.style.transform = `scale(${1.35 - mark * 0.4})`;
       el.scope.hidden = view.scope < 0.85 || view.cinema; put(el.range, view.range < 200 ? `${Math.round(view.range)} m` : '');
       put(el.wave, `WAVE ${g.wave + 1} / ${WAVES.length}<small>${g.queue.length + g.creatures.length} left</small>`);
       put(el.hp, String(Math.ceil(g.player.hp))); el.bar.style.width = `${g.player.hp}%`; el.health.classList.toggle('hurt', g.player.hp < 35);
       const full = g.fullAmmo; put(el.ammo, full ? '∞' : w.reloadLeft > 0 ? '··' : String(w.ammo)); put(el.mag, full ? '' : `/ ${s.magazine}`); put(el.gun, s.name); put(el.kind, w.reloadLeft > 0 ? 'RELOADING' : w.overheated ? 'OVERHEATED' : s.ammoName);
       el.ammoBox.classList.toggle('full', full); el.ammoBox.classList.toggle('low', !full && (w.ammo <= s.magazine * 0.2 || w.overheated)); el.heatBox.style.visibility = s.heatPerShot && !full && !view.cinema ? 'visible' : 'hidden'; el.heat.style.width = `${w.heat * 100}%`;
-      guns.forEach((n, i) => n.classList.toggle('on', GUN_ORDER[i] === g.current));
-      comboLeft -= dt; if (comboLeft <= 0) combo = 0; pop *= Math.exp(-dt * 11);
-      put(el.combo, combo > 2 ? `${combo}×<small>${PRAISE[Math.min(10, combo)]}</small>` : ''); el.combo.style.transform = `scale(${1 + pop * 0.35}) rotate(${-pop * 4}deg)`; el.combo.style.opacity = view.cinema ? '0' : String(Math.min(1, comboLeft * 1.5));
-      big = Math.max(0, big - dt); el.big.style.opacity = view.cinema ? '0' : String(Math.min(1, big * 2)); line = Math.max(0, line - dt); el.line.style.opacity = String(Math.min(1, line * 3));
-      arrows = arrows.filter(a => { a.t -= dt * 0.9; if (a.t <= 0) { a.el.remove(); return false; } const ang = Math.atan2(-(a.x - g.player.pos.x), -(a.z - g.player.pos.z)); a.el.style.transform = `rotate(${view.yaw - ang}rad)`; a.el.style.opacity = view.cinema ? '0' : String(a.t); return true; });
-      if (spots.length || drawn) {
-        if (lens.width !== innerWidth || lens.height !== innerHeight) { lens.width = innerWidth; lens.height = innerHeight; }
-        pen.clearRect(0, 0, lens.width, lens.height); drawn = spots.length > 0; if (spots.length > 90) spots.splice(0, spots.length - 90);
-        for (const p of spots) { p.life -= dt * 0.7; p.y += p.run * dt; const a = Math.min(1, p.life) * 0.72; if (a <= 0) continue; const r = p.r * lens.height * 3.2; pen.globalAlpha = a; pen.setTransform(Math.cos(p.turn), Math.sin(p.turn), -Math.sin(p.turn), Math.cos(p.turn), p.x * lens.width, p.y * lens.height); pen.drawImage(drops[p.kind], -r, -r, r * 2, r * 2); }
-        pen.setTransform(1, 0, 0, 1, 0, 0); pen.globalAlpha = 1;
-        spots = spots.filter(p => p.life > 0);
+      guns.forEach((n, i) => n.classList.toggle('on', GUN_ORDER[i] === g.current)); fade(dt, view, g.player.pos);
+    },
+    airWave(n: number) { announce(AIR_NAMES[n], AIR_TIPS[n], 3.6); },
+    /** Where the enemy ships are on the screen, in parts of it. */
+    marks(list: { x: number; y: number; r: number; big: boolean; out: number }[]) { boxes = list; },
+    air(f: Flight, events: FlightEvent[], dt: number, view: { yaw: number; cinema: boolean }) {
+      for (const e of events) {
+        if (e.type === 'shot') { gap = Math.min(10, gap + 1.5); if (e.hit === 'foe') { mark = Math.max(mark, 0.6); el.mark.style.color = '#fff'; } }
+        else if (e.type === 'down') { mark = 1; el.mark.style.color = '#ff2e55'; combo++; comboLeft = 3.4; pop = 1; if (e.kind === 'carrier') { put(el.line, 'IT IS COMING DOWN<small>All of it.</small>'); line = 2; } }
+        else if (e.type === 'heliHit') { const d = document.createElement('div'); d.innerHTML = '<i></i>'; el.from.append(d); arrows.push({ x: e.from.x, z: e.from.z, t: 1, el: d }); }
+        else if (e.type === 'airClear') announce('BREATHE', 'More on the way', 2.6); else if (e.type === 'airWave') this.airWave(e.wave); else if (e.type === 'won') announce('THE SKY IS OPEN', 'One of them is still up there.', 5);
       }
+      root.querySelector<HTMLElement>('.guns')!.style.visibility = 'hidden'; el.scope.hidden = true; gap *= Math.exp(-dt * 9); el.cross.style.setProperty('--gap', `${7 + gap}px`); el.cross.style.opacity = '0.9'; const h = f.heli, ready = 1 - h.salvoIn / SALVO.every;
+      put(el.wave, `SKY ${f.wave + 1} / ${AIR_WAVES.length}<small>${f.queue.length + f.foes.length} left</small>`); put(el.hp, String(Math.ceil(h.hp))); el.bar.style.width = `${h.hp / HELI.hp * 100}%`; el.health.classList.toggle('hurt', h.hp < 35);
+      put(el.ammo, '∞'); put(el.mag, ''); put(el.gun, ready >= 1 ? 'ROCKETS READY' : 'LOADING ROCKETS'); put(el.kind, 'TWIN MINIGUNS'); el.ammoBox.classList.add('full'); el.ammoBox.classList.remove('low'); el.heatBox.style.visibility = view.cinema ? 'hidden' : 'visible'; el.heat.style.width = `${ready * 100}%`; fade(dt, view, h.pos);
     },
   };
 }

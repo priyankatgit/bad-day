@@ -22,6 +22,8 @@ export interface World {
   /** For the film. white: how much the sky lights up. arrive: how far the giant and the gate have come, 0 to 1. */
   film: { white: number; arrive: number };
   buildings: Building[];
+  /** Up in the air: the roof's mirror rests, which saves half the work. */
+  air: boolean;
   /** k 0 stands, 1 is a burning stump. */
   collapse(b: Building, k: number): void;
 }
@@ -103,7 +105,7 @@ function floor(u: Record<string, THREE.IUniform>): Reflector {
   const m = r.material as THREE.ShaderMaterial; Object.assign(m.uniforms, u);
   r.rotation.x = -Math.PI / 2;
   // Reflections refresh on every second frame: hardly visible in rippling water, and much cheaper.
-  const mirror = r.onBeforeRender; let turn = 0; r.onBeforeRender = (...a) => { if (turn++ % 2 === 0) mirror.apply(r, a); };
+  const mirror = r.onBeforeRender; let turn = 0; r.onBeforeRender = (...a) => { if (!r.userData.rest && turn++ % 2 === 0) mirror.apply(r, a); };
   return r;
 }
 
@@ -201,9 +203,9 @@ function furniture(scene: THREE.Scene, noise: THREE.Texture): void {
   const dark = worn(noise, 0x34343c, 0.6, 0.45);
   const metal = worn(noise, 0x57565e, 0.42, 0.8);
   const box = (w: number, h: number, d: number, x: number, y: number, z: number) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g; };
-  const R = ROOF + 0.3, wall = [box(0.5, 0.75, R * 2, -R, 0.37, 0), box(0.5, 0.75, R * 2, R, 0.37, 0), box(R * 2, 0.75, 0.5, 0, 0.37, R), box(R - 4, 0.75, 0.5, -(R + 4) / 2, 0.37, -R), box(R - 4, 0.75, 0.5, (R + 4) / 2, 0.37, -R), box(R * 2, 60, R * 2, 0, -30.05, 0)];
+  const R = ROOF + 0.3, wall = [box(0.5, 0.75, R * 2, -R, 0.37, 0), box(0.5, 0.75, R * 2, R, 0.37, 0), box(R * 2, 0.75, 0.5, 0, 0.37, R), box(R - 4, 0.75, 0.5, -(R + 4) / 2, 0.37, -R), box(R - 4, 0.75, 0.5, (R + 4) / 2, 0.37, -R), box(R * 2 + 0.4, 0.5, R * 2 + 0.4, 0, -0.3, 0)];
   // Bridge deck, rails and the tower it ends on.
-  wall.push(box(8, 0.5, 125, 0, -0.25, -82.6), box(44, 120, 40, 0, -60.1, -165));
+  wall.push(box(8, 0.5, 125, 0, -0.25, -82.6), box(44.4, 0.5, 40.4, 0, -0.25, -165));
   for (let z = -24; z > -140; z -= 6) wall.push(box(0.18, 1, 0.18, -4.1, 0.5, z), box(0.18, 1, 0.18, 4.1, 0.5, z));
   for (let z = -30; z > -140; z -= 24) wall.push(box(0.5, 11, 0.5, -4.6, 3, z), box(0.5, 11, 0.5, 4.6, 3, z), box(9.7, 0.5, 0.5, 0, 8.4, z));
   scene.add(new THREE.Mesh(merge(wall), dark));
@@ -242,12 +244,12 @@ export function createWorld(renderer: THREE.WebGLRenderer): World {
     uMuzzlePos: { value: muzzle.pos }, uMuzzleColor: { value: muzzle.color }, uMuzzlePower: { value: 0 }, uNoise: { value: noiseTexture() }, uWhite: { value: 0 },
   };
   const city = skyline(u), gate = portal(u), film = { white: 0, arrive: 1 };
-  scene.add(bakedSky(renderer, u), city.group, floor(u), rain(u), gate);
+  const wet = floor(u); scene.add(bakedSky(renderer, u), city.group, wet, rain(u), gate);
   const drop = drops(u); scene.add(drop);
   const giant = colossus(); scene.add(giant.group);
   furniture(scene, u.uNoise.value);
 
-  const hemi = new THREE.HemisphereLight(0x6a70c8, 0x2a1030, 1.5), moon = new THREE.DirectionalLight(0xff9c8c, 1.1); moon.position.set(-0.42, 0.55, -1);
+  const hemi = new THREE.HemisphereLight(0x6a70c8, 0x2a1030, 1.5), moon = new THREE.DirectionalLight(0xff9c8c, 1.1); moon.position.set(0.42, 0.55, -1);
   const pt = (c: number, i: number, x: number, y: number, z: number, d = 34) => { const l = new THREE.PointLight(c, i, d, 1.6); l.position.set(x, y, z); scene.add(l); };
   pt(0xff2a80, 60, -18, 4, -4); pt(0x28c8ff, 60, 18, 4, 5); pt(0xd050ff, 55, 0, 5, -26, 40); pt(0xc040ff, 260, 0, 9, PORTAL_Z + 10, 70);
   const flash = new THREE.PointLight(0xffffff, 0, 30, 1.7); scene.add(hemi, moon, flash);
@@ -256,6 +258,7 @@ export function createWorld(renderer: THREE.WebGLRenderer): World {
   return {
     scene, camera, muzzle, film, buildings: city.list,
     collapse: city.stand,
+    get air() { return !!wet.userData.rest; }, set air(on: boolean) { wet.userData.rest = on; },
     lightning() { const s = struck; struck = false; return s; },
     update(dt, worldDt, slow) {
       u.uTime.value += worldDt; u.uSlow.value = slow; drop.visible = slow > 0.01;
