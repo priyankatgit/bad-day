@@ -111,7 +111,7 @@ function stepFoes(f: Flight, dt: number, events: FlightEvent[], rng: Rng): void 
 const foe = (f: Flight, kind: FoeKind, pos: Vec3, rng: Rng): Foe => ({ id: f.nextId++, kind, pos, vel: { x: 0, y: 0, z: 0 }, hp: FOES[kind].hp, fireIn: 1 + rng() * 2, spawnIn: 3, turn: rng() * 6, away: 0 });
 
 export function stepFlight(f: Flight, input: FlightInput, dt: number, rng: Rng): FlightEvent[] {
-  const events: FlightEvent[] = [], h = f.heli; if (f.phase === 'dead' || f.phase === 'won') return events; f.stats.time += dt;
+  const events: FlightEvent[] = [], h = f.heli; if (f.phase === 'dead') return events; if (f.phase === 'won') { fly(f, input, dt, events); return events; } f.stats.time += dt;
   fly(f, input, dt, events); guns(f, input, dt, events, rng); stepRockets(f, dt, events); stepFoes(f, dt, events, rng);
   for (const b of [...f.bolts]) {
     b.age += dt; b.pos = add(b.pos, b.vel, dt); const hit = len(sub(b.pos, h.pos)) < BOLT.reach; if (hit) { events.push({ type: 'heliHit', from: add(b.pos, b.vel, -0.5), amount: BOLT.damage }); hurtHeli(f, BOLT.damage, events); }

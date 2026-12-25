@@ -36,7 +36,7 @@ export function createFlightView(renderer: THREE.WebGLRenderer, world: World, en
   // The city still burns: smoke and fire on some of the roofs you fly past.
   const burning = world.buildings.filter((b, i) => i % 7 === 2 && b.top > 0 && Math.hypot(b.x, b.z) < 250).slice(0, 26), pyres = burning.map(b => { const s = glow(C(0.7, 0.19, 0.035), 34); s.position.set(b.x, b.top + 5, b.z); root.add(s); return s; });
   const wrecks: { p: THREE.Vector3; v: THREE.Vector3; roll: number; spin: number; t: number }[] = [], booms: { p: THREE.Vector3; k: number; at: number }[] = [];
-  const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), q = new THREE.Quaternion(), bank = new Map<number, number>(), flashes: { p: THREE.Vector3; size: number; t: number; life: number; k: number; c: THREE.Color }[] = [], wave = { p: new THREE.Vector3(), t: 9, size: 1, power: 0 }; let time = 0, gunHeat = 0, near = 0, bright = true, came = 1;
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), q = new THREE.Quaternion(), bank = new Map<number, number>(), flashes: { p: THREE.Vector3; size: number; t: number; life: number; k: number; c: THREE.Color }[] = [], wave = { p: new THREE.Vector3(), t: 9, size: 1, power: 0 }; let time = 0, gunHeat = 0, near = 0, bright = true, came = 1, gone = 0;
   const light = (p: P, size: number, life: number, k: number, c = HOT) => { if (flashes.length > 26) flashes.shift(); flashes.push({ p: new THREE.Vector3(p.x, p.y, p.z), size, t: 0, life, k, c }); };
   const explode = (p: P, k: number, soot = 1) => {
     const eye = heli.root.position, far = Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z), few = far > 130 ? 0.6 : 1;
@@ -49,10 +49,16 @@ export function createFlightView(renderer: THREE.WebGLRenderer, world: World, en
 
   return {
     root, heli, king, explode,
+    /** The great ship climbs away, out of a helicopter's reach. */
+    leave(k: number) { gone = k; },
+    /** An engine that has had enough. */
+    smoke(p: P, k: number) { fire.add(a.set(p.x + rand(-0.4, 0.4), p.y, p.z + rand(-0.4, 0.4)), b.set(rand(-1, 1), rand(1, 3), rand(-1, 1)), rand(1.2, 2.4) * k, rand(1.2, 2.2), rand(0.12, 0.5), 2); },
+    /** The city as it looks from the air, to prepare it. Returns how to undo it. */
+    pose() { const was = root.visible; root.visible = true; world.neon.visible = false; heli.lit(false); return () => { root.visible = was; world.neon.visible = true; heli.lit(true); }; },
     /** The great ship sinks through the clouds while the helicopter comes. */
     arrive(t: number) { came = 1 - (1 - Math.min(1, t / 7)) ** 2; },
     show(on: boolean) { root.visible = on; if (!on) { cabin.intensity = 0; post.shock.set(0, 0, 0, 0); } else cabin.intensity = 0.5; },
-    reset() { wrecks.length = booms.length = flashes.length = 0; broken = 99; for (const h of halves) h.g.visible = false; for (const s of ships) s.visible = false; bank.clear(); nobody(); },
+    reset() { gone = 0; wrecks.length = booms.length = flashes.length = 0; broken = 99; for (const h of halves) h.g.visible = false; for (const s of ships) s.visible = false; bank.clear(); nobody(); },
     /** How close a passing enemy or blast is, 0 to 1, for the shake. */
     get near() { return near; },
     events(events: FlightEvent[], flashy: boolean) {
@@ -72,7 +78,7 @@ export function createFlightView(renderer: THREE.WebGLRenderer, world: World, en
     /** `solid`: is this place inside a building? */
     update(f: Flight, dt: number, camera: THREE.PerspectiveCamera, height: number, solid: (p: P) => boolean) {
       time += dt; const eye = camera.position, uH = height / (2 * Math.tan(camera.fov * Math.PI / 360)); fire.mat.uniforms.uH.value = glows.mat.uniforms.uH.value = uH; glows.clear(); bars.clear(); near *= Math.exp(-dt * 5); gunHeat *= Math.exp(-dt * 5); heli.update(dt, gunHeat); flash.intensity *= Math.exp(-dt * 40); blast.intensity *= Math.exp(-dt * 4.5);
-      king.position.y = 250 + (1 - came) * 330 + Math.sin(time * 0.2) * 2; let s = 0, n = 0; const u = heli.u.uFoe.value, yaw = f.heli.yaw; let dial = 0;
+      king.position.y = 250 + (1 - came) * 330 + gone * 520 + Math.sin(time * 0.2) * 2; king.position.z = -330 - gone * 260; king.rotation.x = gone * 0.5; let s = 0, n = 0; const u = heli.u.uFoe.value, yaw = f.heli.yaw; let dial = 0;
       const put = (p: P, d0: P, size: number, roll: number, tail: number) => { small.place(n++, a.set(p.x, p.y, p.z), b.set(d0.x, d0.y, d0.z).normalize(), size, roll, tail); };
       for (const c of f.foes) {
         const dx = c.pos.x - f.heli.pos.x, dz = c.pos.z - f.heli.pos.z; if (dial < 12) { const k = 1 / 170, rx = Math.cos(yaw) * dx - Math.sin(yaw) * dz, rz = Math.sin(yaw) * dx + Math.cos(yaw) * dz, l = Math.max(1, Math.hypot(rx, rz) * k / 0.88); u[dial++].set(rx * k / l, -rz * k / l, c.kind === 'carrier' ? 2 : 1); }

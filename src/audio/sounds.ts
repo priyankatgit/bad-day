@@ -1,5 +1,7 @@
 import { HOLE, type GunId } from '../data/guns';
+import type { AscentShot } from '../cinema/ascent';
 import type { FlightEvent } from '../sim/flight';
+import type { SpaceEvent } from '../sim/space';
 import type { Game, GameEvent } from '../sim/game';
 import type { Vec3 } from '../sim/types';
 import type { Settings } from '../ui/settings';
@@ -151,6 +153,12 @@ export function createSounds() {
           else if (e.type === 'airClear' || e.type === 'won') (e.type === 'won' ? [220, 330, 440, 554, 659, 880] : [220, 277, 330, 440]).forEach((f, i) => tone(world, t + i * 0.12, 'triangle', f, f, 0.22, e.type === 'won' ? 1.6 : 0.6, 0.01));
         }
       },
+    },
+    /** The last chapter. */
+    space: {
+      start() { skyHeat = 0; }, stop() { skyHeat = -1; if (ac && sky) sky.all.gain.setTargetAtTime(0, ac.currentTime, 0.15); },
+      climb(_t: number, _a: AscentShot) { /* soon */ }, pass(_k: number) { /* soon */ },
+      play(_events: SpaceEvent[], _ear: Ear, state: { hp: number; heat: number; speed: number; end: number }) { skyHeat = state.heat; },
     },
     /** Builds the mixing desk early, still silent, so the first click does not stutter. */
     prepare() { try { if (!ac) setup(); } catch { ac = null; } },

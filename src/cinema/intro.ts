@@ -33,7 +33,7 @@ const LX = track([[0, 2], [2.6, 3], [4.3, -34], [6.3, 40], [8.4, 4], [13.5, -0.2
 // One circle around the hero, ending inside their head.
 const ROUND = track([[0, 0.4], [1.4, -0.1], [4.4, -2.45], [6.8, -5.7], [8.4, -Math.PI * 2], [10, -Math.PI * 2]], 0.9), AWAY = track([[0, 6.75], [1.6, 4.4], [3.9, 1.5], [5.4, 1.5], [6.9, 2.7], [9.4, 0], [10, 0]], 0.6), HIGH = track([[0, 0.45], [2, 0.8], [4.2, 1.32], [6.8, 1.95], [9, 1.7], [10, 1.7]], 0.7);
 
-export interface Intro { readonly time: number; ready: Promise<void>; crewed: Promise<unknown>; warmed: Promise<unknown>; update(dt: number, flashes: boolean, cue: (c: Cue, at: number) => void): boolean; seek(t: number): void; finish(): void }
+export interface Intro { readonly time: number; ready: Promise<void>; crewed: Promise<unknown>; warmed: Promise<unknown>; /** Our planet, once it is painted. */ earth(): THREE.Group | null; update(dt: number, flashes: boolean, cue: (c: Cue, at: number) => void): boolean; seek(t: number): void; finish(): void }
 /** The director: decides, for any second of the film, which world is on screen and where the camera is. */
 export function createIntro(renderer: THREE.WebGLRenderer, world: World, env: THREE.Texture, post: Post, eye: THREE.Vector3): Intro {
   const cam = new THREE.PerspectiveCamera(50, 1, 0.01, 1200), look = new THREE.Vector3(), w = new THREE.Vector3();
@@ -123,7 +123,7 @@ export function createIntro(renderer: THREE.WebGLRenderer, world: World, env: TH
   const MELT: Partial<Record<ShotId, number>> = { nebula: 1.5, blackhole: 1.5, milkyway: 1.7, fleet: 0.8, crew: 1.2, wormhole: 1, arrival: 1.1, white: 0.3 }; let lastShot: ShotId | null = null;
   const join = (id: ShotId, dt: number, flashes: boolean) => { if (lastShot && lastShot !== id && MELT[id]) { const now = time; time = startOf(id) - 0.0005; draw(0, flashes); post.melt = 0; post.keep(); time = now; } lastShot = id; draw(dt, flashes); const m = MELT[id], t = time - startOf(id); post.melt = m && t < m && t >= 0 ? 1 - t / m : 0; };
   return {
-    ready, crewed: clay, warmed, get time() { return time; },
+    ready, crewed: clay, warmed, earth: () => parts.solar?.earth ?? null, get time() { return time; },
     seek(t) { time = t; lastShot = null; post.melt = 0; cueAt = CUES.findIndex(c => c.at >= t); if (cueAt < 0) cueAt = CUES.length; },
     update(dt, flashes, cue) {
       while (steps.length) next();

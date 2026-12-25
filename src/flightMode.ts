@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { createSounds } from './audio/sounds';
+import type { AscentFrom } from './cinema/ascent';
 import { createPickup, PICKUP, type Shot } from './cinema/pickup';
 import type { createInput } from './input';
 import { createFlightView, solidCity } from './render/flightView';
@@ -41,6 +42,8 @@ export function createFlightMode({ renderer, world, env, post, sounds, hud, inpu
     /** Again from the start of this wave. */
     retry() { restartFlight(f); view.reset(); view.show(true); hud.reset(); world.air = true; world.film.arrive = 0; shake = slow = hurt = flash = end = tilt = 0; shot = createPickup({ x: 0, z: 10, yaw: 0, pitch: 0 }); sounds.air.start(); finish(); },
     leave() { stage = 'off'; view.show(false); world.air = false; world.neon.visible = true; world.film.arrive = 1; view.heli.outside(true); sounds.air.stop(); hud.marks([]); },
+    /** Lets go of the machine where it is, so the next chapter can take over without a cut. */
+    give(): AscentFrom { const h = f.heli, speed = Math.hypot(h.vel.x, h.vel.z); stage = 'off'; sounds.slowMotion(false); hud.marks([]); return { pos: { ...h.pos }, vel: { ...h.vel }, yaw: input.yaw, pitch: input.pitch, roll: lean, room: speed > 0.5 ? hitBoxes(boxes, h.pos, { x: h.vel.x / speed, y: 0, z: h.vel.z / speed }) : 999, over: hitBoxes(boxes, h.pos, { x: 0, y: 1, z: 0 }) < 999 }; },
     pilot(p: Pilot | null) { pilot = p; if (stage === 'flying') input.enabled = !p; },
     /** Runs one frame. Says when the flight is over. */
     frame(dt: number, height: number): 'dead' | 'won' | null {
@@ -56,12 +59,12 @@ export function createFlightMode({ renderer, world, env, post, sounds, hud, inpu
       for (const e of events) {
         if (e.type === 'shot') shake = Math.max(shake, 0.3); else if (e.type === 'salvo') shake = Math.min(1, shake + 0.45); else if (e.type === 'heliHit') { hurt = 1; shake = Math.min(1, shake + 0.55); } else if (e.type === 'scrape') shake = 1;
         else if (e.type === 'down') { const far = v.set(e.pos.x, e.pos.y, e.pos.z).distanceTo(camera.position); shake = Math.min(1, shake + (e.kind === 'carrier' ? 1 : 0.5) / (1 + (far / 40) ** 2)); if (e.kind === 'carrier') { slow = 1; flash = settings.flashes ? 0.22 : 0; } else if (far < 26) slow = Math.max(slow, 0.4); }
-        else if (e.type === 'boom') shake = Math.min(1, shake + 0.4 / (1 + (v.set(e.pos.x, e.pos.y, e.pos.z).distanceTo(camera.position) / 30) ** 2)); else if (e.type === 'crashed') { end = 2.4; flash = settings.flashes ? 0.5 : 0; slow = 0; } else if (e.type === 'won') end = 6.5;
+        else if (e.type === 'boom') shake = Math.min(1, shake + 0.4 / (1 + (v.set(e.pos.x, e.pos.y, e.pos.z).distanceTo(camera.position) / 30) ** 2)); else if (e.type === 'crashed') { end = 2.4; flash = settings.flashes ? 0.5 : 0; slow = 0; } else if (e.type === 'won') end = 2.4;
       }
       const h = f.heli; if (f.phase === 'dead') { tilt = Math.min(1, tilt + dt * 0.55); h.vel.y -= 20 * dt; h.vel.x *= Math.exp(-dt); h.vel.z *= Math.exp(-dt); const next = { x: h.pos.x + h.vel.x * dt, y: h.pos.y + h.vel.y * dt, z: h.pos.z + h.vel.z * dt }; if (!solid(next)) h.pos = next; if (Math.random() < dt * 5) view.explode({ x: h.pos.x + Math.random() * 6 - 3, y: h.pos.y - 1, z: h.pos.z + Math.random() * 6 - 3 }, 0.8); }
       if (end > 0) { end -= dt; if (end <= 0) over = f.phase === 'dead' ? 'dead' : 'won'; }
       shake *= Math.exp(-dt * 6); hurt *= Math.exp(-dt * 2.6); flash *= Math.exp(-dt * 8);
-      const s = settings.shake ? shake * shake * 0.035 + view.near * 0.004 + 0.0011 : 0, speed = Math.hypot(h.vel.x, h.vel.y, h.vel.z), won = f.phase === 'won' ? 1 - Math.min(1, end / 5.5) : 0, spin = tilt * tilt * 3.4; lean += (h.roll - lean) * Math.min(1, dt * 7);
+      const s = settings.shake ? shake * shake * 0.035 + view.near * 0.004 + 0.0011 : 0, speed = Math.hypot(h.vel.x, h.vel.y, h.vel.z), won = f.phase === 'won' ? 1 - Math.min(1, end / 2.2) : 0, spin = tilt * tilt * 3.4; lean += (h.roll - lean) * Math.min(1, dt * 7);
       camera.position.set(h.pos.x, h.pos.y, h.pos.z); camera.rotation.set(input.pitch + jitter(s, 1) - tilt * 0.35, input.yaw + jitter(s, 1.31) + spin, lean * 0.62 + jitter(s, 0.83) + tilt * 0.7, 'YXZ');
       const want = 78 + Math.min(1, speed / HELI.speed) * 9; fov += (want - fov) * Math.min(1, dt * 3); if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
       poseHeli(h.pos, input.yaw + spin, input.pitch * 0.86 + h.nose * 0.45 - tilt * 0.3, lean * 1.15 + tilt * 0.8); view.heli.root.position.y -= shake * shake * 0.02; camera.updateMatrixWorld(true); view.heli.root.updateMatrixWorld(true);

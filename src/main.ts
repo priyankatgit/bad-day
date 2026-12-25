@@ -5,6 +5,7 @@ import { GUNS, type GunId } from './data/guns';
 import { createIntro } from './cinema/intro';
 import { keepTime, startOf } from './cinema/timeline';
 import { createFlightMode } from './flightMode';
+import { createSpaceMode } from './spaceMode';
 import { createInput } from './input';
 import { clampDt } from './loop';
 import { createCreatureView } from './render/creatureView';
@@ -39,9 +40,9 @@ function start(): void {
   let game = createGame(), mode: 'playing' | 'film' | Screen = 'start', filming = false, scope = 0, freeze = 0, shake = 0, hurt = 0, flash = 0, speed = 0, time = 0, deathTilt = 0, endIn = 0, slow = 0, rush = 0, held: GameEvent[] | null = null, heldIds = new Set<number>(), bot: ((g: Game, dt: number) => Input & { scope: boolean }) | null = null;
   const NONE: GameEvent[] = [], v = new THREE.Vector3(), muzzleAt = new THREE.Vector3(), portAt = new THREE.Vector3(), right = new THREE.Vector3(), lastPos = new THREE.Vector3();
 
-  world.poses.push(killcam.pose); const sky = createFlightMode({ renderer, world, env, post, sounds, hud, input, settings });
+  world.poses.push(killcam.pose); const sky = createFlightMode({ renderer, world, env, post, sounds, hud, input, settings }), space = createSpaceMode({ renderer, world, env, post, sky, sounds, hud, input, settings });
   const intro = createIntro(renderer, world, env, post, new THREE.Vector3(game.player.pos.x, EYE, game.player.pos.z)); let seen = false;
-  const show = (s: Screen, note = '') => { mode = s; input.enabled = false; input.clear(); $('hud').hidden = true; if (filming || (sky.active && s === 'paused')) sounds.film.hold(true); else if (sky.active) sounds.air.stop(); hud.marks([]); menu.show(s, game, note, sky.active ? sky.flight : null); if (document.pointerLockElement) document.exitPointerLock(); };
+  const show = (s: Screen, note = '') => { mode = s; input.enabled = false; input.clear(); $('hud').hidden = true; if (filming || ((sky.active || space.active) && s === 'paused')) sounds.film.hold(true); else if (sky.active) sounds.air.stop(); else if (space.active) sounds.space.stop(); hud.marks([]); menu.show(s, game, note, sky.active ? sky.flight : null, space.active ? space.space : null); if (document.pointerLockElement) document.exitPointerLock(); };
   const capture = async (): Promise<boolean> => { if (bot || document.pointerLockElement) return true; try { await canvas.requestPointerLock(); return true; } catch { return false; } };
   const play = async () => {
     sounds.unlock();
@@ -50,7 +51,7 @@ function start(): void {
     if (await capture()) begin(mode === 'start'); else show('paused', 'Click Resume to capture the mouse.');
   };
   const begin = (fresh: boolean) => {
-    mode = 'playing'; input.enabled = sky.stage !== 'pickup'; menu.hide(); $('hud').hidden = false; if (sky.active) { sounds.film.hold(false); return; } if (fresh) hud.wave(game.wave);
+    mode = 'playing'; input.enabled = sky.stage !== 'pickup' && space.stage !== 'ascent'; menu.hide(); $('hud').hidden = false; if (sky.active || space.active) { sounds.film.hold(false); return; } if (fresh) hud.wave(game.wave);
   };
   /** Film over or skipped: the camera is already inside the hero's head. */
   const closeFilm = (skipped: boolean) => { filming = false; intro.finish(); sounds.film.end(skipped ? 0.7 : 2.4); sounds.film.rain(1); camera.fov = 80; camera.updateProjectionMatrix(); input.aim(0, 0); flash = settings.flashes ? 0.5 : 0; shake = 0.5; };
@@ -61,14 +62,14 @@ function start(): void {
   /** The last creature is gone, or the player picked this chapter: the helicopter comes. */
   const fly = (from = { x: 0, z: 10, yaw: 0, pitch: 0 }) => { killcam.stop(); held = null; heldIds.clear(); endIn = slow = rush = shake = 0; scope = 0; input.enabled = false; input.clear(); gun.root.visible = false; sky.begin(from); };
   const chapter = (c: Chapter) => {
-    sounds.unlock(); if (filming || !seen) { seen = true; closeFilm(true); } sky.leave(); game = createGame(); killcam.stop(); held = null; heldIds.clear(); deathTilt = hurt = slow = rush = endIn = 0; hud.reset(); creatures.update(game, NONE, 0, settings); input.aim(0, 0);
-    if (c === 'sky') { game.creatures = []; game.queue = []; fly(); } mode = 'start'; void play();
+    sounds.unlock(); if (filming || !seen) { seen = true; closeFilm(true); } space.leave(); sky.leave(); game = createGame(); killcam.stop(); held = null; heldIds.clear(); deathTilt = hurt = slow = rush = endIn = 0; hud.reset(); creatures.update(game, NONE, 0, settings); input.aim(0, 0);
+    if (c !== 'roof') { game.creatures = []; game.queue = []; } if (c === 'sky') fly(); if (c === 'space') { creatures.update(game, NONE, 0, settings); gun.root.visible = false; space.begin({ pos: { x: 14, y: 74, z: -30 }, vel: { x: 0, y: 0, z: -16 }, yaw: 0.3, pitch: 0.05, roll: 0, room: 999, over: false }); } mode = 'start'; void play();
   };
-  window.addEventListener('keydown', e => { if (mode === 'playing' && sky.stage === 'pickup' && !e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); sky.skip(); } if (mode === 'film' && e.code === 'Escape') pause(); if (mode === 'film' && !e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); endFilm(true); } });
+  window.addEventListener('keydown', e => { if (mode === 'playing' && sky.stage === 'pickup' && !e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); sky.skip(); } if (mode === 'playing' && space.stage === 'ascent' && !e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); space.skip(); } if (mode === 'film' && e.code === 'Escape') pause(); if (mode === 'film' && !e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); endFilm(true); } });
   document.addEventListener('mousedown', () => { if (mode === 'film' && intro.time > 0.4) endFilm(true); });
   const menu = createMenu($('menu'), settings, {
     play: () => void play(), chapter, change: s => saveSettings(s),
-    retry() { if (sky.active) { if (mode === 'won') { mode = 'start'; fly(); } else sky.retry(); mode = 'start'; void play(); return; } if (mode === 'won') game = createGame(); else restartWave(game); killcam.stop(); held = null; heldIds.clear(); deathTilt = 0; hurt = slow = rush = 0; hud.reset(); input.aim(0, 0); mode = 'start'; void play(); },
+    retry() { if (space.active) { if (mode === 'won') { chapter('roof'); return; } space.retry(); mode = 'start'; void play(); return; } if (sky.active) { if (mode === 'won') { mode = 'start'; fly(); } else sky.retry(); mode = 'start'; void play(); return; } if (mode === 'won') game = createGame(); else restartWave(game); killcam.stop(); held = null; heldIds.clear(); deathTilt = 0; hurt = slow = rush = 0; hud.reset(); input.aim(0, 0); mode = 'start'; void play(); },
   });
   const pause = () => { if (mode === 'film' || (mode === 'playing' && endIn <= 0)) show('paused'); };
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !bot) pause(); });
@@ -111,7 +112,11 @@ function start(): void {
       if (sky.stage === 'pickup' && sky.time < 6) { creatures.update(game, NONE, dt, settings); effects.update(dt, camera, h, game.holes); fireworks.update(game, dt, camera, h, muzzleAt); }
       // The gun comes along on the run, and goes down as you reach for the seat.
       const hold = sky.stage === 'pickup' && sky.time < 5.9; gun.root.visible = hold; gun.root.position.y = hold ? -0.7 * Math.max(0, (sky.time - 5.2) / 0.7) ** 2 : 0; if (hold) gun.update(game, NONE, dt, settings, { yaw: camera.rotation.y, pitch: camera.rotation.x, speed: sky.time > 0.9 && sky.time < 5.3 ? 7.5 : 0, scope: 0 });
-      sounds.update(game, settings, sky.stage === 'flying'); const over = sky.frame(dt, h); if (over) show(over); return;
+      sounds.update(game, settings, sky.stage === 'flying'); const over = sky.frame(dt, h); if (over === 'won') space.begin(sky.give()); else if (over) show(over); return;
+    }
+    if (space.active) {
+      const dt = mode === 'playing' ? clampDt(raw) : 0; time += dt; if (mode !== 'playing') { post.render(raw); return; }
+      gun.root.visible = false; sounds.update(game, settings, space.stage === 'flying' && !space.ending); const over = space.frame(dt, innerHeight * scale); if (over) show(over); return;
     }
     const dt = clampDt(raw); time += dt; let worldDt = dt, events = NONE, cinema = false, cine = { shift: 0, blur: 0, bars: 0 }, wantScope = false;
     if (mode === 'playing' && killcam.active) {
@@ -163,7 +168,7 @@ function start(): void {
     if (ms < 200) { times.push(ms); if (times.length > 1200) times.shift(); slowFor = !settled ? 0 : ms > 19 ? slowFor + ms : Math.max(0, slowFor - ms * 0.35); if (slowFor > 900 && scale > 0.6) { scale = Math.max(0.6, scale - 0.1); slowFor = 0; resize(); } }
     frame(ms / 1000);
   };
-  menu.show('start', game); void intro.ready.then(() => sounds.prepare()); void intro.warmed.then(() => setTimeout(() => { settled = true; }, 500)); requestAnimationFrame(loop);
+  menu.show('start', game); void intro.ready.then(() => sounds.prepare()); void intro.warmed.then(async () => { const e = intro.earth(); if (e) await space.prepare(e); setTimeout(() => { settled = true; }, 500); }); requestAnimationFrame(loop);
 
   if (import.meta.env.DEV) {
     const api = {
@@ -173,7 +178,8 @@ function start(): void {
       human() { bot = null; }, intro, sounds,
       /** Shows the film at one moment, after running a little way up to it. */
       film(t: number, lead = 0.5) { manual = true; bot = () => ({ moveX: 0, moveZ: 0, yaw: 0, pitch: 0, fire: false, reload: false, jump: false, sprint: false, gun: null, scope: false }); seen = filming = true; mode = 'film'; menu.hide(); intro.seek(Math.max(0, t - lead)); const n = Math.max(1, Math.round(Math.min(t, lead) * 30)); for (let i = 0; i < n; i++) frame(Math.min(t, lead) / n); }, hold(on: boolean) { manual = on; }, step(seconds: number) { manual = true; for (let i = 0; i < Math.round(seconds * 60); i++) frame(1 / 60); },
-      sky, fly, chapter, /** Runs the flight with chosen controls, for staged pictures. */
+      sky, space, fly, chapter, /** The last chapter with chosen controls, or a pilot. */
+      orbit(over: Partial<import('./sim/flight').FlightInput> | null, frames = 1) { manual = true; bot ??= () => { throw new Error('not on the roof'); }; if (!space.active) chapter('space'); mode = 'playing'; menu.hide(); $('hud').hidden = false; if (over) space.pilot(() => ({ moveX: 0, moveZ: 0, lift: 0, yaw: input.yaw, pitch: input.pitch, guns: false, rockets: false, ...over })); for (let i = 0; i < frames; i++) frame(1 / 60); }, /** Runs the flight with chosen controls, for staged pictures. */
       air(over: Partial<import('./sim/flight').FlightInput> | null, frames = 1) { manual = true; bot ??= () => { throw new Error('not on the roof'); }; if (!sky.active) chapter('sky'); mode = 'playing'; menu.hide(); $('hud').hidden = false; if (over) sky.pilot(() => ({ moveX: 0, moveZ: 0, lift: 0, yaw: input.yaw, pitch: input.pitch, guns: false, rockets: false, ...over })); for (let i = 0; i < frames; i++) frame(1 / 60); },
       wave(n: number) { game.wave = n; restartWave(game); }, world, post, renderer,
       /** Sets up a still scene: creatures by kind, x, z. */

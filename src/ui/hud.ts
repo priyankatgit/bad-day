@@ -2,10 +2,12 @@ import { GUNS, GUN_ORDER } from '../data/guns';
 import { WAVES } from '../data/waves';
 import type { Game, GameEvent } from '../sim/game';
 import { AIR_WAVES, HELI, SALVO, type Flight, type FlightEvent } from '../sim/flight';
+import { CRAFT, SEEKERS, type Space, type SpaceEvent } from '../sim/space';
 import type { Settings } from './settings';
 
 const WAVE_NAMES = ['MONDAY MORNING', 'INBOX: 46 UNREAD', 'THE LOUD MEETING', "DON'T LOOK AWAY", 'EVERYTHING. AT ONCE.'];
 const WAVE_TIPS = ['Keys 1 to 8 change guns. Every one of them is yours.', 'Press 4. Send them all home at once.', 'Screamers make the rest faster. Snipe them on the bridge.', 'Stalkers only move when you are not looking.', 'Press 8. Let it all out.'];
+const SPACE_NAMES = ['THE COMMUTE', 'THE DOOR', 'THE EXIT INTERVIEW'], SPACE_TIPS = ['Left mouse: lances. Right mouse: twelve seekers. W is full thrust.', 'Three anchors hold it open. Break all three.', 'Four burning hearts along its hull. Fly close and put them out.'];
 const AIR_NAMES = ['RUSH HOUR', 'MIDDLE MANAGEMENT', 'THE BOARD MEETING'], AIR_TIPS = ['Left mouse: guns. Right mouse: six rockets that know the way.', 'The big ones keep sending more. Break them first.', 'Space climbs, Shift dives. The streets are yours.'];
 const PRAISE = ['', '', '', 'NICE', 'BRUTAL', 'BRUTAL', 'SAVAGE', 'SAVAGE', 'UNHINGED', 'UNHINGED', 'THERAPEUTIC'];
 
@@ -32,6 +34,7 @@ export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
   let mark = 0, big = 0, line = 0, gap = 0, combo = 0, comboLeft = 0, pop = 0, arrows: { x: number; z: number; t: number; el: HTMLElement }[] = [];
   const announce = (title: string, sub: string, secs = 2.8) => { put(el.big, `${title}<small>${sub}</small>`); big = secs; };
 
+  const hitFrom = (p: { x: number; z: number }) => { const d = document.createElement('div'); d.innerHTML = '<i></i>'; el.from.append(d); arrows.push({ x: p.x, z: p.z, t: 1, el: d }); };
   /** What the roof and the helicopter share: fading marks, praise, arrows toward whoever hit you, and the glass in front of the eye. */
   const fade = (dt: number, view: { yaw: number; cinema: boolean }, me: { x: number; z: number }) => {
     for (const name of ['cross', 'wave', 'health', 'ammoBox'] as const) el[name].style.visibility = view.cinema ? 'hidden' : '';
@@ -61,7 +64,7 @@ export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
         if (e.type === 'fired') gap = e.gun === 'shotgun' ? 26 : e.gun === 'sniper' ? 30 : Math.min(17, gap + 3);
         else if (e.type === 'hit') { mark = Math.max(mark, 0.6); el.mark.style.color = e.weak ? '#ffcf4a' : '#fff'; }
         else if (e.type === 'killed') { mark = 1; el.mark.style.color = '#ff2e55'; combo++; comboLeft = 2.6; pop = 1; }
-        else if (e.type === 'playerHit') { const d = document.createElement('div'); d.innerHTML = '<i></i>'; el.from.append(d); arrows.push({ x: e.from.x, z: e.from.z, t: 1, el: d }); }
+        else if (e.type === 'playerHit') hitFrom(e.from);
         else if (e.type === 'waveCleared' && g.phase !== 'won') announce('BREATHE', 'Next wave in a moment', 2.6);
         else if (e.type === 'waveStart') this.wave(e.wave);
       }
@@ -76,13 +79,25 @@ export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
       guns.forEach((n, i) => n.classList.toggle('on', GUN_ORDER[i] === g.current)); fade(dt, view, g.player.pos);
     },
     airWave(n: number) { announce(AIR_NAMES[n], AIR_TIPS[n], 3.6); },
+    spacePart(n: number) { announce(SPACE_NAMES[n], SPACE_TIPS[n], 4); },
+    space(s: Space, events: SpaceEvent[], dt: number, view: { yaw: number; cinema: boolean }) {
+      for (const e of events) {
+        if (e.type === 'shot') { gap = Math.min(10, gap + 1.5); if (e.hit) { mark = Math.max(mark, 0.6); el.mark.style.color = '#fff'; } }
+        else if (e.type === 'down') { mark = 1; el.mark.style.color = '#ff2e55'; if (s.phase === 'won') continue; combo++; comboLeft = 3.8; pop = 1; }
+        else if (e.type === 'craftHit') hitFrom(e.from);
+        else if (e.type === 'clear') announce(s.part ? 'THE DOOR IS LOOSE' : 'BREATHE', s.part ? 'Something very big did not like that.' : 'What holds that door open?', 3.6); else if (e.type === 'part') this.spacePart(e.part);
+      }
+      const h = s.craft, ready = 1 - h.salvoIn / SEEKERS.every, darters = s.foes.filter(c => c.kind === 'darter').length, big = s.foes.length - darters; root.querySelector<HTMLElement>('.guns')!.style.visibility = 'hidden'; el.scope.hidden = true; gap *= Math.exp(-dt * 9); el.cross.style.setProperty('--gap', `${7 + gap}px`); el.cross.style.opacity = '0.9';
+      put(el.wave, `${SPACE_NAMES[s.part]}<small>${s.part === 0 ? `${s.queue + darters} left` : s.phase !== 'flying' ? '' : s.part === 1 ? `${big} ${big === 1 ? 'anchor' : 'anchors'} left` : `${big} ${big === 1 ? 'heart' : 'hearts'} left`}</small>`); put(el.hp, String(Math.ceil(h.hp))); el.bar.style.width = `${h.hp / CRAFT.hp * 100}%`; el.health.classList.toggle('hurt', h.hp < 35);
+      put(el.ammo, '∞'); put(el.mag, ''); put(el.gun, ready >= 1 ? 'SEEKERS READY' : 'GROWING SEEKERS'); put(el.kind, 'PLASMA LANCES'); el.ammoBox.classList.add('full'); el.ammoBox.classList.remove('low'); el.heatBox.style.visibility = view.cinema ? 'hidden' : 'visible'; el.heat.style.width = `${ready * 100}%`; fade(dt, view, h.pos); if (s.phase === 'won' && view.cinema) el.big.style.opacity = String(Math.min(1, big * 0.8));
+    },
     /** Where the enemy ships are on the screen, in parts of it. */
     marks(list: { x: number; y: number; r: number; big: boolean; out: number }[]) { boxes = list; },
     air(f: Flight, events: FlightEvent[], dt: number, view: { yaw: number; cinema: boolean }) {
       for (const e of events) {
         if (e.type === 'shot') { gap = Math.min(10, gap + 1.5); if (e.hit === 'foe') { mark = Math.max(mark, 0.6); el.mark.style.color = '#fff'; } }
         else if (e.type === 'down') { mark = 1; el.mark.style.color = '#ff2e55'; combo++; comboLeft = 3.4; pop = 1; }
-        else if (e.type === 'heliHit') { const d = document.createElement('div'); d.innerHTML = '<i></i>'; el.from.append(d); arrows.push({ x: e.from.x, z: e.from.z, t: 1, el: d }); }
+        else if (e.type === 'heliHit') hitFrom(e.from);
         else if (e.type === 'airClear') announce('BREATHE', 'More on the way', 2.6); else if (e.type === 'airWave') this.airWave(e.wave); else if (e.type === 'won') announce('THE SKY IS OPEN', 'One of them is still up there.', 5);
       }
       root.querySelector<HTMLElement>('.guns')!.style.visibility = 'hidden'; el.scope.hidden = true; gap *= Math.exp(-dt * 9); el.cross.style.setProperty('--gap', `${7 + gap}px`); el.cross.style.opacity = '0.9'; const h = f.heli, ready = 1 - h.salvoIn / SALVO.every;

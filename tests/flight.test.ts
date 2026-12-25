@@ -67,3 +67,6 @@ test('waves follow each other, and the last one wins', () => {
   for (let i = 0; i < 60 * 400 && !won; i++) { seen.add(f.wave); f.heli.hp = 100; for (const c of f.foes) if (c.kind === 'carrier' ? i % 300 === 0 : i % 40 === 0) c.hp = 0; won += of(stepFlight(f, still, 1 / 60, rng), 'won').length; }
   expect(won).toBe(1); expect([...seen]).toEqual(AIR_WAVES.map((_, i) => i));
 });
+test('after the last ship falls it keeps flying, and nothing can hurt it any more', () => {
+  f.phase = 'won'; f.heli.vel = { x: 0, y: 0, z: 20 }; const z = f.heli.pos.z, ev = run(0.5, { yaw: Math.PI, moveZ: 1, guns: true }); expect(f.heli.pos.z).toBeGreaterThan(z + 5); expect(of(ev, 'shot')).toHaveLength(0); expect(f.phase).toBe('won'); expect(f.heli.hp).toBe(100);
+});
