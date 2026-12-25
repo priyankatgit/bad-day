@@ -72,3 +72,28 @@ test('cover stops low shots and lets high shots pass', () => {
   expect(at(c.h - 0.2)).toBeCloseTo(8 - c.r);
   expect(at(c.h + 0.5)).toBe(Infinity);
 });
+
+const hold = (spec: typeof SHOTGUN, seconds: number, w = createWeapon(spec)) => {
+  const seen: string[] = []; for (let i = 0; i < seconds * 60; i++) seen.push(...stepWeapon(w, spec, true, false, 1 / 60, true));
+  return { w, seen, shots: seen.filter(e => e === 'fired').length };
+};
+test('full ammo: every gun keeps firing for a minute and never stops to reload or cool', () => {
+  for (const spec of [SHOTGUN, MINIGUN, SNIPER]) {
+    const { w, seen, shots } = hold(spec, 60);
+    expect(new Set(seen)).toEqual(new Set(['fired'])); expect(w.ammo).toBe(spec.magazine);
+    expect(shots).toBeGreaterThanOrEqual(Math.floor((60 - spec.spinUp) / spec.fireInterval) - 1);
+  }
+});
+test('full ammo: the reload key does nothing', () => {
+  const w = createWeapon(SHOTGUN); w.ammo = 2;
+  expect(stepWeapon(w, SHOTGUN, false, true, 0.05, true)).toEqual([]); expect(w.reloadLeft).toBe(0);
+});
+test('full ammo switched on during a reload or an overheat lets the gun fire at once', () => {
+  const w = createWeapon(MINIGUN); Object.assign(w, { ammo: 0, reloadLeft: 1.5, overheated: true, heat: 1, spin: 1 });
+  expect(stepWeapon(w, MINIGUN, true, false, 0.05, true)).toEqual(['fired']);
+});
+test('full ammo switched off gives a full magazine that runs out again', () => {
+  const { w } = hold(SHOTGUN, 20); expect(w.ammo).toBe(6);
+  const seen: string[] = []; for (let i = 0; i < 160; i++) seen.push(...stepWeapon(w, SHOTGUN, true, false, 0.05));
+  expect(seen).toContain('reloadStart');
+});

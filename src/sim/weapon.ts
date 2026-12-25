@@ -7,8 +7,10 @@ export type WeaponEvent = 'fired' | 'reloadStart' | 'reloadEnd' | 'overheated';
 
 export const createWeapon = (spec: GunSpec): Weapon => ({ ammo: spec.magazine, cooldown: 0, reloadLeft: 0, spin: 0, heat: 0, overheated: false });
 
-export function stepWeapon(w: Weapon, spec: GunSpec, fire: boolean, reload: boolean, dt: number): WeaponEvent[] {
+/** With `endless` the gun never runs dry, reloads or jams from heat. It only waits for its own pump, bolt or spin. */
+export function stepWeapon(w: Weapon, spec: GunSpec, fire: boolean, reload: boolean, dt: number, endless = false): WeaponEvent[] {
   const events: WeaponEvent[] = [];
+  if (endless) { w.ammo = spec.magazine; w.reloadLeft = 0; w.overheated = false; reload = false; }
   if (w.cooldown > 0) w.cooldown -= dt;
   if (w.reloadLeft > 0) {
     w.reloadLeft = Math.max(0, w.reloadLeft - dt);
@@ -20,9 +22,10 @@ export function stepWeapon(w: Weapon, spec: GunSpec, fire: boolean, reload: bool
   if (spec.spinUp > 0) w.spin = Math.max(0, Math.min(1, w.spin + (trigger ? dt / spec.spinUp : -dt / 0.8)));
   const ready = spec.spinUp === 0 || w.spin >= 1;
   if (trigger && ready && w.ammo > 0 && w.cooldown <= 1e-9) {
-    w.ammo--; w.cooldown += spec.fireInterval; events.push('fired');
+    if (!endless) w.ammo--;
+    w.cooldown += spec.fireInterval; events.push('fired');
     w.heat += spec.heatPerShot;
-    if (w.heat >= 1) { w.heat = 1; w.overheated = true; events.push('overheated'); }
+    if (w.heat >= 1) { w.heat = 1; if (!endless) { w.overheated = true; events.push('overheated'); } }
   } else if (!trigger || !ready) {
     w.cooldown = Math.max(0, w.cooldown);
     w.heat = Math.max(0, w.heat - spec.coolPerSecond * dt);

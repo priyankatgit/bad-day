@@ -9,10 +9,15 @@ import { merge } from './geo';
 const toIndexed = (g: THREE.BufferGeometry) => { if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]); return g; };
 const box = (w: number, h: number, d: number, x: number, y: number, z: number, rx = 0) => { const g: THREE.BufferGeometry = Math.min(w, h, d) > 0.018 ? toIndexed(new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * 0.24)) : new THREE.BoxGeometry(w, h, d); g.rotateX(rx); g.translate(x, y, z); return g; };
 const tube = (r: number, len: number, x: number, y: number, z: number, r2 = r, sides = 18) => { const g = new THREE.CylinderGeometry(r2, r, len, sides); g.rotateX(-Math.PI / 2); g.translate(x, y, z); return g; };
-const hand = (x: number, y: number, z: number, side: number) => {
+/** `reach` is where the elbow is, seen from the hand. Without one there is only the hand. */
+const hand = (x: number, y: number, z: number, side: number, reach: number[] | null = side > 0 ? [0.16, -0.42, 0.5] : [-0.42, -0.36, 0.56]) => {
   const parts: THREE.BufferGeometry[] = [box(0.075, 0.07, 0.095, x, y, z)];
   for (let i = 0; i < 4; i++) parts.push(box(0.026, 0.05, 0.022, x - side * 0.045, y + 0.028, z - 0.036 + i * 0.024));
-  const a = new THREE.CylinderGeometry(0.042, 0.062, 0.5, 12); a.rotateX(Math.PI / 2 - 0.42); a.rotateY(side * 0.35); a.translate(x + side * 0.085, y - 0.12, z + 0.26); parts.push(a);
+  if (!reach) return merge(parts);
+  // The forearm runs from the wrist back to an elbow below the picture, so its end is never seen.
+  const wrist = new THREE.Vector3(x + side * 0.012, y - 0.022, z + 0.03), elbow = new THREE.Vector3(x + reach[0], y + reach[1], z + reach[2]), along = elbow.clone().sub(wrist), len = along.length(), turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), along.clone().normalize());
+  const limb = (top: number, low: number, from: number, to: number) => { const g = new THREE.CylinderGeometry(top, low, (to - from) * len, 14); g.applyQuaternion(turn); const m = wrist.clone().addScaledVector(along, (from + to) / 2); g.translate(m.x, m.y, m.z); return g; };
+  parts.push(limb(0.034, 0.04, 0, 0.14), limb(0.05, 0.052, 0.12, 0.2), limb(0.045, 0.074, 0.18, 1));
   return merge(parts);
 };
 
@@ -48,7 +53,7 @@ export function createGunView(camera: THREE.PerspectiveCamera, env: THREE.Textur
     add(g, [tube(0.074, 0.03, 0, 0, -0.62), box(0.022, 0.09, 0.022, -0.05, 0.13, 0.06), box(0.022, 0.09, 0.022, 0.05, 0.13, 0.06), box(0.13, 0.022, 0.03, 0, 0.18, 0.06)], steel);
     add(g, Array.from({ length: 9 }, (_, i) => tube(0.008, 0.06, -0.075 - i * 0.008, 0.045 - i * 0.006 - Math.abs(i - 4) * 0.004, -0.02 + i * 0.017)), brass);
     add(g, [box(0.004, 0.008, 0.2, 0.067, 0.03, 0.06), box(0.004, 0.008, 0.2, 0.067, -0.03, 0.06)], neon(0.3, 3.2, 5));
-    add(g, [hand(0.04, -0.095, 0.14, 1), hand(-0.06, 0.15, 0.04, -1)], glove);
+    add(g, [hand(0.04, -0.095, 0.14, 1), hand(-0.06, 0.15, 0.04, -1, null)], glove);
     const move = new THREE.Group(); g.add(move);
     add(move, [...Array.from({ length: 6 }, (_, i) => { const a = i / 6 * Math.PI * 2; return tube(0.0145, 0.62, Math.cos(a) * 0.045, Math.sin(a) * 0.045, -0.42, 0.0145, 10); }), tube(0.062, 0.02, 0, 0, -0.36), tube(0.014, 0.56, 0, 0, -0.4)], hot);
     guns.minigun = { group: g, move, muzzle: new THREE.Vector3(0, 0.03, -0.78), port: new THREE.Vector3(0.08, 0, 0), heat: hot };

@@ -105,6 +105,7 @@ test('restartWave keeps the wave and refills everything', () => {
   expect(g.queue).toHaveLength(w.splitters + w.screamers + w.stalkers);
 });
 test('changing gun takes a moment and ammo is kept per gun', () => {
+  g.fullAmmo = false;
   run(0.05, { fire: true }); const ev = run(0.05, { gun: 'sniper', fire: true });
   expect(g.current).toBe('sniper'); expect(of(ev, 'switched')).toHaveLength(1); expect(of(ev, 'fired')).toHaveLength(0);
   expect(g.guns.shotgun.ammo).toBe(5);
@@ -120,4 +121,12 @@ test('long kill waits 8 seconds, unless it ends the wave', () => {
   Object.assign(keep.pos, { x: 15, z: -15 });
   expect(snipe(-80)).toHaveLength(1); expect(snipe(-80)).toHaveLength(0);
   g.creatures = []; expect(snipe(-80)).toHaveLength(1);
+});
+
+test('a new game has full ammo, and turning it off brings reloading back', () => {
+  const run = (full: boolean) => { const h = createGame(seeded()); expect(h.fullAmmo).toBe(true); h.fullAmmo = full; h.queue = []; h.phase = 'break'; h.phaseLeft = 99; const seen: string[] = []; for (let i = 0; i < 300; i++) seen.push(...stepGame(h, { ...idle, fire: true }, 0.05, rng).map(e => e.type)); return seen; };
+  expect(run(true)).not.toContain('reloadStart'); expect(run(false)).toContain('reloadStart');
+});
+test('full ammo stays as chosen when a wave starts again', () => {
+  const h = createGame(seeded()); h.fullAmmo = false; restartWave(h, rng); expect(h.fullAmmo).toBe(false);
 });

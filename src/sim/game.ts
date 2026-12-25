@@ -16,6 +16,8 @@ export interface Game {
   phase: 'fighting' | 'break' | 'dead' | 'won'; phaseLeft: number; wave: number; queue: CreatureKind[]; spawnIn: number;
   player: Player; guns: Record<GunId, Weapon>; current: GunId; switchLeft: number; creatures: Creature[];
   nextId: number; sinceLongKill: number; stats: Stats;
+  /** Guns never stop to reload. On unless the player asks for reloading. */
+  fullAmmo: boolean;
 }
 export type Surface = 'air' | 'floor' | 'cover' | 'flesh';
 export type GameEvent =
@@ -45,7 +47,7 @@ const freshGuns = (): Record<GunId, Weapon> => ({ shotgun: createWeapon(GUNS.sho
 export function createGame(rng: Rng = Math.random): Game {
   const g: Game = {
     phase: 'fighting', phaseLeft: 0, wave: 0, queue: [], spawnIn: 0, player: createPlayer(), guns: freshGuns(), current: 'shotgun',
-    switchLeft: 0, creatures: [], nextId: 1, sinceLongKill: Infinity,
+    switchLeft: 0, creatures: [], nextId: 1, sinceLongKill: Infinity, fullAmmo: true,
     stats: { shots: 0, kills: 0, damage: 0, weakHits: 0, thrown: 0, longest: 0, time: 0 },
   };
   fillQueue(g, rng);
@@ -222,7 +224,7 @@ export function stepGame(g: Game, input: Input, dt: number, rng: Rng): GameEvent
   if (input.gun && input.gun !== g.current) { g.current = input.gun; g.switchLeft = SWITCH_TIME; events.push({ type: 'switched', gun: g.current }); }
   for (const id of GUN_ORDER) {
     const active = id === g.current && g.switchLeft === 0;
-    for (const e of stepWeapon(g.guns[id], GUNS[id], active && input.fire, active && input.reload, dt)) {
+    for (const e of stepWeapon(g.guns[id], GUNS[id], active && input.fire, active && input.reload, dt, g.fullAmmo)) {
       if (e === 'fired') shoot(g, input, events, rng);
       else if (id === g.current) events.push({ type: e, gun: id });
     }

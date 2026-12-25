@@ -43,8 +43,8 @@ export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
       el.scope.hidden = view.scope < 0.85 || view.cinema; put(el.range, view.range < 200 ? `${Math.round(view.range)} m` : '');
       put(el.wave, `WAVE ${g.wave + 1} / ${WAVES.length}<small>${g.queue.length + g.creatures.length} left</small>`);
       put(el.hp, String(Math.ceil(g.player.hp))); el.bar.style.width = `${g.player.hp}%`; el.health.classList.toggle('hurt', g.player.hp < 35);
-      put(el.ammo, w.reloadLeft > 0 ? '··' : String(w.ammo)); put(el.mag, `/ ${s.magazine}`); put(el.gun, s.name); put(el.kind, w.reloadLeft > 0 ? 'RELOADING' : w.overheated ? 'OVERHEATED' : s.ammoName);
-      el.ammoBox.classList.toggle('low', w.ammo <= s.magazine * 0.2 || w.overheated); el.heatBox.style.visibility = s.heatPerShot && !view.cinema ? 'visible' : 'hidden'; el.heat.style.width = `${w.heat * 100}%`;
+      const full = g.fullAmmo; put(el.ammo, full ? '∞' : w.reloadLeft > 0 ? '··' : String(w.ammo)); put(el.mag, full ? '' : `/ ${s.magazine}`); put(el.gun, s.name); put(el.kind, w.reloadLeft > 0 ? 'RELOADING' : w.overheated ? 'OVERHEATED' : s.ammoName);
+      el.ammoBox.classList.toggle('full', full); el.ammoBox.classList.toggle('low', !full && (w.ammo <= s.magazine * 0.2 || w.overheated)); el.heatBox.style.visibility = s.heatPerShot && !full && !view.cinema ? 'visible' : 'hidden'; el.heat.style.width = `${w.heat * 100}%`;
       guns.forEach((n, i) => n.classList.toggle('on', GUN_ORDER[i] === g.current));
       comboLeft -= dt; if (comboLeft <= 0) combo = 0; pop *= Math.exp(-dt * 11);
       put(el.combo, combo > 2 ? `${combo}×<small>${PRAISE[Math.min(10, combo)]}</small>` : ''); el.combo.style.transform = `scale(${1 + pop * 0.35}) rotate(${-pop * 4}deg)`; el.combo.style.opacity = view.cinema ? '0' : String(Math.min(1, comboLeft * 1.5));

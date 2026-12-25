@@ -100,7 +100,7 @@ function start(): void {
       if (freeze > 0) { freeze -= dt; worldDt = 0; }
       else {
         const b = bot?.(game, dt); if (b) input.aim(b.yaw, b.pitch); const i = b ?? input.read(game.current); wantScope = b ? b.scope : input.scope;
-        const got = endIn > 0 ? NONE : stepGame(game, i, dt, Math.random), long = got.find(e => e.type === 'longKill');
+        game.fullAmmo = settings.fullAmmo; const got = endIn > 0 ? NONE : stepGame(game, i, dt, Math.random), long = got.find(e => e.type === 'longKill');
         if (long?.type === 'longKill') {
           const now = got.filter(e => e.type === 'fired'); held = got.filter(e => e.type !== 'fired'); heldIds = new Set(held.flatMap(e => (e.type === 'killed' ? [e.id] : [])));
           sounds.play(now, { pos: game.player.pos, yaw: input.yaw }); killcam.start(long); events = NONE; scope = 0;

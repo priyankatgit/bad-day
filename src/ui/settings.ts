@@ -1,5 +1,5 @@
-export interface Settings { volume: number; music: number; sensitivity: number; shake: boolean; flashes: boolean; blood: 'full' | 'reduced' | 'off' }
-export const DEFAULTS: Settings = { volume: 0.8, music: 0.6, sensitivity: 1, shake: true, flashes: true, blood: 'full' };
+export interface Settings { volume: number; music: number; sensitivity: number; shake: boolean; flashes: boolean; fullAmmo: boolean; blood: 'full' | 'reduced' | 'off' }
+export const DEFAULTS: Settings = { volume: 0.8, music: 0.6, sensitivity: 1, shake: true, flashes: true, fullAmmo: true, blood: 'full' };
 const KEY = 'bad-day-settings';
 
 export function parseSettings(raw: string | null): Settings {
@@ -8,7 +8,7 @@ export function parseSettings(raw: string | null): Settings {
   const num = (v: unknown, lo: number, hi: number, or: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : or);
   return {
     volume: num(d.volume, 0, 1, DEFAULTS.volume), music: num(d.music, 0, 1, DEFAULTS.music), sensitivity: num(d.sensitivity, 0.2, 3, DEFAULTS.sensitivity),
-    shake: typeof d.shake === 'boolean' ? d.shake : DEFAULTS.shake, flashes: typeof d.flashes === 'boolean' ? d.flashes : DEFAULTS.flashes,
+    shake: typeof d.shake === 'boolean' ? d.shake : DEFAULTS.shake, flashes: typeof d.flashes === 'boolean' ? d.flashes : DEFAULTS.flashes, fullAmmo: typeof d.fullAmmo === 'boolean' ? d.fullAmmo : DEFAULTS.fullAmmo,
     blood: d.blood === 'full' || d.blood === 'reduced' || d.blood === 'off' ? d.blood : DEFAULTS.blood,
   };
 }
