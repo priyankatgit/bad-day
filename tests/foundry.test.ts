@@ -22,3 +22,8 @@ test('repeated sounds have several takes that really differ', () => {
   }
 });
 test('the same take always comes out the same', () => { expect(render('shotgun', 1)).toEqual(render('shotgun', 1)); });
+test('the stolen ship: its lance cracks at once and is gone, breath is soft air, glass only creaks', () => {
+  const l = render('lance', 0); expect(peak(l.subarray(0, RATE * 0.02))).toBeGreaterThan(0.5); expect(loud(l, 0, 0.05)).toBeGreaterThan(loud(l, 0.2, 0.3) * 6); expect(bass(l)).toBeGreaterThan(0.08);
+  const b = render('breath', 0); expect(peak(b.subarray(0, RATE * 0.02))).toBeLessThan(0.2); expect(bass(b)).toBeLessThan(0.05); expect(loud(b, 0.3, 0.6)).toBeGreaterThan(loud(b, 0, 0.1));
+  expect(render('creak', 0)).not.toEqual(render('creak', 1));
+});

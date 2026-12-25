@@ -1,11 +1,13 @@
 import { HOLE, type GunId } from '../data/guns';
-import type { AscentShot } from '../cinema/ascent';
+import { ASCENT, type AscentShot } from '../cinema/ascent';
 import type { FlightEvent } from '../sim/flight';
 import type { SpaceEvent } from '../sim/space';
 import type { Game, GameEvent } from '../sim/game';
 import type { Vec3 } from '../sim/types';
 import type { Settings } from '../ui/settings';
 import type { Cue } from '../cinema/timeline';
+import type { Story } from './finale';
+import { ENDING } from '../sim/space';
 import { RATE, type SoundId } from './foundry';
 import type { Voice } from './orchestra';
 import { createScore, type Note } from './score';
@@ -18,11 +20,13 @@ export function softly(c: BaseAudioContext, from: AudioNode): AudioNode {
 }
 export interface Ear { pos: Vec3; yaw: number }
 
+/** When each part of the climb's music begins. */
+const CLIMB: [number, Story][] = [[0, 'adrift'], [ASCENT.leap, 'leap'], [ASCENT.seat, 'waking'], [ASCENT.climb, 'ascend'], [11.5, 'above']];
 const SHOTS = { shotgun: 4, minigun: 4, sniper: 4 };
 /** Real gun recordings on top of sounds built in the foundry. */
 export function createSounds() {
   let ac: AudioContext | null = null, master: GainNode, world: GainNode, dull: BiquadFilterNode, music: GainNode, echo: ConvolverNode, noise: AudioBuffer, crush: WaveShaperNode;
-  let voices = 0, spinOsc: OscillatorNode, spinGain: GainNode, holeGain: GainNode, holeTone: OscillatorNode, holeAir: BiquadFilterNode, nextBeat = 0, step = 0, beat = 0, slow = false, sky: { all: GainNode; tone: BiquadFilterNode; saw: OscillatorNode; whine: GainNode; hum: OscillatorNode; wind: GainNode } | null = null, skyHeat = -1, turn = 0, alarmAt = 0, passAt = 0;
+  let voices = 0, spinOsc: OscillatorNode, spinGain: GainNode, holeGain: GainNode, holeTone: OscillatorNode, holeAir: BiquadFilterNode, nextBeat = 0, step = 0, beat = 0, slow = false, sky: { all: GainNode; tone: BiquadFilterNode; saw: OscillatorNode; whine: GainNode; hum: OscillatorNode; wind: GainNode } | null = null, skyHeat = -1, turn = 0, alarmAt = 0, passAt = 0, ship: { all: GainNode; low: OscillatorNode; high: OscillatorNode; air: GainNode; tone: BiquadFilterNode } | null = null, hull: BiquadFilterNode, orbit = false, bars = 0, climbed = 99, breathAt = 0, ended = 0, felled = 0;
 
   const bank = new Map<string, AudioBuffer[]>(), last = new Map<string, number>(), add = (id: string, b: AudioBuffer) => { const l = bank.get(id); if (l) l.push(b); else bank.set(id, [b]); };
   let ambient: GainNode, filmGain: GainNode, score: ReturnType<typeof createScore> | null = null, rainLevel = 1;
@@ -32,7 +36,7 @@ export function createSounds() {
     const decode = new OfflineAudioContext(1, 1, RATE);
     for (const [gun, n] of Object.entries(SHOTS)) for (let i = 0; i < n; i++) void fetch(`${import.meta.env.BASE_URL}sounds/${gun}${i}.wav`).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))).then(b => decode.decodeAudioData(b)).then(b => add(`real-${gun}`, b)).catch(e => console.warn(`Recording ${gun}${i} missing, using the built sound`, e));
   }
-  // The film's orchestra. It is let go when the film is over.
+  // The orchestra. It plays the film, and it is there again for the last chapter.
   const notes = new Map<string, Note>(), pitches = new Map<Voice, number[]>();
   if (typeof Worker !== 'undefined') {
     const w = new Worker(new URL('./orchestra.worker.ts', import.meta.url), { type: 'module' });
@@ -72,6 +76,9 @@ export function createSounds() {
     const rn = c.createBufferSource(); rn.buffer = noise; rn.loop = true; const rl = c.createBiquadFilter(); rl.type = 'lowpass'; rl.frequency.value = 700; rl.Q.value = 0.8; const thump = c.createOscillator(); thump.frequency.value = 52; const tg = c.createGain(); tg.gain.value = 0.9; rn.connect(rl); rl.connect(slap); thump.connect(tg); tg.connect(slap); const sg = c.createGain(); sg.gain.value = 0.5; slap.connect(sg); sg.connect(all); rn.start(); thump.start();
     const whine = c.createGain(), hum = c.createOscillator(), h3 = c.createOscillator(), wf = c.createBiquadFilter(); whine.gain.value = 0.02; hum.type = 'sawtooth'; hum.frequency.value = 640; h3.type = 'triangle'; h3.frequency.value = 1283; wf.type = 'bandpass'; wf.frequency.value = 1150; wf.Q.value = 1.4; hum.connect(wf); h3.connect(wf); wf.connect(whine); whine.connect(all); hum.start(); h3.start();
     const wn = c.createBufferSource(); wn.buffer = noise; wn.loop = true; wn.playbackRate.value = 0.7; const wb = c.createBiquadFilter(); wb.type = 'bandpass'; wb.frequency.value = 760; wb.Q.value = 0.5; const wind = c.createGain(); wind.gain.value = 0; wn.connect(wb); wb.connect(wind); wind.connect(all); wn.start(); sky = { all, tone: rl, saw, whine, hum, wind };
+    // The stolen ship: two low notes that lean on each other, and a throat of fire behind you. There is no air out there, so the battle comes in through the hull.
+    const sa = c.createGain(), low = c.createOscillator(), low2 = c.createOscillator(), high = c.createOscillator(), hiG = c.createGain(), st = c.createBiquadFilter(), en = c.createBufferSource(), ef = c.createBiquadFilter(), eg = c.createGain(); sa.gain.value = 0; sa.connect(world); low.type = low2.type = 'sawtooth'; low.frequency.value = 43; low2.frequency.value = 43.4; st.type = 'lowpass'; st.frequency.value = 160; st.Q.value = 1.4; low.connect(st); low2.connect(st); st.connect(sa); high.type = 'triangle'; high.frequency.value = 172; hiG.gain.value = 0.05; high.connect(hiG); hiG.connect(sa); en.buffer = noise; en.loop = true; en.playbackRate.value = 0.5; ef.type = 'lowpass'; ef.frequency.value = 330; eg.gain.value = 0.2; en.connect(ef); ef.connect(eg); eg.connect(sa); low.start(); low2.start(); high.start(); en.start(); ship = { all: sa, low, high, air: eg, tone: st };
+    hull = c.createBiquadFilter(); hull.type = 'lowpass'; hull.frequency.value = 460; hull.Q.value = 0.6; const hg2 = c.createGain(); hg2.gain.value = 1.5; hull.connect(hg2); hg2.connect(world);
     const hits = c.createGain(); hits.gain.value = 0.7; hits.connect(master); score = createScore(c, filmGain, hits, sample, band);
   };
   const track = (n: AudioScheduledSourceNode, end: number) => { voices++; n.onended = () => { voices--; }; n.stop(end); };
@@ -83,9 +90,9 @@ export function createSounds() {
     const c = ac!, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + attack + len); env(g, at, peak, attack, len); o.connect(g); g.connect(out); o.start(at); track(o, at + attack + len + 0.02);
   };
   /** Quieter with distance, and placed left or right of where the player looks. */
-  const place = (p: Vec3, ear: Ear, reach: number, wet = 0.2): AudioNode => {
+  const place = (p: Vec3, ear: Ear, reach: number, wet = 0.2, out: AudioNode = world): AudioNode => {
     const c = ac!, dx = p.x - ear.pos.x, dz = p.z - ear.pos.z, dist = Math.hypot(dx, dz), g = c.createGain(), pan = c.createStereoPanner(), e = c.createGain();
-    g.gain.value = 1 / (1 + (dist / reach) ** 2); pan.pan.value = dist < 0.5 ? 0 : (dx * Math.cos(ear.yaw) - dz * Math.sin(ear.yaw)) / dist * 0.8; e.gain.value = wet; g.connect(pan); pan.connect(world); pan.connect(e); e.connect(echo); return g;
+    g.gain.value = 1 / (1 + (dist / reach) ** 2); pan.pan.value = dist < 0.5 ? 0 : (dx * Math.cos(ear.yaw) - dz * Math.sin(ear.yaw)) / dist * 0.8; e.gain.value = wet; g.connect(pan); pan.connect(out); if (wet) { pan.connect(e); e.connect(echo); } return g;
   };
   /** Recording for the crack and air, built layers for the weight in the chest. */
   const shot = (gun: 'shotgun' | 'minigun' | 'sniper', t: number, real: number, low: number) => { const has = !!bank.get(`real-${gun}`)?.length; sample(`real-${gun}`, world, t, { gain: real }); sample(gun, world, t, { gain: has ? low : 1 }); };
@@ -104,7 +111,7 @@ export function createSounds() {
     const c = ac!; if (!on) { nextBeat = 0; return; } if (nextBeat < c.currentTime) nextBeat = c.currentTime + 0.05;
     const heat = skyHeat >= 0 ? skyHeat : Math.min(1, game.creatures.length / 16), tick = 60 / 132 / 4;
     while (nextBeat < c.currentTime + 0.12) {
-      const t = nextBeat, s = step % 16, bar = Math.floor(step / 16) % 4, root = [41.2, 41.2, 49, 36.7][bar];
+      const t = nextBeat, s = step % 16, bar = Math.floor(step / 16) % 4; if (orbit && s === 0 && heat > 0.25) score?.cue('gallop', t, bars++); const root = [41.2, 41.2, 49, 36.7][bar];
       if (s % 4 === 0) { sample('drum', music, t, { gain: s % 8 ? 0.55 : 0.8 }); hiss(music, t, 'highpass', 3000, 5000, 0.5, 0.1, 0.012); }
       if (heat > 0.12 && (s === 4 || s === 12)) hiss(music, t, 'bandpass', 1700, 1100, 0.7, 0.42, 0.12);
       if (heat > 0.05 && s % 2 === 0) hiss(music, t, 'highpass', 8000, 9000, 0.7, s % 4 === 2 ? 0.13 : 0.06, 0.03);
@@ -117,7 +124,7 @@ export function createSounds() {
   return {
     /** Sound for the opening film. */
     film: {
-      cue(q: Cue, at: number) { if (ac) score?.cue(q, Math.max(ac.currentTime + 0.005, zero + at), at); }, end(over: number) { score?.end(over); setTimeout(() => { notes.clear(); pitches.clear(); }, over * 1000 + 500); },
+      cue(q: Cue, at: number) { if (ac) score?.cue(q, Math.max(ac.currentTime + 0.005, zero + at), at); }, end(over: number) { score?.end(over); },
       /** The film is at this second now. */
       start(at: number) { if (!ac) return; zero = ac.currentTime + 0.05 - at; clockAt = -1; movedAt = performance.now(); },
       /** The second of the film the listener hears right now, or null while there is no sound. `film` is where the picture is. */
@@ -156,9 +163,40 @@ export function createSounds() {
     },
     /** The last chapter. */
     space: {
-      start() { skyHeat = 0; }, stop() { skyHeat = -1; if (ac && sky) sky.all.gain.setTargetAtTime(0, ac.currentTime, 0.15); },
-      climb(_t: number, _a: AscentShot) { /* soon */ }, pass(_k: number) { /* soon */ },
-      play(_events: SpaceEvent[], _ear: Ear, state: { hp: number; heat: number; speed: number; end: number }) { skyHeat = state.heat; },
+      /** climb: begin with the way up. Otherwise straight into the battle. */
+      start(climb: boolean) { skyHeat = 0; orbit = !climb; bars = ended = 0; step = 0; climbed = climb ? -1 : 99; breathAt = 0; score?.end(0.4); if (!climb) { this.quiet(0); if (ac) { const t = ac.currentTime; sample('roar', hull, t + 0.1, { gain: 0.8, rate: 0.55 }); sample('impact', world, t, { gain: 0.55 }); } } },
+      /** ring: let the last notes sound. */
+      stop(ring = false) { skyHeat = -1; orbit = false; climbed = 99; if (!ring) { score?.end(0.6); this.quiet(1); } if (!ac) return; const t = ac.currentTime; ship?.all.gain.setTargetAtTime(0, t, 0.3); sky?.all.gain.setTargetAtTime(0, t, 0.15); },
+      /** Rain and city: 1 down there, 0 where there is no air. */
+      quiet(level: number) { if (Math.abs(level - rainLevel) < 0.02 && level !== 0 && level !== 1) return; if (level === rainLevel) return; rainLevel = level; if (ac) ambient.gain.setTargetAtTime(level, ac.currentTime, 0.3); },
+      /** push 0 to 1: how hard it pulls. */
+      engine(level: number, push: number) { if (!ac || !ship) return; const t = ac.currentTime; ship.all.gain.setTargetAtTime(level * (0.2 + 0.3 * push), t, 0.12); ship.low.frequency.setTargetAtTime(41 + 17 * push, t, 0.3); ship.high.frequency.setTargetAtTime(164 + 100 * push, t, 0.35); ship.tone.frequency.setTargetAtTime(130 + 330 * push, t, 0.2); ship.air.gain.setTargetAtTime(0.12 + 0.75 * push * push, t, 0.2); },
+      climb(t: number, a: AscentShot) {
+        if (!ac) return; const now = ac.currentTime + 0.01; score?.turn(); for (const [at, q] of CLIMB) if (t >= at && climbed < at) score?.cue(q, now, at); climbed = t;
+        this.quiet(a.space ? Math.min(1, a.air) * 0.6 : 1); this.engine(Math.max(0, Math.min(1, (t - 6.8) / 0.8)), a.push);
+        if (sky) { const gone = Math.max(0, 1 - Math.max(0, t - ASCENT.leap) / 1.6), sick = Math.max(0, Math.min(1, (t - 2) / 3.6)); sky.all.gain.setTargetAtTime(0.62 * gone * (1 - 0.35 * sick * Math.random()), ac.currentTime, 0.05); sky.saw.frequency.setTargetAtTime(13 - 6.5 * sick, ac.currentTime, 0.25); sky.hum.frequency.setTargetAtTime(640 - 330 * sick, ac.currentTime, 0.3); sky.wind.gain.setTargetAtTime(t < ASCENT.seat ? 0.12 : 0, ac.currentTime, 0.2); }
+        if (t > 2.4 && t < ASCENT.leap && ac.currentTime > alarmAt) { alarmAt = ac.currentTime + 0.9; for (const k of [0, 0.16]) tone(world, ac.currentTime + k, 'square', 1480, 1480, 0.04, 0.09, 0.004); }
+      },
+      pass(k: number) { if (!ac || k < 0.3 || ac.currentTime < passAt) return; const t = ac.currentTime; passAt = t + 0.6; hiss(hull, t, 'bandpass', 700, 130, 0.9, 1.1 * k, 0.5, 0.09); sample('creak', world, t, { gain: 0.12 * k }); },
+      play(events: SpaceEvent[], ear: Ear, state: { hp: number; heat: number; speed: number; end: number }) {
+        skyHeat = state.heat; if (!ac) return; const t = ac.currentTime; let small = 0; score?.turn(); this.engine(state.hp <= 0 ? 0 : state.end ? 0.55 : 1, state.hp <= 0 ? 0 : Math.min(1, Math.max(0, state.speed - 0.15)));
+        // You hear yourself breathe when it is quiet, or when it hurts.
+        if (state.hp > 0 && !state.end && (state.hp < 35 || state.heat < 0.2) && t > breathAt) { const bad = state.hp < 35; breathAt = t + (bad ? 1.5 : 3.6); sample('breath', world, t, { gain: bad ? 0.5 : 0.26, rate: bad ? 1.3 : 1 }); }
+        if (state.end && !ended) { ended = 1; orbit = false; score?.end(0.25); score?.cue('undone', t + 0.3, ENDING.shut - 0.3); } if (ended === 1 && state.end >= ENDING.shut) { ended = 2; score?.end(0.05); score?.cue('shut', t + 0.02, 0); } if (ended === 2 && state.end >= ENDING.dawn) { ended = 3; score?.cue('tuesday', t + 0.05, 0); }
+        for (const e of events) {
+          if (e.type === 'shot') { if (turn++ % 2 === 0) sample('lance', world, t, { gain: 0.5, pan: e.side * 0.35 }); if (e.hit && Math.random() < 0.3) sample('armor', hull, t + 0.05, { gain: 0.5, rate: 0.7 }); continue; }
+          if (e.type === 'salvo') { for (let i = 0; i < 6; i++) sample('launch', world, t + i * 0.05, { gain: 0.32, rate: 1.4 + i * 0.05, pan: i % 2 ? 0.6 : -0.6 }); continue; }
+          if (e.type === 'craftHit') { sample('hurt', world, t, { gain: 0.7 }); sample('armor', world, t, { gain: 0.5, rate: 0.55 }); if (Math.random() < 0.6) sample('creak', world, t + 0.06, { gain: 0.4, pan: -0.4 }); continue; }
+          if (e.type === 'bump') { sample('impact', world, t, { gain: 0.7, rate: 1.2 }); sample('armor', world, t, { gain: 1, rate: 0.4 }); sample('creak', world, t + 0.1, { gain: 0.6 }); continue; }
+          if (e.type === 'lost') { sample('explosion', world, t, { gain: 1.2, rate: 0.8 }); sample('collapse', hull, t + 0.2, { gain: 1 }); sample('creak', world, t + 0.3, { gain: 0.8, rate: 0.7 }); sample('heart', world, t + 1, { gain: 0.9, rate: 0.8 }); score?.end(1); orbit = false; continue; }
+          if (e.type === 'down') { const p = place(e.pos, ear, e.kind === 'darter' ? 150 : 500, 0, hull); if (e.kind === 'darter') { sample('explosion', p, t, { gain: 1.1, rate: 0.75 + Math.random() * 0.3 }); continue; } sample('explosion', p, t, { gain: 1.5, rate: 0.55 }); sample('collapse', p, t + 0.2, { gain: 1.4, rate: 0.6 }); sample('impact', master, t, { gain: 0.9, rate: 0.75 }); if (e.kind === 'heart') sample('roar', p, t + 0.3, { gain: 1.3, rate: 0.45 }); if (!state.end) score?.cue('triumph', t + 0.12, e.kind === 'heart' ? 0.4 + 0.2 * felled++ : 0.15 * felled++); continue; }
+          if (e.type === 'clear') { orbit = false; score?.cue('above', t + 1.4, 0); continue; }
+          if (e.type === 'part') { orbit = true; bars = 0; felled = 0; sample('roar', hull, t, { gain: 1, rate: 0.45 }); score?.cue('bent', t + 0.1, 0); continue; }
+          if (voices > MAX_VOICES || small > 3) continue;
+          if (e.type === 'boom') { small++; sample('explosion', place(e.pos, ear, 130, 0, hull), t, { gain: 0.9, rate: 1.05 + Math.random() * 0.2 }); }
+          else if (e.type === 'foeFired') { small++; sample('beam', place(e.pos, ear, 90, 0, hull), t, { gain: 0.7, rate: 1 + Math.random() * 0.3 }); }
+        }
+      },
     },
     /** Builds the mixing desk early, still silent, so the first click does not stutter. */
     prepare() { try { if (!ac) setup(); } catch { ac = null; } },

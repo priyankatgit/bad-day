@@ -42,7 +42,7 @@ function start(): void {
 
   world.poses.push(killcam.pose); const sky = createFlightMode({ renderer, world, env, post, sounds, hud, input, settings }), space = createSpaceMode({ renderer, world, env, post, sky, sounds, hud, input, settings });
   const intro = createIntro(renderer, world, env, post, new THREE.Vector3(game.player.pos.x, EYE, game.player.pos.z)); let seen = false;
-  const show = (s: Screen, note = '') => { mode = s; input.enabled = false; input.clear(); $('hud').hidden = true; if (filming || ((sky.active || space.active) && s === 'paused')) sounds.film.hold(true); else if (sky.active) sounds.air.stop(); else if (space.active) sounds.space.stop(); hud.marks([]); menu.show(s, game, note, sky.active ? sky.flight : null, space.active ? space.space : null); if (document.pointerLockElement) document.exitPointerLock(); };
+  const show = (s: Screen, note = '') => { mode = s; input.enabled = false; input.clear(); $('hud').hidden = true; if (filming || ((sky.active || space.active) && s === 'paused')) sounds.film.hold(true); else if (sky.active) sounds.air.stop(); else if (space.active) sounds.space.stop(s === 'won'); hud.marks([]); menu.show(s, game, note, sky.active ? sky.flight : null, space.active ? space.space : null); if (document.pointerLockElement) document.exitPointerLock(); };
   const capture = async (): Promise<boolean> => { if (bot || document.pointerLockElement) return true; try { await canvas.requestPointerLock(); return true; } catch { return false; } };
   const play = async () => {
     sounds.unlock();

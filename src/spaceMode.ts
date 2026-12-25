@@ -8,15 +8,13 @@ import type { World } from './render/scene';
 import { createSpaceView } from './render/spaceView';
 import { createWarmer } from './render/warm';
 import type { FlightInput } from './sim/flight';
-import { CRAFT, createSpace, restartSpace, SPACE_FOES, stepSpace, type Space, type SpaceEvent } from './sim/space';
+import { CRAFT, createSpace, ENDING, restartSpace, SPACE_FOES, stepSpace, type Space, type SpaceEvent } from './sim/space';
 import type { createHud } from './ui/hud';
 import type { Settings } from './ui/settings';
 
 interface Parts { renderer: THREE.WebGLRenderer; world: World; env: THREE.Texture; post: Post; sky: FlightMode; sounds: ReturnType<typeof createSounds>; hud: ReturnType<typeof createHud>; input: ReturnType<typeof createInput>; settings: Settings }
 export type SpacePilot = (s: Space, dt: number) => FlightInput;
 const REST: FlightInput = { moveX: 0, moveZ: 0, lift: 0, yaw: 0, pitch: 0, guns: false, rockets: false };
-/** How the story ends, in seconds after the last heart goes out. */
-export const ENDING = { pulled: 6, shut: 7.4, dawn: 9.8, word: 12.4, risen: 18, over: 22.5 };
 const clamp = (x: number) => Math.max(0, Math.min(1, x)), ease = (x: number) => { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); };
 
 /** The last chapter: out of the helicopter, up out of the air, to the door, and home. */
@@ -31,7 +29,7 @@ export function createSpaceMode({ renderer, world, env, post, sky, sounds, hud, 
   const say = (at: number) => { if (at < 0) return; if (card.hidden) { card.hidden = false; card.querySelector('small')!.hidden = true; ['EARTH', 'Tuesday.', 'That thin blue line is still there.'].forEach((x, i) => { lines[i].textContent = x; }); } lines.forEach((l, i) => { l.style.opacity = String(clamp((at - i * 1.5) / 1.3)); }); };
   const hush = () => { if (stage === 'off' || !card.hidden) { card.hidden = true; card.querySelector('small')!.hidden = false; lines.forEach(l => { l.style.opacity = '0'; }); } };
   const clear = () => { hush(); shake = slow = hurt = flash = end = over = tilt = lean = turned = 0; };
-  const take = () => { place(true); stage = 'flying'; view.clouds(false); view.air.uAir.value = 0; craft.u.uWake.value = 1; input.aim(0, 0); input.clear(); input.enabled = !pilot; hud.spacePart(s.part); fov = 80; };
+  const take = () => { sounds.space.start(false); place(true); stage = 'flying'; view.clouds(false); view.air.uAir.value = 0; craft.u.uWake.value = 1; input.aim(0, 0); input.clear(); input.enabled = !pilot; hud.spacePart(s.part); fov = 80; };
   /** The climb, one moment of it. */
   const film = (a: AscentShot, dt: number) => {
     if (a.space !== out) place(a.space); const c = a.space ? cam : city, k = settings.shake ? (a.space ? 0.0035 * a.push * a.air : 0.0014 + 0.006 * a.push + (a.inside ? 0 : 0.0012)) : 0;
@@ -50,10 +48,10 @@ export function createSpaceMode({ renderer, world, env, post, sky, sounds, hud, 
     /** Earth from the film, and one quiet look at everything while the menu is up. */
     async prepare(earth: THREE.Group) { view.earth(earth); const warm = createWarmer(renderer, () => stage === 'flying' || out); lens(cam, 80); view.clouds(true); await warm(view.scene, cam); view.clouds(false); },
     /** From wherever the helicopter is now. */
-    begin(from: AscentFrom) { shot = createAscent(from); stage = 'ascent'; t = 0; clear(); s.part = 0; s.stats = { downed: 0, time: 0 }; restartSpace(s); view.reset(s.part); hud.reset(); place(false); sky.view.show(true); world.film.arrive = 0; world.air = true; world.neon.visible = false; sounds.space.start(); },
+    begin(from: AscentFrom) { shot = createAscent(from); stage = 'ascent'; t = 0; clear(); s.part = 0; s.stats = { downed: 0, time: 0 }; restartSpace(s); view.reset(s.part); hud.reset(); place(false); sky.view.show(true); world.film.arrive = 0; world.air = true; world.neon.visible = false; sounds.space.start(true); },
     skip() { if (stage === 'ascent' && t > 0.6) { t = ASCENT.seconds; fog.city.visible = false; sky.view.show(false); film(shot(t), 0); take(); } },
     /** The same part again. */
-    retry() { restartSpace(s); view.reset(s.part); hud.reset(); clear(); sounds.space.start(); take(); },
+    retry() { restartSpace(s); view.reset(s.part); hud.reset(); clear(); take(); },
     leave() { if (stage === 'off') return; hush(); stage = 'off'; fog.city.visible = false; craft.root.visible = false; sky.view.show(false); world.air = false; world.film.arrive = 1; world.neon.visible = true; post.view(world.scene, city); Object.assign(post.fx, { fade: 0, flash: 0, bars: 0 }); post.shock.set(0, 0, 0, 0); sounds.space.stop(); hud.marks([]); },
     pilot(p: SpacePilot | null) { pilot = p; if (stage === 'flying') input.enabled = !p; },
     frame(dt: number, height: number): 'dead' | 'won' | null {

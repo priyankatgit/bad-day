@@ -36,6 +36,8 @@ function setPart(s: Space, rng: Rng): void {
   if (s.part === 1) ANCHORS.forEach((a, i) => s.foes.push(foe(s, 'anchor', a, rng, i)));
   if (s.part === 2) { s.flagship = { pos: { x: 620, y: 210, z: -1240 }, vel: { x: 0, y: 0, z: 0 }, yaw: Math.PI / 2 }; HEARTS.forEach((_, i) => s.foes.push(foe(s, 'heart', heartAt(s.flagship!, i), rng, i))); }
 }
+/** How the story ends, in seconds after the last heart goes out: the great ship is gone, the door is shut, the Sun starts to climb, the last words, full light, the end. */
+export const ENDING = { pulled: 6, shut: 7.4, dawn: 9.8, word: 12.4, risen: 21, over: 26.5 };
 export function createSpace(): Space { const s: Space = { craft: fresh(), foes: [], rockets: [], bolts: [], flagship: null, part: 0, queue: 0, spawnIn: 1, nextId: 1, phase: 'flying', phaseLeft: 0, stats: { downed: 0, time: 0 } }; setPart(s, Math.random); return s; }
 /** The same part once more, from its beginning. */
 export function restartSpace(s: Space, rng: Rng = Math.random): void { s.craft = fresh(); if (s.part) s.craft.pos.z = -240; s.foes = []; s.rockets = []; s.bolts = []; s.phase = 'flying'; setPart(s, rng); }
