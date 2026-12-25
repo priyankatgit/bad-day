@@ -25,7 +25,7 @@ export function createFlightMode({ renderer, world, env, post, sounds, hud, inpu
     // The player has the stick: carry on exactly as the dive left off.
     const a = shot(PICKUP.seconds - 1 / 60).heli.pos, b = shot(PICKUP.seconds); f.heli.pos = { ...b.heli.pos }; f.heli.vel = { x: (b.heli.pos.x - a.x) * 60, y: (b.heli.pos.y - a.y) * 60, z: (b.heli.pos.z - a.z) * 60 }; stage = 'flying'; input.aim(0, 0); input.clear(); input.enabled = !pilot; hud.airWave(f.wave); view.heli.outside(false); view.heli.light(0); view.heli.lit(world.neon.visible = false);
   };
-  const finish = () => { t = PICKUP.seconds; world.film.arrive = 0; take(); };
+  const finish = () => { t = PICKUP.seconds; view.arrive(t); world.film.arrive = 0; take(); };
   const film = (s: Shot) => {
     poseHeli(s.heli.pos, s.heli.yaw, s.heli.nose, s.heli.roll); view.heli.outside(!s.inside); view.heli.light(s.light); view.heli.glow(s.inside ? 0 : 1 - Math.max(0, Math.min(1, (t - PICKUP.leap + 0.6) / 0.6))); const c = s.cam, wash = Math.max(0, 1 - Math.hypot(c.pos.x - s.heli.pos.x, c.pos.y - s.heli.pos.y, c.pos.z - s.heli.pos.z) / 30), k = settings.shake ? 0.0016 + wash * wash * 0.006 + (t > 7 ? 0.004 : 0) : 0;
     camera.position.set(c.pos.x, c.pos.y, c.pos.z); camera.rotation.set(c.pitch + jitter(k, 1), c.yaw + jitter(k, 1.31), c.roll + jitter(k, 0.83), 'YXZ'); if (Math.abs(camera.fov - c.fov) > 0.01) { camera.fov = c.fov; camera.updateProjectionMatrix(); }

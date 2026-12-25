@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { createSounds } from './audio/sounds';
 import { ASCENT, createAscent, type AscentFrom, type AscentShot } from './cinema/ascent';
+import { PICKUP } from './cinema/pickup';
 import type { FlightMode } from './flightMode';
 import type { createInput } from './input';
 import type { Post } from './render/post';
@@ -26,8 +27,8 @@ export function createSpaceMode({ renderer, world, env, post, sky, sounds, hud, 
   const lens = (c: THREE.PerspectiveCamera, f: number) => { if (c === cam && cam.aspect !== city.aspect) { cam.aspect = city.aspect; cam.updateProjectionMatrix(); } if (Math.abs(c.fov - f) > 0.01) { c.fov = f; c.updateProjectionMatrix(); } };
   // The film's own caption closes the story the way it opened it.
   const card = document.getElementById('film')!, lines = ['h2', 'p', 'em'].map(n => card.querySelector<HTMLElement>(n)!);
-  const say = (at: number) => { if (at < 0) return; if (card.hidden) { card.hidden = false; card.querySelector('small')!.hidden = true; ['EARTH', 'Tuesday.', 'That thin blue line is still there.'].forEach((x, i) => { lines[i].textContent = x; }); } lines.forEach((l, i) => { l.style.opacity = String(clamp((at - i * 1.5) / 1.3)); }); };
-  const hush = () => { if (stage === 'off' || !card.hidden) { card.hidden = true; card.querySelector('small')!.hidden = false; lines.forEach(l => { l.style.opacity = '0'; }); } };
+  const say = (at: number) => { if (at < 0) return; if (card.hidden) { card.hidden = false; card.classList.add('last'); card.querySelector('small')!.hidden = true; ['EARTH', 'Tuesday.', 'That thin blue line is still there.'].forEach((x, i) => { lines[i].textContent = x; }); } lines.forEach((l, i) => { l.style.opacity = String(clamp((at - i * 1.5) / 1.3)); }); };
+  const hush = () => { if (stage === 'off' || !card.hidden) { card.hidden = true; card.classList.remove('last'); card.querySelector('small')!.hidden = false; lines.forEach(l => { l.style.opacity = '0'; }); } };
   const clear = () => { hush(); shake = slow = hurt = flash = end = over = tilt = lean = turned = 0; };
   const take = () => { sounds.space.start(false); place(true); stage = 'flying'; view.clouds(false); view.air.uAir.value = 0; craft.u.uWake.value = 1; input.aim(0, 0); input.clear(); input.enabled = !pilot; hud.spacePart(s.part); fov = 80; };
   /** The climb, one moment of it. */
@@ -48,7 +49,7 @@ export function createSpaceMode({ renderer, world, env, post, sky, sounds, hud, 
     /** Earth from the film, and one quiet look at everything while the menu is up. */
     async prepare(earth: THREE.Group) { view.earth(earth); const warm = createWarmer(renderer, () => stage === 'flying' || out); lens(cam, 80); view.clouds(true); await warm(view.scene, cam); view.clouds(false); },
     /** From wherever the helicopter is now. */
-    begin(from: AscentFrom) { shot = createAscent(from); stage = 'ascent'; t = 0; clear(); s.part = 0; s.stats = { downed: 0, time: 0 }; restartSpace(s); view.reset(s.part); hud.reset(); place(false); sky.view.show(true); world.film.arrive = 0; world.air = true; world.neon.visible = false; sounds.space.start(true); },
+    begin(from: AscentFrom) { shot = createAscent(from); stage = 'ascent'; t = 0; clear(); s.part = 0; s.stats = { downed: 0, time: 0 }; restartSpace(s); view.reset(s.part); hud.reset(); place(false); sky.view.show(true); sky.view.arrive(PICKUP.seconds); world.film.arrive = 0; world.air = true; world.neon.visible = false; sounds.space.start(true); },
     skip() { if (stage === 'ascent' && t > 0.6) { t = ASCENT.seconds; fog.city.visible = false; sky.view.show(false); film(shot(t), 0); take(); } },
     /** The same part again. */
     retry() { restartSpace(s); view.reset(s.part); hud.reset(); clear(); take(); },
