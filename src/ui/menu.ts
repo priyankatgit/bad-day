@@ -25,7 +25,7 @@ export function createMenu(root: HTMLElement, settings: Settings, on: { play(): 
         dead: `<h1>ROUGH<br>DAY</h1><p>Wave ${g.wave + 1} got you. You start again from this wave.</p><button>Try again</button>${stats(g)}`,
         won: `<h1>FEEL<br>BETTER?</h1><p>The roof is yours. Listen to the rain for a second.</p><button>Play again</button>${stats(g)}`,
       };
-      root.innerHTML = `<section>${body[screen]}</section>`; root.hidden = false; bind();
+      root.innerHTML = `<section${screen === 'paused' ? ' class="small"' : ''}>${body[screen]}</section>`; root.hidden = false; bind();
       const b = root.querySelector('button')!; b.addEventListener('click', () => (screen === 'dead' || screen === 'won' ? on.retry() : on.play())); b.focus({ preventScroll: true });
     },
     hide() { root.hidden = true; root.innerHTML = ''; },

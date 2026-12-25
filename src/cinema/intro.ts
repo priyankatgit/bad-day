@@ -41,7 +41,7 @@ export function createIntro(renderer: THREE.WebGLRenderer, world: World, env: TH
         const z = Math.exp(OUT(t)), k = ease(t / 2), a = Math.atan2(-SUN.z, -SUN.x) + 0.86; cam.position.set(mix(Math.cos(a) * 1.72, 0.1, k), mix(0.4, 0.35, k) + z * 0.004, k < 1 ? mix(Math.sin(a) * z, z, k) : z); aim(mix(-0.2, 0, k), mix(0.12, 0, k), mix(-0.2, 0, k), mix(52, 62, ease(p)), Math.sin(p * 5) * 0.12); fx.blur = 0.25 + 0.45 * ease(t / 5); fx.shift = 0.3; cutOut(0.7);
       } else {
         const fly = clamp(t / 4.5), z = Math.exp(mix(Math.log(215), Math.log(1.5), 1 - (1 - fly) ** 1.35)); cam.position.set(0.18 * Math.min(1, z), 0.2 + z * 0.004, t < 4.5 ? z : mix(1.5, 1.012, ease((t - 4.5) / 3))); const b = clamp((t - 4.5) / 3);
-        aim(mix(0, 0.45, ease(b)), mix(0, 0.52, ease(b)), 0, 64 + b * 22, Math.sin(t * 1.4) * 0.18); fx.blur = 0.75 - b * 0.2; fx.shift = 0.5; jolt(cam, b * b * 0.007); fx.flash = b ** 2 * (flashes ? 0.75 : 0.25) * (0.85 + 0.15 * Math.sin(time * 47)); fx.hurt = b * 0.7; cutIn(0.25); if (b > 0.94) fx.fade = (b - 0.94) / 0.06;
+        aim(mix(0, 0.45, ease(b)), mix(0, 0.52, ease(b)), 0, 64 + b * 22, Math.sin(t * 1.4) * 0.18); fx.blur = 0.75 - b * 0.2; fx.shift = 0.5; jolt(cam, b * b * 0.007); fx.flash = b ** 2 * (flashes ? 0.3 : 0.12) * (0.85 + 0.15 * Math.sin(time * 47)); fx.hurt = b; cutIn(0.25); if (b > 0.94) fx.fade = (b - 0.94) / 0.06;
       }
       show(o.scene);
     } else if (id === 'milkyway' || id === 'galaxies') {
@@ -61,12 +61,12 @@ export function createIntro(renderer: THREE.WebGLRenderer, world: World, env: TH
       const o = parts.inside!; o.update(t + 3, dt, ease((t - 2.6) / 4), ease((t - 9.05) / 0.35));
       if (t < 5.6) { const k = t / 5.6; cam.position.set(Math.sin(t * 0.5) * 0.5, 1.55, mix(4.5, -13.5, ease(k * 0.5 + k * k * 0.5))); aim(Math.sin(t * 0.4) * 1.2, 2.3, cam.position.z - 14, 62); }
       else if (t < 9.05) { const k = (t - 5.6) / 3.45; cam.position.set(mix(2.4, 1.1, k), mix(1.3, 2.3, k), mix(-17.5, -21.2, ease(k))); aim(-0.1, 2.9, -28, 52, 0.05); }
-      else { const k = clamp((t - 9.05) / 3.4); cam.position.set(mix(0.55, 0.16, ease(k)), mix(3.9, 4.18, ease(k)), mix(-28.9, -30.35, ease(k))); aim(o.eye.x, o.eye.y, o.eye.z, 44); jolt(cam, 0.02 * Math.exp(-(t - 9.05) * 3)); }
+      else { const k = clamp((t - 9.05) / 3.4); cam.position.set(mix(0.75, 0.3, ease(k)), mix(3.15, 3.7, ease(k)), mix(-27.7, -28.8, ease(k))); aim(o.eye.x, o.eye.y - 0.12, o.eye.z, 40, 0.06); jolt(cam, 0.02 * Math.exp(-(t - 9.05) * 3)); }
       cutIn(0.5); cutOut(0.3); show(o.scene);
     } else if (id === 'wormhole') {
-      const o = parts.hole!, k = clamp(t / 4.4), n = clamp((t - 4.4) / 6.1); o.u.uTime.value = t; o.u.uNear.value = k ** 1.7; o.u.uIn.value = n > 0 ? Math.max(0.002, n) : 0; o.u.uAspect.value = cam.aspect; fx.shift = 0.25 + n * 0.5; fx.blur = n > 0 ? 0.35 + n * 0.3 : k ** 5 * 0.7; if (flashes) { fx.flash = n > 0 ? 0.8 * Math.exp(-n * 16) + ease((n - 0.93) / 0.07) * 1.3 : 0; } else fx.fade = ease((n - 0.93) / 0.07); cutIn(0.6); show(o.scene);
+      const o = parts.hole!, k = clamp(t / 4.4), n = clamp((t - 4.4) / 6.1); o.u.uTime.value = t; o.u.uNear.value = k ** 1.7; o.u.uIn.value = n > 0 ? Math.max(0.002, n) : 0; o.u.uAspect.value = cam.aspect; fx.shift = 0.25 + n * 0.5; fx.blur = n > 0 ? 0.35 + n * 0.3 : k ** 5 * 0.7; if (flashes) { fx.flash = n > 0 ? 0.6 * Math.exp(-n * 16) + ease((n - 0.93) / 0.07) * 1.3 : 0; } else fx.fade = ease((n - 0.93) / 0.07); cutIn(0.6); show(o.scene);
     } else {
-      const o = parts.attack!, white = id === 'white', hero = id === 'hero', at = time - startOf('attack'); post.view(world.scene, city); o.fireHeight(renderer.domElement.height, city.fov);
+      const o = parts.attack!, white = id === 'white', hero = id === 'hero', at = time - startOf('attack'); post.view(world.scene, city); fx.shift = 0.03; o.fireHeight(renderer.domElement.height, city.fov);
       const peak = flashes ? 1.15 : 0.3; world.film.white = white ? ease((t - 1.5) / 2) ** 2 * peak : id === 'attack' ? peak * Math.exp(-t * 1.5) : 0; world.film.arrive = white ? 0 : hero ? 1 : ease((t - 8.6) / 4.6); fx.flash = white && flashes ? ease((t - 3.4) / 0.6) * 0.8 : id === 'attack' && flashes ? 0.8 * Math.exp(-t * 4) : 0;
       o.update(at, dt, hero ? t : -1); const sh = o.shake * 0.22;
       if (white) { city.position.set(mix(-7, -5.6, p), 2.5, mix(17, 14.5, p)); cityAim(2, mix(6, 13, ease(p)), -40, 62); cutIn(0.8); }
@@ -78,7 +78,7 @@ export function createIntro(renderer: THREE.WebGLRenderer, world: World, env: TH
       } else {
         o.hero.root.position.set(eye.x, 0, eye.z + 0.02); o.hero.update(time, (t - 4.4) / 0.36, t < 3 ? 0.2 * (1 - ease((t - 1.4) / 1.4)) : 0);
         if (t < 3) { const k = ease(t / 3); city.position.set(eye.x + mix(2.6, 1.3, k), mix(0.45, 0.8, k), eye.z + mix(6.2, 4, k)); cityAim(eye.x - 0.2, mix(2.2, 1.9, k), eye.z - 6, 52); }
-        else if (t < 5.3) { const k = (t - 3) / 2.3; city.position.set(eye.x + mix(-1.15, -0.62, ease(k)), mix(1.34, 1.52, k), eye.z - mix(1.75, 1.2, ease(k))); cityAim(eye.x + 0.02, mix(1.42, 1.56, k), eye.z, 42, 0.03); }
+        else if (t < 5.3) { const k = (t - 3) / 2.3; city.position.set(eye.x + mix(-1.5, -1.05, ease(k)), mix(0.98, 1.3, ease(k)), eye.z - mix(1.35, 1.0, ease(k))); cityAim(eye.x, mix(1.3, 1.5, ease(k)), eye.z - 0.12, 40, 0.05); }
         else { const k = ease((t - 5.3) / 4.5); city.position.set(eye.x + mix(0.95, 0, Math.min(1, k * 1.15)), mix(1.95, eye.y, k), eye.z + mix(3.6, 0, k)); look.set(mix(eye.x - 0.4, eye.x, k), mix(1.75, eye.y, k), eye.z - 30); cityAim(look.x, look.y, look.z, mix(48, 80, k ** 2)); o.hero.root.visible = city.position.z - eye.z > 0.42; }
         jolt(city, sh * 0.3); fx.bars = 1 - ease((t - 8.4) / 1.5); if (t > 9.4) fx.flash = flashes ? 0.9 * Math.exp(-(t - 9.4) * 5) : 0;
       }

@@ -37,20 +37,22 @@ function start(): void {
 
   const intro = createIntro(renderer, world, env, post, new THREE.Vector3(game.player.pos.x, EYE, game.player.pos.z)); let seen = false;
   const show = (s: Screen, note = '') => { mode = s; input.enabled = false; input.clear(); $('hud').hidden = true; if (filming) sounds.film.hold(true); menu.show(s, game, note); if (document.pointerLockElement) document.exitPointerLock(); };
+  const capture = async (): Promise<boolean> => { if (bot || document.pointerLockElement) return true; try { await canvas.requestPointerLock(); return true; } catch { return false; } };
   const play = async () => {
     sounds.unlock();
-    if (!bot) { try { await canvas.requestPointerLock(); } catch { show('paused', 'Click Resume to capture the mouse.'); return; } }
-    if (filming || !seen) { if (!filming) { seen = filming = true; sounds.film.rain(0); } sounds.film.hold(false); mode = 'film'; menu.hide(); return; }
-    begin(mode === 'start');
+    // The film needs no mouse, so it always runs, even if the browser will not hand the mouse over yet.
+    if (filming || !seen) { if (!filming) { seen = filming = true; sounds.film.rain(0); } sounds.film.hold(false); mode = 'film'; menu.hide(); void capture(); return; }
+    if (await capture()) begin(mode === 'start'); else show('paused', 'Click Resume to capture the mouse.');
   };
   const begin = (fresh: boolean) => {
     mode = 'playing'; input.enabled = true; menu.hide(); $('hud').hidden = false; if (fresh) hud.wave(game.wave);
   };
   /** Film over or skipped: the camera is already inside the hero's head. */
   const endFilm = (skipped: boolean) => {
-    if (!filming) return; filming = false; intro.finish(); sounds.film.end(skipped ? 0.7 : 2.4); sounds.film.rain(1); camera.fov = 80; camera.updateProjectionMatrix(); input.aim(0, 0); flash = settings.flashes ? 0.5 : 0; shake = 0.5; begin(true);
+    if (!filming) return; filming = false; intro.finish(); sounds.film.end(skipped ? 0.7 : 2.4); sounds.film.rain(1); camera.fov = 80; camera.updateProjectionMatrix(); input.aim(0, 0); flash = settings.flashes ? 0.5 : 0; shake = 0.5;
+    void capture().then(ok => { if (ok) begin(true); else { hud.wave(game.wave); show('paused', 'They are here. Click Resume to take aim.'); } });
   };
-  window.addEventListener('keydown', e => { if (mode === 'film' && !e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); endFilm(true); } });
+  window.addEventListener('keydown', e => { if (mode === 'film' && e.code === 'Escape') pause(); if (mode === 'film' && !e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); endFilm(true); } });
   document.addEventListener('mousedown', () => { if (mode === 'film' && intro.time > 0.4) endFilm(true); });
   const menu = createMenu($('menu'), settings, {
     play: () => void play(), change: s => saveSettings(s),
@@ -58,7 +60,7 @@ function start(): void {
   });
   const pause = () => { if (mode === 'film' || (mode === 'playing' && endIn <= 0)) show('paused'); };
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !bot) pause(); });
-  document.addEventListener('pointerlockerror', () => { if (mode === 'playing' || mode === 'film') show('paused', 'Click Resume to capture the mouse.'); });
+  document.addEventListener('pointerlockerror', () => { if (mode === 'playing') show('paused', 'Click Resume to capture the mouse.'); });
   window.addEventListener('blur', () => { if (!bot) pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && !bot) pause(); });
   document.addEventListener('mousemove', e => { if (mode === 'playing' && document.pointerLockElement) input.look(e.movementX, e.movementY, settings.sensitivity * camera.fov / 80); });
   document.addEventListener('mousedown', () => { if (mode === 'playing' && killcam.active && killcam.time > 0.3) skip(); });
@@ -110,7 +112,7 @@ function start(): void {
     const p = game.player.pos; v.set(p.x, 0, p.z); if (dt > 0 && worldDt > 0 && !cinema) { speed += (Math.min(9, v.distanceTo(lastPos) / dt) - speed) * Math.min(1, dt * 12); } lastPos.copy(v);
     scope += ((wantScope && game.current === 'sniper' && game.guns.sniper.reloadLeft === 0 ? 1 : 0) - scope) * Math.min(1, dt * 15); if (scope < 0.001) scope = 0;
     shake *= Math.exp(-dt * 7); hurt *= Math.exp(-dt * 2.6); flash *= Math.exp(-dt * 9);
-    if (mode === 'start') { const a = time * 0.045 + 0.35; camera.position.set(Math.sin(a) * 9, 2.6 + Math.sin(time * 0.2) * 0.4, 10); camera.rotation.set(0.12, Math.sin(time * 0.06) * 0.35 - 0.12, 0, 'YXZ'); camera.fov = 66; camera.updateProjectionMatrix(); gun.root.visible = false; }
+    if (mode === 'start') { const a = time * 0.045 + 0.35; camera.position.set(Math.sin(a) * 4.5, 2.6 + Math.sin(time * 0.2) * 0.4, 10); camera.rotation.set(0.12, Math.sin(time * 0.06) * 0.35 - 0.12, 0, 'YXZ'); camera.fov = 66; camera.updateProjectionMatrix(); gun.root.visible = false; }
     else if (!cinema) {
       const s = settings.shake ? shake * shake * 0.05 : 0, n = (k: number) => Math.sin(time * 61 * k + k * 7) * s;
       camera.position.set(p.x, p.y + EYE + Math.sin(time * 9) * 0.02 * Math.min(1, speed / 6) - deathTilt * 1.2, p.z);

@@ -6,7 +6,7 @@ import { blob, limb, merge } from './geo';
 
 /** Things on this layer are left out of the puddle reflections. */
 export const NO_REFLECT = 1;
-const FOG = new THREE.Color(0x1a1030);
+const FOG = new THREE.Color(0x0f0b1c);
 export const PORTAL_Z = -130;
 
 const seeded = (s: number) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
@@ -51,8 +51,8 @@ function sky(u: Record<string, THREE.IUniform>): THREE.Mesh {
     fragmentShader: `${NOISE} varying vec3 vDir; uniform float uTime;
     void main(){
       vec3 d = normalize(vDir); float h = max(d.y, 0.);
-      vec3 col = mix(vec3(.62,.13,.42), vec3(.12,.05,.26), smoothstep(0., .22, h));
-      col = mix(col, vec3(.012,.012,.045), smoothstep(.12, .75, h));
+      vec3 col = mix(vec3(.2,.055,.13), vec3(.045,.028,.1), smoothstep(0., .22, h));
+      col = mix(col, vec3(.006,.007,.022), smoothstep(.12, .75, h));
       vec3 md = normalize(vec3(-.42,.4,-1.)); float a = acos(clamp(dot(d, md), -1., 1.));
       vec3 q = d - md * dot(d, md);
       float disc = smoothstep(.152, .148, a);
@@ -113,7 +113,7 @@ function sign(lines: string[], color: string, w: number, h: number, font = 150):
   x.font = `900 ${font}px Impact, "Arial Black", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = color;
   lines.forEach((l, i) => { const y = c.height * (i + 1) / (lines.length + 1); for (let k = 0; k < 2; k++) x.fillText(l, 512, y, 930); x.fillStyle = '#fff'; x.globalAlpha = 0.5; x.fillText(l, 512, y, 930); x.globalAlpha = 1; x.fillStyle = color; });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(2.4, 2.4, 2.4), fog: false }));
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.25, 1.25, 1.25), fog: false }));
 }
 
 function floor(u: Record<string, THREE.IUniform>): Reflector {
@@ -132,7 +132,7 @@ function floor(u: Record<string, THREE.IUniform>): Reflector {
         vec2 tile = abs(fract(vW.xz / 4.) - .5); float seam = smoothstep(.488, .497, max(tile.x, tile.y));
         vec2 rip = ripple(vW.xz * 1.6, uTime * 1.3) + ripple(vW.xz * 2.3 + 5.3, uTime * 1.1);
         vec3 base = vec3(.05,.052,.066) * (.45 + .8 * n + .5 * fine) * (1. - .6 * seam) * mix(1., .45, wet);
-        vec3 light = vec3(.38,.36,.62) + pool(vec2(-19., -4.), vec3(3.6,.35,1.7), .035) + pool(vec2(19., 5.), vec3(.25,2.1,3.2), .035) + pool(vec2(0., -20.), vec3(2.2,.5,2.8), .03) + pool(vec2(0.,20.), vec3(2.6,1.2,.3), .04) + uBolt * vec3(1.4,1.6,2.4);
+        vec3 light = vec3(.38,.36,.62) + pool(vec2(-19., -4.), vec3(1.9,.2,.9), .035) + pool(vec2(19., 5.), vec3(.13,1.1,1.7), .035) + pool(vec2(0., -20.), vec3(1.2,.3,1.6), .03) + pool(vec2(0.,20.), vec3(2.6,1.2,.3), .04) + uBolt * vec3(1.4,1.6,2.4);
         vec3 toM = uMuzzlePos - vW; light += uMuzzleColor * uMuzzlePower / (1. + dot(toM, toM) * .22);
         vec3 col = base * light;
         vec3 v = normalize(cameraPosition - vW); float fr = pow(1. - max(v.y, 0.), 3.);

@@ -16,7 +16,7 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples });
   const composer = new EffectComposer(renderer, target);
   const main = new RenderPass(scene, camera); composer.addPass(main);
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.55, 1); composer.addPass(bloom);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.3, 0.34, 1.1); composer.addPass(bloom);
   const fx = { shift: 0, blur: 0, hurt: 0, bars: 0, flash: 0, drain: 0, fade: 0 };
   const film = new ShaderPass({
     name: 'Film',
