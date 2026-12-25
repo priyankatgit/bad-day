@@ -1,11 +1,11 @@
-import { STRIKES, STRIKE_SIDE, startOf, TICKS, type Cue, type ShotId } from '../cinema/timeline';
+import { STRIKES, STRIKE_SIDE, startOf, type Cue, type ShotId } from '../cinema/timeline';
 import type { SoundId } from './foundry';
 import { hall, type Voice } from './orchestra';
 
 export type Sample = (id: SoundId, out: AudioNode, at: number, o?: { gain?: number; rate?: number; pan?: number }) => void;
 /** A recorded note of the orchestra: its sound, the pitch it was made at, and the part that repeats. */
 export interface Note { buffer: AudioBuffer; pitch: number; loop: [number, number] | null }
-export interface Band { note(v: Voice, n: number): Note | null; tick(k: number): AudioBuffer | null }
+export interface Band { note(v: Voice, n: number): Note | null }
 type Points = [number, number][];
 const hz = (n: number) => 440 * 2 ** ((n - 69) / 12);
 /** In, hold, out. */
@@ -59,9 +59,6 @@ export function createScore(c: AudioContext, music: AudioNode, effects: AudioNod
   const sing = (v: Voice, out: AudioNode, tune: Points, at: number, beat: number, up: number, peak: number, o: { cut?: number; last?: number; soft?: number; grow?: number } = {}) => tune.forEach(([n, s], i) => { const len = ((tune[i + 1]?.[1] ?? s + (o.last ?? 2.4) / beat) - s) * beat + (v === 'piano' ? 3 : 0.45), p = peak * (1 + (o.grow ?? 0) * i / tune.length); play(v, out, n + up, at + s * beat, v === 'piano' ? [[0, p], [len - 0.8, p], [len, 0]] : held(len, p, o.soft ?? 0.07, 0.5), o.cut ? { cut: [[0, o.cut]] } : {}); });
   const key = (n: number, out: AudioNode, at: number, peak: number) => play('piano', out, n, at, [[0, peak], [4, peak], [5, 0]]);
   const air = (out: AudioNode, at: number, type: BiquadFilterType, cut: Points, env: Points, q = 0.7) => soon(at, () => { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = noise; s.loop = true; f.type = type; f.Q.value = q; draw(f.frequency, at, cut); draw(g.gain, at, env); s.connect(f); f.connect(g); g.connect(out); run(s, at, at + env[env.length - 1][0] + 0.02); });
-  const tick = (out: AudioNode, at: number, k: number, gain: number) => soon(at, () => { const b = band.tick(k % 4); if (!b) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = gain; s.connect(g); g.connect(out); run(s, at, at + b.duration); });
-  /** The clock for one part of the film. */
-  const clock = (b: Bus, t: number, from: number, until: number, gain: (s: number) => number) => TICKS.forEach((at, k) => { if (at >= from - 0.01 && at < until) { const g = gain(at - from) * (k % 2 ? 0.7 : 1); tick(b.dry, t + at - from, k, g); tick(b.far, t + at - from, k, g * 0.3); } });
   /** The huge falling brass note of trailers, with the biggest pipe under it. */
   const braam = (b: Bus, at: number, root: number, len: number, peak: number) => soon(at, () => {
     const f = c.createBiquadFilter(), g = c.createGain(), w = c.createWaveShaper(); w.curve = grind; f.type = 'lowpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(120, at); f.frequency.exponentialRampToValueAtTime(1700, at + 0.14); f.frequency.exponentialRampToValueAtTime(140, at + len);
@@ -86,18 +83,18 @@ export function createScore(c: AudioContext, music: AudioNode, effects: AudioNod
       key(74, b.hall, t, 0.66); key(71, b.hall, t + 1.5, 0.6); key(36, b.hall, t, 0.5); sing('flute', b.hall, [[76, 0], [78, 1], [79, 2]], t + 3, 1, 0, 0.26, { last: 1.6, soft: 0.2 });
       all('strings', b.hall, [36, 43, 52, 59], t, [[0, 0.04], [1.5, 0.08], [4, 0.36], [5.2, 0.3], [6.9, 0]], [[0, 500], [4, 2800], [6.9, 900]]); all('strings', b.hall, [67, 76], t + 1.5, [[0, 0], [2.5, 0.32], [3.7, 0.26], [5.2, 0]]); all('choir', b.hall, [55, 64, 71], t + 1, [[0, 0], [3, 0.27], [4.2, 0.22], [5.8, 0]]); play('pedal', b.hall, 36, t + 2.5, held(4.2, 0.24, 1.6, 0.8));
     },
-    /** The first time the whole organ opens. It is cut off, and only the clock is left. */
+    /** The first time the whole organ opens. It is cut off, and one small voice goes on. */
     sunfire(b, t) {
       hit('impact', b.deep, t + 0.5, { gain: 0.7, rate: 0.6 }); all('pedal', b.hall, [28, 40], t + 0.5, [[0, 0], [0.3, 0.34], [3, 0.26], [6.9, 0.8], [7.1, 0]]); all('flute', b.hall, [52, 59, 64, 66], t + 0.5, held(7.1, 0.12, 0.5, 0.2));
       all('full', b.hall, [52, 59, 64, 66, 71], t + 2.5, grow(5.1, 0.72, 0.15, 0.06), [[0, 700], [2.5, 2400], [4.6, 9000]]); sing('full', b.hall, [[76, 0], [78, 1.5], [79, 2.5], [83, 3.5]], t + 2.5, 1, 0, 0.2, { last: 1.1, soft: 0.15, grow: 2.4 }); all('strings', b.hall, [64, 71, 76], t + 1.5, grow(6.1, 0.5));
       air(b.fx, t, 'lowpass', [[0, 60], [6, 190], [8, 70]], held(8.2, 0.7, 3, 1), 1.2);
     },
-    /** A clock and running notes from Mercury to Neptune. Each world brings its own harmony the moment we arrive. */
+    /** Running notes from Mercury to Neptune, and the low breath of space under them. Each world brings its own harmony the moment we arrive. */
     tour(b, t) {
-      const zero = startOf('mercury'), at = (id: ShotId) => startOf(id) - zero + 0.5, end = startOf('voyager') - zero; clock(b, t, zero, startOf('voyager') + 1, s => (s < 15 ? 0.34 : s < 33 ? 0.42 : 0.42 * Math.max(0.15, 1 - (s - 33) / 13)));
+      const zero = startOf('mercury'), at = (id: ShotId) => startOf(id) - zero + 0.5, end = startOf('voyager') - zero; air(b.deep, t, 'lowpass', [[0, 70], [end * 0.5, 170], [end, 60]], held(end + 1, 0.34, 3, 6), 1.1);
       const go = (id: ShotId, next: ShotId, ch: number[], k: number, extra: (a: number, len: number) => void) => { const a = t + at(id), len = at(next) - at(id); flow('flute', b.hall, ch, a, a + len, 0.25, () => 0.2 + 0.05 * k); play('pedal', b.hall, ch[0] - 12, a, held(len + 0.3, 0.16 + 0.06 * k, 0.4, 0.5)); extra(a, len); };
       flow('flute', b.far, [64, 71], t, t + 0.5, 0.25, () => 0.12);
-      go('mercury', 'venus', [52, 59, 64, 66], 0, () => undefined);
+      go('mercury', 'venus', [52, 59, 64, 66], 0, (a, len) => all('strings', b.hall, [40, 52, 59, 66], a, held(len + 0.5, 0.1, 1.6, 0.8), [[0, 600], [len, 1500]]));
       go('venus', 'mars', [48, 55, 62, 64], 1, (a, len) => all('strings', b.hall, [48, 55, 64, 71], a, held(len + 0.5, 0.12, 1.4, 0.8), [[0, 900], [len, 1800]]));
       go('mars', 'jupiter', [50, 57, 62, 66], 2, (a, len) => { all('strings', b.hall, [50, 57, 66, 69], a, held(len + 0.4, 0.17, 0.8, 0.5), [[0, 1500], [len, 3600]]); flow('full', b.hall, [50, 57, 62, 66], a + 2, a + len, 0.25, s => 0.05 + s * 0.035, 2600); });
       flow('flute', b.hall, [57, 64, 71, 72], t + at('jupiter'), t + at('saturn'), 0.5, s => 0.2 + s * 0.02);
@@ -126,9 +123,9 @@ export function createScore(c: AudioContext, music: AudioNode, effects: AudioNod
       ([[0, 3, [36, 48, 55, 64]], [3, 5, [35, 50, 55, 62]], [5, 6.5, [33, 52, 57, 60]], [6.5, 8.6, [41, 53, 57, 60]]] as [number, number, number[]][]).forEach(([x, y, ch]) => { const len = y - x + 0.6; all('strings', b.hall, ch, t + x, held(len, 0.19, 0.5, 0.6), [[0, 2600]]); all('choir', b.hall, ch.slice(1).map(n => n + 12), t + x, held(len, 0.17, 0.6, 0.6)); play('pedal', b.hall, ch[0], t + x, held(len, 0.24, 0.4, 0.5)); });
       sing('strings', b.hall, ANSWER, t, 1, 12, 0.24, { soft: 0.3, last: 1.9, grow: 0.5 }); sing('flute', b.hall, ANSWER, t, 1, 0, 0.3, { last: 1.9 }); [[88, 0.75], [91, 1.25], [84, 2.25], [95, 2.5], [86, 3.75], [91, 4.25], [88, 5.5], [84, 6], [89, 7], [93, 7.25]].forEach(([n, s], i) => play('piano', b.far, n > 92 ? 92 : n, t + s, [[0, 0.3], [2.5, 0.3], [3.5, 0]], { pan: i % 2 ? 0.6 : -0.6 }));
     },
-    /** The theme sinks two octaves, the clock slows, everything is pulled in, and then there is nothing. */
+    /** The theme sinks two octaves, everything is pulled in, and then there is nothing. */
     abyss(b, t) {
-      const zero = startOf('blackhole'); clock(b, t, zero, zero + 9, s => 0.5 - s * 0.02); hit('impact', b.deep, t + 0.5, { gain: 0.45, rate: 0.5 });
+      hit('impact', b.deep, t + 0.5, { gain: 0.45, rate: 0.5 });
       sing('pedal', b.hall, CALL, t + 0.5, 1, -24, 0.32, { last: 1.6, soft: 0.2, grow: 1.6 }); sing('full', b.hall, CALL, t + 0.5, 1, -12, 0.15, { cut: 620, last: 1.6, soft: 0.3, grow: 1 }); play('pedal', b.hall, 16, t + 0.5, grow(9.55, 0.9));
       all('choir', b.hall, [45, 52], t + 1, grow(9.05, 0.6)); all('choir', b.hall, [57, 58, 64], t + 4, grow(6.05, 0.6)); play('strings', b.hall, 71, t + 3.5, grow(6.55, 0.5), { bend: 1 }); play('strings', b.hall, 83, t + 5, grow(5.05, 0.42), { bend: 1 });
       all('full', b.hall, [40, 47, 52, 59, 64, 66], t + 5.5, grow(4.55, 0.95), [[0, 300], [3, 1400], [4.5, 8000]]); air(b.deep, t, 'lowpass', [[0, 70], [10, 420]], grow(10.1, 1.1), 1.4);
@@ -140,7 +137,6 @@ export function createScore(c: AudioContext, music: AudioNode, effects: AudioNod
     },
     /** From galaxy to galaxy, each time a new harmony and more stops, up to the edge, and off it. */
     journey(b, t) {
-      const zero = startOf('galaxies'); clock(b, t, zero, zero + 16, s => 0.3 + s * 0.016);
       ([[0, 4.5, [45, 52, 59, 60, 64], 0.45], [4.5, 8.5, [41, 53, 57, 60, 64], 0.7], [8.5, 12.5, [43, 55, 60, 64, 67], 1.1], [12.5, 14.5, [42, 54, 57, 62, 66], 1.7], [14.5, 16.15, [35, 52, 55, 59, 64], 2.5]] as [number, number, number[], number][]).forEach(([x, y, ch, k], i) => {
         const len = y - x + (i < 4 ? 0.4 : 0), run_ = ch.slice(1); flow('flute', b.hall, run_, t + x, t + y, 0.25, () => 0.17 + 0.1 * k, undefined, 12); if (i > 1) flow('full', b.hall, run_, t + x, t + y, i > 2 ? 0.125 : 0.25, () => 0.12 * k, 5200, i > 2 ? 12 : 0);
         play('pedal', b.hall, ch[0], t + x, held(len, 0.4 * k, 0.2, 0.3)); all('strings', b.hall, ch, t + x, held(len, 0.15 * k, 0.6, 0.3), [[0, 1200 + i * 1300]]); if (i) all('full', b.hall, ch, t + x, held(len, 0.13 * k, 0.4, 0.3), [[0, 900 + i * 1500]]); if (i > 1) all('choir', b.hall, run_.map(n => n + 12), t + x, held(len, 0.16 * k, 0.5, 0.3));

@@ -34,12 +34,6 @@ export function keepTime(film: number, heard: number | null, real: number): numb
 
 /** The great moments, shared by picture and sound. Seconds into their own shot. */
 export const WAKE = 9, MOUTH = 4.5, PUMP = 4.5, LAND = 9.5, BOLTS = [6.25, 7], JOLTS = [0.5, 4.5, 8.5];
-/** A clock ticks through the journey. When the world slows down, so does the clock. */
-export const TICKS: number[] = (() => {
-  const l: number[] = [], rate = (t: number) => (slowed(t + 0.05) - slowed(t - 0.05)) / 0.1;
-  for (const [a, b] of [[on('mercury', 0), on('voyager', 1)], [on('blackhole', 0.5), on('blackhole', 9)], [on('galaxies', 0), on('galaxies', 16)]]) for (let t = a; t < b - 0.01;) { l.push(t); const r = rate(t + BEAT / 2); t += r > 0.8 ? BEAT : r > 0.5 ? BEAT * 2 : BEAT * 4; }
-  return l;
-})();
 /** Everything stops dead here, so the next moment lands in silence. */
 export const VOIDS = [on('blackhole', 10), on('galaxies', 16.1), on('crew', 8.4), on('wormhole', MOUTH - 0.2), on('white', 0), on('white', 3.75)];
 

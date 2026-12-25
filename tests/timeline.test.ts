@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { BEAT, BOLTS, CUES, keepTime, LABELS, LAND, MOUTH, PUMP, SHOTS, shotAt, SLOW, slowed, startOf, STRIKES, TICKS, TOTAL, VOIDS, WAKE, type Cue, type ShotId } from '../src/cinema/timeline';
+import { BEAT, BOLTS, CUES, keepTime, LABELS, LAND, MOUTH, PUMP, SHOTS, shotAt, SLOW, slowed, startOf, STRIKES, TOTAL, VOIDS, WAKE, type Cue, type ShotId } from '../src/cinema/timeline';
 
 test('shots follow each other without gaps and last a film-trailer length', () => {
   let t = 0; for (const s of SHOTS) { expect(startOf(s.id)).toBeCloseTo(t); t += s.seconds; }
@@ -38,14 +38,8 @@ test('the big moments on screen are the big moments in the sound', () => {
   for (const t of BOLTS) expect(has('bolt', 'arrival', t)).toBe(true);
   for (const t of STRIKES) { expect(has('strike', 'attack', t)).toBe(true); expect(onBeat(t, BEAT / 2), String(t)).toBe(true); }
 });
-test('the clock keeps the beat and slows down when the world does', () => {
-  const near = (id: ShotId, a: number, b: number) => { const l = TICKS.filter(t => t >= startOf(id) + a && t < startOf(id) + b); return (l[l.length - 1] - l[0]) / (l.length - 1); };
-  for (const t of TICKS) expect(onBeat(t)).toBe(true);
-  expect(near('mercury', 0, 5)).toBeCloseTo(BEAT); expect(near('saturn', 4, 8)).toBeGreaterThan(BEAT * 2); expect(near('blackhole', 4, 9)).toBeGreaterThan(BEAT * 2);
-});
 test('true silence comes before the biggest moments', () => {
   for (const [id, t] of [['milkyway', 0], ['fleet', 0], ['crew', WAKE], ['wormhole', MOUTH], ['attack', 0]] as [ShotId, number][]) { const at = startOf(id) + t; expect(VOIDS.some(v => v < at && at - v <= 4.01), id).toBe(true); }
-  for (const v of VOIDS) expect(TICKS.some(t => t > v && t < v + 0.2)).toBe(false);
 });
 test('the film follows the sound, even when the computer stutters, and never runs backwards', () => {
   let film = 0, sound = 0; for (let i = 0; i < 9000; i++) { const real = i % 397 === 0 ? 0.35 : 1 / 60; sound += real * 1.0004; const d = keepTime(film, sound, real); expect(d).toBeGreaterThanOrEqual(0); film += d; if (i > 60) expect(Math.abs(film - sound)).toBeLessThan(0.05); }

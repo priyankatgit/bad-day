@@ -77,16 +77,6 @@ function side(voice: Voice, n: number, seed: number): { rate: number; data: Floa
 /** One note of one instrument, left and right played by different pipes, players or singers. */
 export function take(voice: Voice, n: number): Take { const l = side(voice, n, 1), r = side(voice, n, 2); return { rate: l.rate, left: l.data, right: r.data, loop: l.loop }; }
 
-/** The clock's escapement: two small clicks of brass in a wooden case. */
-export function clockTick(k: number): Float32Array {
-  const rate = 32000, d = new Float32Array(Math.floor(rate * 0.3)), r = dice(k * 97 + 5), low = k % 2 ? 0.84 : 1;
-  for (const [at, g] of [[0, 0.5], [0.011 + r() * 0.002, 1]]) {
-    const o = Math.floor(at * rate); for (const [f, a, k1] of [[2350, 0.5, 110], [3720, 0.42, 150], [5900, 0.25, 230], [940, 0.4, 80], [410, 0.5, 52]]) { const w = TAU * f * low * (1 + (r() - 0.5) * 0.02) / rate, p = r() * TAU; for (let i = o; i < d.length; i++) { const t = (i - o) / rate; d[i] += Math.sin(w * (i - o) + p) * a * g * Math.exp(-t * k1) * smooth(t / 0.0006); } }
-    for (let i = o; i < Math.min(d.length, o + 90); i++) d[i] += (r() * 2 - 1) * g * 0.6 * (1 - (i - o) / 90);
-  }
-  let top = 0; for (const x of d) top = Math.max(top, Math.abs(x)); for (let i = 0; i < d.length; i++) d[i] *= 0.8 / top * smooth((d.length - i) / 1200); return d;
-}
-
 /** A stone cathedral: a few early walls, then a long dark tail where the bright part dies first. */
 export function hall(rate: number, seconds = 5.6): [Float32Array, Float32Array] {
   const make = (seed: number) => {

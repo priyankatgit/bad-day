@@ -31,15 +31,15 @@ export function createSounds() {
     for (const [gun, n] of Object.entries(SHOTS)) for (let i = 0; i < n; i++) void fetch(`${import.meta.env.BASE_URL}sounds/${gun}${i}.wav`).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))).then(b => decode.decodeAudioData(b)).then(b => add(`real-${gun}`, b)).catch(e => console.warn(`Recording ${gun}${i} missing, using the built sound`, e));
   }
   // The film's orchestra. It is let go when the film is over.
-  const notes = new Map<string, Note>(), ticks: AudioBuffer[] = [], pitches = new Map<Voice, number[]>();
+  const notes = new Map<string, Note>(), pitches = new Map<Voice, number[]>();
   if (typeof Worker !== 'undefined') {
     const w = new Worker(new URL('./orchestra.worker.ts', import.meta.url), { type: 'module' });
-    w.onmessage = (e: MessageEvent<{ tick: number; data: Float32Array<ArrayBuffer> } | { voice: Voice; pitch: number; rate: number; left: Float32Array<ArrayBuffer>; right: Float32Array<ArrayBuffer>; loop: [number, number] | null }>) => {
-      const m = e.data; if ('tick' in m) { const b = new AudioBuffer({ length: m.data.length, sampleRate: 32000, numberOfChannels: 1 }); b.copyToChannel(m.data, 0); ticks[m.tick] = b; return; }
+    w.onmessage = (e: MessageEvent<{ voice: Voice; pitch: number; rate: number; left: Float32Array<ArrayBuffer>; right: Float32Array<ArrayBuffer>; loop: [number, number] | null }>) => {
+      const m = e.data;
       const b = new AudioBuffer({ length: m.left.length, sampleRate: m.rate, numberOfChannels: 2 }); b.copyToChannel(m.left, 0); b.copyToChannel(m.right, 1); notes.set(m.voice + m.pitch, { buffer: b, pitch: m.pitch, loop: m.loop && [m.loop[0] / m.rate, m.loop[1] / m.rate] }); pitches.set(m.voice, [...(pitches.get(m.voice) ?? []), m.pitch]);
     };
   }
-  const band = { tick: (k: number) => ticks[k] ?? null, note(v: Voice, n: number): Note | null { const l = pitches.get(v); if (!l) return null; const p = l.reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a)); return Math.abs(p - n) > 7 ? null : notes.get(v + p) ?? null; } };
+  const band = { note(v: Voice, n: number): Note | null { const l = pitches.get(v); if (!l) return null; const p = l.reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a)); return Math.abs(p - n) > 7 ? null : notes.get(v + p) ?? null; } };
   let zero = 0, clockAt = -1, movedAt = 0;
   /** Plays one take, never the same one twice in a row, each time at a slightly different pitch. */
   const sample = (id: string, out: AudioNode, at: number, o: { gain?: number; rate?: number; pan?: number } = {}) => {
