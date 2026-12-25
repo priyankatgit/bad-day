@@ -16,7 +16,7 @@ interface Parts { renderer: THREE.WebGLRenderer; world: World; env: THREE.Textur
 export type SpacePilot = (s: Space, dt: number) => FlightInput;
 const REST: FlightInput = { moveX: 0, moveZ: 0, lift: 0, yaw: 0, pitch: 0, guns: false, rockets: false };
 /** How the story ends, in seconds after the last heart goes out. */
-export const ENDING = { pulled: 5.2, shut: 6.6, dawn: 9.2, word: 11.4, risen: 17, over: 20.5 };
+export const ENDING = { pulled: 6, shut: 7.4, dawn: 9.8, word: 12.4, risen: 18, over: 22.5 };
 const clamp = (x: number) => Math.max(0, Math.min(1, x)), ease = (x: number) => { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); };
 
 /** The last chapter: out of the helicopter, up out of the air, to the door, and home. */
@@ -26,7 +26,11 @@ export function createSpaceMode({ renderer, world, env, post, sky, sounds, hud, 
   /** Which of the two places is on screen: the city, or space. The ship goes along. */
   const place = (space: boolean) => { out = space; (space ? view.scene : world.scene).add(craft.root); craft.root.visible = true; if (space) post.view(view.scene, cam); else post.view(world.scene, city); };
   const lens = (c: THREE.PerspectiveCamera, f: number) => { if (c === cam && cam.aspect !== city.aspect) { cam.aspect = city.aspect; cam.updateProjectionMatrix(); } if (Math.abs(c.fov - f) > 0.01) { c.fov = f; c.updateProjectionMatrix(); } };
-  const clear = () => { shake = slow = hurt = flash = end = over = tilt = lean = turned = 0; };
+  // The film's own caption closes the story the way it opened it.
+  const card = document.getElementById('film')!, lines = ['h2', 'p', 'em'].map(n => card.querySelector<HTMLElement>(n)!);
+  const say = (at: number) => { if (at < 0) return; if (card.hidden) { card.hidden = false; card.querySelector('small')!.hidden = true; ['EARTH', 'Tuesday.', 'That thin blue line is still there.'].forEach((x, i) => { lines[i].textContent = x; }); } lines.forEach((l, i) => { l.style.opacity = String(clamp((at - i * 1.5) / 1.3)); }); };
+  const hush = () => { if (stage === 'off' || !card.hidden) { card.hidden = true; card.querySelector('small')!.hidden = false; lines.forEach(l => { l.style.opacity = '0'; }); } };
+  const clear = () => { hush(); shake = slow = hurt = flash = end = over = tilt = lean = turned = 0; };
   const take = () => { place(true); stage = 'flying'; view.clouds(false); view.air.uAir.value = 0; craft.u.uWake.value = 1; input.aim(0, 0); input.clear(); input.enabled = !pilot; hud.spacePart(s.part); fov = 80; };
   /** The climb, one moment of it. */
   const film = (a: AscentShot, dt: number) => {
@@ -35,7 +39,7 @@ export function createSpaceMode({ renderer, world, env, post, sky, sounds, hud, 
     craft.root.position.set(a.craft.pos.x, a.craft.pos.y, a.craft.pos.z); craft.root.rotation.set(a.craft.pitch, a.craft.yaw, a.craft.roll, 'YXZ'); craft.root.updateMatrixWorld(true); craft.u.uWake.value = a.wake; craft.u.uPush.value = a.push; craft.u.uHp.value = 1; craft.u.uSalvo.value = a.wake; view.air.uAir.value = a.air;
     // Cloud lies round the ship, never inside it.
     const cloud = a.space ? view.entry : fog.u; cloud.uCloud.value = a.cloud; cloud.uOpen.value = a.open; cloud.uTime.value = time; cloud.uAspect.value = city.aspect; view.clouds(a.space && a.cloud > 0.002); fog.city.visible = !a.space && a.cloud > 0.002;
-    if (!a.space) { const h = sky.view.heli; h.root.position.set(a.heli.pos.x, a.heli.pos.y, a.heli.pos.z); h.root.rotation.set(a.heli.pitch, a.heli.yaw, a.heli.roll, 'YXZ'); h.outside(a.inside); h.root.visible = true; h.root.updateMatrixWorld(true); sky.view.leave(ease((t - 1.2) / 6)); if (dt > 0 && t > 3.6 && Math.random() < dt * 26) sky.view.smoke({ x: a.heli.pos.x + jitter(1, 2), y: a.heli.pos.y + 0.9, z: a.heli.pos.z }, t > ASCENT.seat ? 1.4 : 0.8); craft.update(dt, innerHeight, c.fov); craft.who([], 1); }
+    if (!a.space) { const h = sky.view.heli; h.root.position.set(a.heli.pos.x, a.heli.pos.y, a.heli.pos.z); h.root.rotation.set(a.heli.pitch, a.heli.yaw, a.heli.roll, 'YXZ'); h.outside(t > 5); h.root.visible = true; h.light(0); h.root.updateMatrixWorld(true); sky.view.leave(ease((t - 1.2) / 6)); if (dt > 0 && t > 3.6 && Math.random() < dt * 26) sky.view.smoke({ x: a.heli.pos.x + jitter(1, 2), y: a.heli.pos.y + 0.9, z: a.heli.pos.z }, t > ASCENT.seat ? 1.4 : 0.8); craft.update(dt, innerHeight, c.fov); craft.who([], 1); }
   };
   const fog = view.fog(world.scene);
   // Get the strange ship and its clouds ready for the city's light, and space for itself.
@@ -46,18 +50,18 @@ export function createSpaceMode({ renderer, world, env, post, sky, sounds, hud, 
     /** Earth from the film, and one quiet look at everything while the menu is up. */
     async prepare(earth: THREE.Group) { view.earth(earth); const warm = createWarmer(renderer, () => stage === 'flying' || out); lens(cam, 80); view.clouds(true); await warm(view.scene, cam); view.clouds(false); },
     /** From wherever the helicopter is now. */
-    begin(from: AscentFrom) { shot = createAscent(from); stage = 'ascent'; t = 0; clear(); s.part = 0; s.stats = { downed: 0, time: 0 }; restartSpace(s); view.reset(); hud.reset(); place(false); sky.view.show(true); world.air = true; world.neon.visible = false; sounds.space.start(); },
+    begin(from: AscentFrom) { shot = createAscent(from); stage = 'ascent'; t = 0; clear(); s.part = 0; s.stats = { downed: 0, time: 0 }; restartSpace(s); view.reset(s.part); hud.reset(); place(false); sky.view.show(true); world.film.arrive = 0; world.air = true; world.neon.visible = false; sounds.space.start(); },
     skip() { if (stage === 'ascent' && t > 0.6) { t = ASCENT.seconds; fog.city.visible = false; sky.view.show(false); film(shot(t), 0); take(); } },
     /** The same part again. */
-    retry() { restartSpace(s); view.reset(); hud.reset(); clear(); sounds.space.start(); take(); },
-    leave() { if (stage === 'off') return; stage = 'off'; fog.city.visible = false; craft.root.visible = false; sky.view.show(false); world.air = false; world.neon.visible = true; post.view(world.scene, city); Object.assign(post.fx, { fade: 0, flash: 0, bars: 0 }); post.shock.set(0, 0, 0, 0); sounds.space.stop(); hud.marks([]); },
+    retry() { restartSpace(s); view.reset(s.part); hud.reset(); clear(); sounds.space.start(); take(); },
+    leave() { if (stage === 'off') return; hush(); stage = 'off'; fog.city.visible = false; craft.root.visible = false; sky.view.show(false); world.air = false; world.film.arrive = 1; world.neon.visible = true; post.view(world.scene, city); Object.assign(post.fx, { fade: 0, flash: 0, bars: 0 }); post.shock.set(0, 0, 0, 0); sounds.space.stop(); hud.marks([]); },
     pilot(p: SpacePilot | null) { pilot = p; if (stage === 'flying') input.enabled = !p; },
     frame(dt: number, height: number): 'dead' | 'won' | null {
       time += dt; let events: SpaceEvent[] = [];
       if (stage === 'ascent') {
         t += dt; const a = shot(Math.min(t, ASCENT.seconds)), was = out; film(a, dt); if (was !== out && out) sky.view.show(false);
         if (!out) { sky.view.update(sky.flight, dt, city, height, () => false); world.update(dt, dt, 0); if (world.lightning()) sounds.thunder(); } else { v.set(a.craft.pos.x, a.craft.pos.y, a.craft.pos.z); s.craft.pos = { x: v.x, y: v.y, z: v.z }; s.craft.vel = { x: 0, y: 200 * a.push * a.air, z: -CRAFT.drift }; view.update(s, dt, height); }
-        sounds.space.climb(t, a); hud.space(s, events, dt, { yaw: 0, cinema: true }); const bars = clamp(t / 0.9) * (1 - clamp((t - ASCENT.seconds + 0.9) / 0.9)); Object.assign(post.fx, { shift: 0.05 + 0.25 * a.push * a.air, blur: 0.45 * a.push * a.air, bars, hurt: 0, flash: 0, drain: 0, fade: 0 });
+        sounds.space.climb(t, a); hud.space(s, events, dt, { yaw: 0, cinema: true }); const bars = clamp(t / 0.9) * (1 - clamp((t - ASCENT.seconds + 0.9) / 0.9)); Object.assign(post.fx, { shift: 0.05 + 0.25 * a.push * a.air, blur: 0.3 * a.push * a.air, bars, hurt: 0, flash: 0, drain: 0, fade: 0 });
         if (t >= ASCENT.seconds) { s.craft = { ...s.craft, pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: -CRAFT.drift }, yaw: 0, pitch: 0 }; take(); } post.render(dt); return null;
       }
       slow = Math.max(0, slow - dt / 1.8); const worldDt = dt * (1 - 0.8 * Math.min(1, slow * 2.4)); sounds.slowMotion(slow > 0.2);
@@ -72,7 +76,7 @@ export function createSpaceMode({ renderer, world, env, post, sky, sounds, hud, 
       shake *= Math.exp(-dt * 6); hurt *= Math.exp(-dt * 2.6); flash *= Math.exp(-dt * 8); let bars = slow > 0 ? Math.min(1, slow * 3) * 0.6 : 0, white = 0;
       if (end > 0) {
         end += dt; const k = clamp(end / ENDING.pulled), shut = ease((end - ENDING.pulled + 0.5) / (ENDING.shut - ENDING.pulled + 0.5)); view.close(k, shut); white = Math.exp(-(((end - ENDING.shut) / 0.42) ** 2)) * (settings.flashes ? 1 : 0.35); if (end < ENDING.shut) shake = Math.max(shake, 0.32 * k);
-        if (end > ENDING.shut && !turned) { turned = 1; input.aim(input.yaw, Math.max(-0.12, Math.min(0.12, input.pitch))); east = input.yaw; lean = 0; } if (turned) { view.dawn(east, ease((end - ENDING.dawn) / (ENDING.risen - ENDING.dawn))); if (end > ENDING.word && turned === 1) { turned = 2; hud.announce('Tuesday.', '', 6.5); } } bars = Math.max(bars, clamp((end - 0.4) / 1.4));
+        if (end > ENDING.shut && !turned) { turned = 1; input.aim(input.yaw, Math.max(-0.12, Math.min(0.12, input.pitch))); east = input.yaw; lean = 0; } if (turned) { view.dawn(east, ease((end - ENDING.dawn) / (ENDING.risen - ENDING.dawn))); say(end - ENDING.word); } bars = Math.max(bars, clamp((end - 0.4) / 1.4));
       }
       const n = settings.shake ? shake * shake * 0.034 + view.near * 0.004 + 0.0005 : 0, speed = Math.hypot(h.vel.x, h.vel.y, h.vel.z), spin = tilt * tilt * 2.4; lean += (h.roll - lean) * Math.min(1, dt * 6);
       cam.position.set(h.pos.x, h.pos.y, h.pos.z); cam.rotation.set(input.pitch + jitter(n, 1) - tilt * 0.2, input.yaw + jitter(n, 1.31) + spin, lean * 0.75 + jitter(n, 0.83) + tilt * 0.9, 'YXZ'); fov += (78 + Math.min(1, speed / CRAFT.thrust) * 13 - fov) * Math.min(1, dt * 3); lens(cam, fov);
@@ -82,7 +86,7 @@ export function createSpaceMode({ renderer, world, env, post, sky, sounds, hud, 
       sounds.space.play(events, { pos: h.pos, yaw: input.yaw }, { hp: h.hp, heat: s.phase === 'flying' ? Math.min(1, 0.3 + s.foes.length / 14 + s.part * 0.12) : 0.08, speed: speed / CRAFT.thrust, end }); if (!end) sounds.space.pass(view.near);
       const marks: { x: number; y: number; r: number; big: boolean; out: number }[] = []; if (s.phase !== 'dead' && !end) for (const c of s.foes) { v.set(c.pos.x, c.pos.y, c.pos.z); const away = v.distanceTo(cam.position), big = c.kind !== 'darter', rad = big ? SPACE_FOES[c.kind].radius * 1.25 : 4; v.project(cam); if (v.z < 1 && Math.abs(v.x) < 0.97 && Math.abs(v.y) < 0.95) marks.push({ x: v.x * 0.5 + 0.5, y: 0.5 - v.y * 0.5, r: Math.max(0.012, rad / away / (2 * Math.tan(cam.fov * Math.PI / 360))), big, out: Math.min(1, away / 90) }); } hud.marks(marks); hud.space(s, events, dt, { yaw: input.yaw, cinema: end > 0 });
       Object.assign(post.fx, { shift: hurt * 0.7 + shake * 0.22 + slow * 0.3, blur: Math.max(0, speed / CRAFT.thrust - 0.75) * 0.5, bars, hurt: Math.max(hurt * 0.8, h.hp < 35 && !end ? 0.35 + 0.15 * Math.sin(time * 6) : 0), flash: flash + white * 1.6, drain: tilt * 0.6, fade: 0 }); post.render(dt);
-      return s.phase === 'dead' && over <= 0 ? 'dead' : end > ENDING.over ? 'won' : null;
+      if (end > ENDING.over) { hush(); return 'won'; } return s.phase === 'dead' && over <= 0 ? 'dead' : null;
     },
   };
 }

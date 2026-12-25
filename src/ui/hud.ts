@@ -89,7 +89,7 @@ export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
       }
       const h = s.craft, ready = 1 - h.salvoIn / SEEKERS.every, darters = s.foes.filter(c => c.kind === 'darter').length, big = s.foes.length - darters; root.querySelector<HTMLElement>('.guns')!.style.visibility = 'hidden'; el.scope.hidden = true; gap *= Math.exp(-dt * 9); el.cross.style.setProperty('--gap', `${7 + gap}px`); el.cross.style.opacity = '0.9';
       put(el.wave, `${SPACE_NAMES[s.part]}<small>${s.part === 0 ? `${s.queue + darters} left` : s.phase !== 'flying' ? '' : s.part === 1 ? `${big} ${big === 1 ? 'anchor' : 'anchors'} left` : `${big} ${big === 1 ? 'heart' : 'hearts'} left`}</small>`); put(el.hp, String(Math.ceil(h.hp))); el.bar.style.width = `${h.hp / CRAFT.hp * 100}%`; el.health.classList.toggle('hurt', h.hp < 35);
-      put(el.ammo, '∞'); put(el.mag, ''); put(el.gun, ready >= 1 ? 'SEEKERS READY' : 'GROWING SEEKERS'); put(el.kind, 'PLASMA LANCES'); el.ammoBox.classList.add('full'); el.ammoBox.classList.remove('low'); el.heatBox.style.visibility = view.cinema ? 'hidden' : 'visible'; el.heat.style.width = `${ready * 100}%`; fade(dt, view, h.pos); if (s.phase === 'won' && view.cinema) el.big.style.opacity = String(Math.min(1, big * 0.8));
+      put(el.ammo, '∞'); put(el.mag, ''); put(el.gun, ready >= 1 ? 'SEEKERS READY' : 'GROWING SEEKERS'); put(el.kind, 'PLASMA LANCES'); el.ammoBox.classList.add('full'); el.ammoBox.classList.remove('low'); el.heatBox.style.visibility = view.cinema ? 'hidden' : 'visible'; el.heat.style.width = `${ready * 100}%`; fade(dt, view, h.pos);
     },
     /** Where the enemy ships are on the screen, in parts of it. */
     marks(list: { x: number; y: number; r: number; big: boolean; out: number }[]) { boxes = list; },
