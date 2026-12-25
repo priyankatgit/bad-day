@@ -166,7 +166,10 @@ export function createCreatureView(scene: THREE.Scene) {
         if (dt > 1e-5) r.speed += (Math.min(16, moved / dt) - r.speed) * Math.min(1, dt * 10);
         r.time += dt * (6 + r.speed * (c.kind === 'splitterling' ? 1.5 : 0.9));
         let turn = c.facing - r.root.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); r.root.rotation.y += turn * Math.min(1, dt * 12);
-        r.root.rotation.x = c.falling ? r.root.rotation.x + dt * 5 : c.pos.y < 0 ? 0.9 : 0;
+        const pull = c.pull ?? 0, base = (r.root.userData.size ??= r.root.scale.x) as number, thin = pull > 0.7 ? Math.min(1, (pull - 0.7) / 0.28) : 0;
+        r.root.scale.set(base * (1 - thin * 0.7), base * (1 + thin * 0.5 - thin * thin * 0.8), base * (1 - thin * 0.7)); r.root.rotation.z = pull ? r.root.rotation.z + dt * pull * 7 : 0;
+        if (c.stun) { r.root.position.x += (Math.random() - 0.5) * 0.09; r.root.position.z += (Math.random() - 0.5) * 0.09; r.flinch = Math.max(r.flinch, 0.4); }
+        r.root.rotation.x = c.falling || pull || c.pos.y > 0.05 ? r.root.rotation.x + dt * 5 : c.pos.y < 0 ? 0.9 : 0;
         r.animate(c, r.speed, dt, r.time + r.phase);
         r.flinch *= Math.exp(-dt * 9); r.body.rotation.x += r.flinch * 0.5;
         for (const s of r.skins) s.hit.value *= Math.exp(-dt * 16);

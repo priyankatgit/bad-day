@@ -2,7 +2,7 @@ import type { Game } from '../sim/game';
 import type { Settings } from './settings';
 
 export type Screen = 'start' | 'paused' | 'dead' | 'won';
-const CONTROLS = [['Mouse', 'Aim and shoot'], ['Right mouse', 'Scope (sniper)'], ['W A S D', 'Move'], ['Shift / Space', 'Sprint / jump'], ['1 2 3 or wheel', 'Change gun'], ['R', 'Reload'], ['Esc', 'Pause']];
+const CONTROLS = [['Mouse', 'Aim and shoot'], ['Right mouse', 'Scope (sniper)'], ['W A S D', 'Move'], ['Shift / Space', 'Sprint / jump'], ['1 to 8 or wheel', 'Change gun'], ['R', 'Reload'], ['Esc', 'Pause']];
 
 export function createMenu(root: HTMLElement, settings: Settings, on: { play(): void; retry(): void; change(s: Settings): void }) {
   const options = `<fieldset>

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { isSupported, type GameEvent } from '../sim/game';
 import type { CreatureKind } from '../data/creatures';
+import type { GunId } from '../data/guns';
 import type { Settings } from '../ui/settings';
 import { NO_REFLECT } from './scene';
 import { blob } from './geo';
@@ -133,21 +134,28 @@ export function createEffects(scene: THREE.Scene) {
     events(events: GameEvent[], muzzle: THREE.Vector3, port: THREE.Vector3, right: THREE.Vector3, set: Settings) {
       for (const e of events) {
         if (e.type === 'fired') {
-          for (const end of e.ends) {
+          if (e.gun !== 'railgun') for (const end of e.ends) {
             const to = new THREE.Vector3(end.pos.x, end.pos.y, end.pos.z), i = tracerNext++ % tracerN, s = tracerState[i]; s.a.copy(muzzle); s.d.copy(to).sub(muzzle); s.len = s.d.length(); s.d.normalize(); s.t = 0;
             [s.speed, s.w, s.tail] = e.gun === 'sniper' ? [900, 0.035, 60] : e.gun === 'minigun' ? [260, 0.016, 7] : [230, 0.01, 4];
             tracers.setColorAt(i, e.gun === 'sniper' ? tint.setRGB(3, 1.2, 6) : e.gun === 'minigun' ? tint.setRGB(6, 2.6, 0.5).multiplyScalar(e.ends.length > 1 ? 1 : 1.3) : tint.setRGB(4, 2, 0.8)); tracers.instanceColor!.needsUpdate = true;
             if (end.surface === 'floor' || end.surface === 'cover') { for (let k = 0; k < (e.gun === 'sniper' ? 16 : 4); k++) sparks.add(to, tv.set(rand(-3, 3) - s.d.x * 2, rand(1, 6), rand(-3, 3) - s.d.z * 2), rand(0.008, 0.016), rand(0.15, 0.5), SPARK); if (Math.random() < 0.35) puff(to, tv.set(0, 0.8, 0), 0.5, 0.6, 0.22, 0.3, 0.3, 0.36); }
           }
+          if (!BARREL.has(e.gun)) continue;
           shells.add(port, tv.copy(right).multiplyScalar(rand(1.8, 2.8)).add(tv2.set(rand(-0.3, 0.3), rand(1.8, 2.8), rand(-0.3, 0.3))), e.gun === 'shotgun' ? 0.02 : e.gun === 'sniper' ? 0.015 : 0.009, 2.5, e.gun === 'shotgun' ? SHELL_RED : SHELL_BRASS);
           if (e.gun !== 'minigun') for (let k = 0; k < 4; k++) puff(tv2.copy(muzzle).addScaledVector(tracerState[(tracerNext - 1) % tracerN].d, k * 0.18), tv.copy(tracerState[(tracerNext - 1) % tracerN].d).multiplyScalar(rand(0.5, 2)).add(new THREE.Vector3(0, 0.35, 0)), rand(0.25, 0.5), rand(0.4, 0.9), 0.13, 0.5, 0.45, 0.55);
-        } else if (e.type === 'hit') spray(tv2.set(e.pos.x, e.pos.y, e.pos.z).clone(), new THREE.Vector3(e.dir.x, e.dir.y, e.dir.z), (e.gun === 'sniper' ? 2.5 : e.gun === 'minigun' ? 0.75 : 0.55) * (e.weak ? 1.7 : 1), set);
-        else if (e.type === 'killed' && !e.fell) { if (set.blood !== 'off') tear(e.kind, new THREE.Vector3(e.pos.x, e.pos.y + (e.kind === 'splitterling' ? 0.35 : e.kind === 'splitter' ? 0.9 : 1.6), e.pos.z), new THREE.Vector3(e.dir.x, 0, e.dir.z).normalize(), e.gun === 'minigun' ? 3 : 8); this.burst(new THREE.Vector3(e.pos.x, e.pos.y + (e.kind === 'splitterling' ? 0.35 : 1), e.pos.z), new THREE.Vector3(e.dir.x, e.dir.y, e.dir.z), e.kind, e.gun === 'minigun' ? 2 : 3.2, set); }
+        } else if (e.type === 'hit') spray(tv2.set(e.pos.x, e.pos.y, e.pos.z).clone(), new THREE.Vector3(e.dir.x, e.dir.y, e.dir.z), (HIT[e.gun] ?? 0.55) * (e.weak ? 1.7 : 1), set);
+        else if (e.type === 'killed' && e.gun === 'blackhole') spray(new THREE.Vector3(e.pos.x, e.pos.y + 0.8, e.pos.z), new THREE.Vector3(e.dir.x, e.dir.y, e.dir.z), 2.4, set);
+        else if (e.type === 'killed' && !e.fell) { if (set.blood !== 'off') tear(e.kind, new THREE.Vector3(e.pos.x, e.pos.y + (e.kind === 'splitterling' ? 0.35 : e.kind === 'splitter' ? 0.9 : 1.6), e.pos.z), new THREE.Vector3(e.dir.x, 0, e.dir.z).normalize(), e.gun ? THROW[e.gun] ?? 8 : 8); this.burst(new THREE.Vector3(e.pos.x, e.pos.y + (e.kind === 'splitterling' ? 0.35 : 1), e.pos.z), new THREE.Vector3(e.dir.x, e.dir.y, e.dir.z), e.kind, e.gun === 'minigun' ? 2 : 3.2, set); }
         else if (e.type === 'scream') for (let k = 0; k < 3; k++) { const r = rings[ringNext++ % rings.length]; r.t = -k * 0.14; r.m.position.set(e.pos.x, e.pos.y + 2, e.pos.z); }
         else if (e.type === 'playerHit') splat(e.from.x, e.from.z, 0.6);
       }
     },
-    update(dt: number, camera: THREE.PerspectiveCamera, height: number) {
+    update(dt: number, camera: THREE.PerspectiveCamera, height: number, holes: { pos: { x: number; y: number; z: number }; age: number }[] = []) {
+      // Blood and pieces fall into a black hole too.
+      for (const h of holes) for (const p of [blood, gore, ...Object.values(parts)]) for (const b of p.bits) {
+        if (b.life <= 0) continue; const x = h.pos.x - b.pos.x, y = h.pos.y - b.pos.y, z = h.pos.z - b.pos.z, d = Math.hypot(x, y, z); if (d > 13) continue; if (d < 0.8) { b.life = 1e-6; continue; }
+        const a = (30 + 160 / (1 + d)) * dt / d; b.vel.x += (x - z * 0.5) * a; b.vel.y += y * a + 14 * dt; b.vel.z += (z + x * 0.5) * a; b.vel.multiplyScalar(Math.exp(-dt * 3)); b.life = Math.max(b.life, 0.2);
+      }
       for (const p of [blood, gore, sparks, shells, ...Object.values(parts)]) p.update(dt);
       (puffs.material as THREE.ShaderMaterial).uniforms.uH.value = height / (2 * Math.tan(camera.fov * Math.PI / 360));
       puffState.forEach((s, i) => { if (s.life <= 0) return; s.life -= dt; const k = Math.max(0, s.life / s.full); s.v.multiplyScalar(Math.exp(-dt * 2.5)); puffPos.setXYZ(i, puffPos.getX(i) + s.v.x * dt, puffPos.getY(i) + s.v.y * dt, puffPos.getZ(i) + s.v.z * dt); puffInfo.setX(i, k * k * s.alpha); puffInfo.setY(i, s.size * (1 + (1 - k) * 2.4)); });
@@ -159,4 +167,6 @@ export function createEffects(scene: THREE.Scene) {
     wash() { for (let i = 0; i < splatN; i++) splatAge.setX(i, splatAge.getX(i) * 0.6); splatAge.needsUpdate = true; },
   };
 }
+/** Guns that throw out an empty case, how much each one's hits bleed, and how far it throws the pieces. */
+const BARREL = new Set(['shotgun', 'minigun', 'sniper']), HIT: Partial<Record<GunId, number>> = { sniper: 2.5, minigun: 0.75, rocket: 1.6, lightning: 0.12, plasma: 0.3, railgun: 3.2 }, THROW: Partial<Record<GunId, number>> = { minigun: 3, lightning: 3, plasma: 3, rocket: 13, railgun: 15 };
 const tint = new THREE.Color(), SHELL_RED = new THREE.Color(0.8, 0.06, 0.08), SHELL_BRASS = new THREE.Color(0.9, 0.6, 0.22);

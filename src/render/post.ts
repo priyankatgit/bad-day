@@ -8,6 +8,8 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 export interface Post {
   /** shift: colour fringing, blur: rush toward the centre, hurt: red edge, bars: cinema bars. All 0 to 1. */
   fx: { shift: number; blur: number; hurt: number; bars: number; flash: number; drain: number; fade: number };
+  /** Places that bend the picture. x, y on screen, z size, all in parts of the picture's height. lens: black holes. shock: a blast wave, w its strength. */
+  lens: [THREE.Vector4, THREE.Vector4]; shock: THREE.Vector4;
   /** Chooses what is drawn. The film uses its own scenes. */
   view(scene: THREE.Scene, camera: THREE.Camera): void;
   /** Keeps the picture on screen now, so the next place can grow out of it. melt 1 shows only the kept picture. */
@@ -23,11 +25,17 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
   const main = new RenderPass(scene, camera); composer.addPass(main);
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.3, 0.34, 1.1); composer.addPass(bloom);
   const fx = { shift: 0, blur: 0, hurt: 0, bars: 0, flash: 0, drain: 0, fade: 0 };
+  const lens: [THREE.Vector4, THREE.Vector4] = [new THREE.Vector4(), new THREE.Vector4()], shock = new THREE.Vector4();
   const film = new ShaderPass({
     name: 'Film',
-    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uShift: { value: 0 }, uBlur: { value: 0 }, uHurt: { value: 0 }, uBars: { value: 0 }, uFlash: { value: 0 }, uDrain: { value: 0 }, uFade: { value: 0 }, tKeep: { value: null }, uPx: { value: new THREE.Vector2() }, uMelt: { value: 0 } },
+    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uShift: { value: 0 }, uBlur: { value: 0 }, uHurt: { value: 0 }, uBars: { value: 0 }, uFlash: { value: 0 }, uDrain: { value: 0 }, uFade: { value: 0 }, tKeep: { value: null }, uPx: { value: new THREE.Vector2() }, uMelt: { value: 0 }, uLens: { value: lens }, uShock: { value: shock }, uAspect: { value: 1 } },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uShift, uBlur, uHurt, uBars, uFlash, uDrain, uFade, uMelt; uniform sampler2D tKeep; uniform vec2 uPx; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uShift, uBlur, uHurt, uBars, uFlash, uDrain, uFade, uMelt; uniform sampler2D tKeep; uniform vec2 uPx; uniform vec4 uLens[2], uShock; uniform float uAspect; varying vec2 vUv;
+    // Light passes a black hole on a curve, so what stands behind it is seen wrapped around it.
+    vec2 bend(vec2 u){ vec2 a = vec2(uAspect, 1.);
+      for (int i = 0; i < 2; i++) { float R = uLens[i].z; if (R <= .0005) continue; vec2 d = (u - uLens[i].xy) * a; float l = max(length(d), 1e-4), pull = R * R / l * smoothstep(7. * R, 1.4 * R, l) * smoothstep(.5 * R, 1.05 * R, l); u = uLens[i].xy + d * (max(l - pull, 0.) / l) / a; }
+      if (uShock.w > .001) { vec2 d = (u - uShock.xy) * a; float l = max(length(d), 1e-4), k = (l - uShock.z) / (.03 + uShock.z * .22); u -= d / l * exp(-k * k) * uShock.w * .035 / a; }
+      return u; }
     vec3 aces(vec3 x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.98,78.23))) * 43758.5); }
     vec3 T(vec2 u){ return texture2D(tDiffuse, u).rgb; }
@@ -37,10 +45,10 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
       if (hi - lo < max(.05, hi * .16)) return max(m + (m - (p1 + p2 + p3 + p4) * .25) * .55, 0.);
       vec2 dir = vec2(-((a + b) - (c + d)), (a + c) - (b + d)); dir = clamp(dir / (min(abs(dir.x), abs(dir.y)) + max((a + b + c + d) * .03125, .0078)), -6., 6.) * uPx; vec3 A = .5 * (T(u - dir / 6.) + T(u + dir / 6.)), B = A * .5 + .25 * (T(u - dir * .5) + T(u + dir * .5)); float lB = L(B); return lB < lo || lB > hi ? A : B; }
     void main(){
-      vec2 c = vUv - .5; float r2 = dot(c, c); vec3 col = vec3(0.);
+      vec2 u = bend(vUv), c = vUv - .5; float r2 = dot(c, c); vec3 col = vec3(0.);
       float s = max(0., uShift - .04) * .011;
-      if (uBlur > .01) { for (int i = 0; i < 8; i++) { float k = (float(i) + h(vUv + uTime)) / 8. * uBlur * .16; vec2 q = vUv - c * k; col += vec3(texture2D(tDiffuse, q + c * s * 2.).r, texture2D(tDiffuse, q).g, texture2D(tDiffuse, q - c * s * 2.).b); } col /= 8.; }
-      else { col = clean(vUv); if (s > .0002) { col.r = texture2D(tDiffuse, vUv + c * s * 2.).r; col.b = texture2D(tDiffuse, vUv - c * s * 2.).b; } }
+      if (uBlur > .01) { for (int i = 0; i < 8; i++) { float k = (float(i) + h(vUv + uTime)) / 8. * uBlur * .16; vec2 q = u - c * k; col += vec3(texture2D(tDiffuse, q + c * s * 2.).r, texture2D(tDiffuse, q).g, texture2D(tDiffuse, q - c * s * 2.).b); } col /= 8.; }
+      else { col = clean(u); if (s > .0002) { col.r = texture2D(tDiffuse, u + c * s * 2.).r; col.b = texture2D(tDiffuse, u - c * s * 2.).b; } }
       col = max(col, 0.) * 1.15; float l = dot(col, vec3(.3,.59,.11)); col = mix(col, vec3(l) * vec3(.9,.95,1.1), uDrain);
       col *= 1. - r2 * 1.05; col += vec3(.55,.0,.02) * uHurt * smoothstep(.1, .55, r2 + .1 * uHurt); col += uFlash * vec3(1.,.85,.7);
       col = aces(col); col = pow(col, vec3(1. / 2.2)); col = mix(col, smoothstep(0., 1., col), .35);
@@ -53,7 +61,7 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
   composer.addPass(film);
   const kept = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }), copy = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { t: { value: null } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 v; void main(){ gl_FragColor = texture2D(t, v); }', depthTest: false }));
   return {
-    fx, melt: 0, get height() { return kept.height; },
+    fx, lens, shock, melt: 0, get height() { return kept.height; },
     keep() { composer.renderToScreen = false; this.render(0); composer.renderToScreen = true; (copy.material as THREE.ShaderMaterial).uniforms.t.value = composer.readBuffer.texture; const old = renderer.getRenderTarget(); renderer.setRenderTarget(kept); copy.render(renderer); renderer.setRenderTarget(old); film.uniforms.tKeep.value = kept.texture; },
     view(s, c) { main.scene = s; main.camera = c; },
     render(dt) {
@@ -61,6 +69,6 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
       u.uShift.value = fx.shift; u.uBlur.value = fx.blur; u.uHurt.value = fx.hurt; u.uBars.value = fx.bars; u.uFlash.value = fx.flash; u.uDrain.value = fx.drain; u.uFade.value = fx.fade; u.uMelt.value = this.melt;
       composer.render(dt);
     },
-    resize(w, h, scale) { renderer.setPixelRatio(1); renderer.setSize(w, h, false); composer.setPixelRatio(scale); composer.setSize(w, h); kept.setSize(Math.round(w * scale), Math.round(h * scale)); (film.uniforms.uPx.value as THREE.Vector2).set(1 / (w * scale), 1 / (h * scale)); bloom.setSize(w * scale * 0.5, h * scale * 0.5); },
+    resize(w, h, scale) { film.uniforms.uAspect.value = w / h; renderer.setPixelRatio(1); renderer.setSize(w, h, false); composer.setPixelRatio(scale); composer.setSize(w, h); kept.setSize(Math.round(w * scale), Math.round(h * scale)); (film.uniforms.uPx.value as THREE.Vector2).set(1 / (w * scale), 1 / (h * scale)); bloom.setSize(w * scale * 0.5, h * scale * 0.5); },
   };
 }

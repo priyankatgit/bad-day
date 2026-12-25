@@ -10,7 +10,7 @@ const PRAISE = ['', '', '', 'NICE', 'BRUTAL', 'BRUTAL', 'SAVAGE', 'SAVAGE', 'UNH
 export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
   root.innerHTML = `<div class="scope" hidden><i></i><span></span></div><div class="cross"><i></i><i></i><i></i><i></i></div><div class="mark"></div><div class="from"></div>
     <div class="wave"></div><div class="combo"></div><div class="big"></div><div class="shotline"></div>
-    <div class="health"><b></b><div class="bar"><i></i></div></div><div class="guns">${GUN_ORDER.map((g, i) => `<span>${i + 1} ${GUNS[g].name}</span>`).join('')}</div>
+    <div class="health"><b></b><div class="bar"><i></i></div></div><div class="guns">${GUN_ORDER.map((g, i) => `<span>${i + 1}<em> ${GUNS[g].name}</em></span>`).join('')}</div>
     <div class="ammo"><b></b><span></span><p></p><small></small><div class="heat"><i></i></div></div>`;
   const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
   const el = { scope: $('.scope'), range: $('.scope span'), cross: $('.cross'), mark: $('.mark'), from: $('.from'), wave: $('.wave'), combo: $('.combo'), big: $('.big'), line: $('.shotline'), health: $('.health'), hp: $('.health b'), bar: $('.bar i'), ammoBox: $('.ammo'), ammo: $('.ammo b'), mag: $('.ammo span'), gun: $('.ammo p'), kind: $('.ammo small'), heatBox: $('.heat'), heat: $('.heat i') };

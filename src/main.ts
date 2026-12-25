@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { createSounds } from './audio/sounds';
 import { CREATURES, type CreatureKind } from './data/creatures';
-import { GUNS } from './data/guns';
+import { GUNS, type GunId } from './data/guns';
 import { createIntro } from './cinema/intro';
 import { keepTime, startOf } from './cinema/timeline';
 import { createInput } from './input';
 import { clampDt } from './loop';
 import { createCreatureView } from './render/creatureView';
 import { createEffects } from './render/effects';
+import { createFireworks } from './render/fireworks';
 import { createGunView } from './render/gunView';
 import { createKillcam } from './render/killcam';
 import { createPost } from './render/post';
@@ -22,6 +23,8 @@ import { loadSettings, saveSettings } from './ui/settings';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('view');
+/** Per gun: how hard firing shakes the view, the colour of its light, and how bright. */
+const KICK: Record<GunId, [shake: number, color: number, power: number]> = { shotgun: [0.5, 0xff9a48, 6], minigun: [0.07, 0xff9a48, 2.2], sniper: [0.6, 0xb080ff, 6], rocket: [0.55, 0xff9a48, 5], lightning: [0.045, 0x60a0ff, 2], plasma: [0.12, 0x50ff70, 2.6], railgun: [0.95, 0x80c8ff, 11], blackhole: [0.5, 0xc080ff, 5] };
 
 function start(): void {
   const renderer = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false, stencil: false });
@@ -30,9 +33,9 @@ function start(): void {
   // A snapshot of the neon city becomes the reflection on gun metal and the bullet.
   const pm = new THREE.PMREMGenerator(renderer); camera.position.set(0, 3, 0); const env = pm.fromScene(scene, 0, 0.1, 700, { position: new THREE.Vector3(0, 4, 0) }).texture;
   scene.environment = env; scene.environmentIntensity = 0.55;
-  const creatures = createCreatureView(scene), gun = createGunView(camera, env), effects = createEffects(scene), killcam = createKillcam(scene, env), post = createPost(renderer, scene, camera, weak ? 0 : 2), sounds = createSounds(), hud = createHud($('hud'), $<HTMLCanvasElement>('lens')), input = createInput(canvas);
+  const creatures = createCreatureView(scene), gun = createGunView(camera, env), effects = createEffects(scene), killcam = createKillcam(scene, env), post = createPost(renderer, scene, camera, weak ? 0 : 2), fireworks = createFireworks(renderer, world, env, post), sounds = createSounds(), hud = createHud($('hud'), $<HTMLCanvasElement>('lens')), input = createInput(canvas);
 
-  let game = createGame(), mode: 'playing' | 'film' | Screen = 'start', filming = false, scope = 0, freeze = 0, shake = 0, hurt = 0, flash = 0, speed = 0, time = 0, deathTilt = 0, endIn = 0, held: GameEvent[] | null = null, heldIds = new Set<number>(), bot: ((g: Game, dt: number) => Input & { scope: boolean }) | null = null;
+  let game = createGame(), mode: 'playing' | 'film' | Screen = 'start', filming = false, scope = 0, freeze = 0, shake = 0, hurt = 0, flash = 0, speed = 0, time = 0, deathTilt = 0, endIn = 0, slow = 0, rush = 0, held: GameEvent[] | null = null, heldIds = new Set<number>(), bot: ((g: Game, dt: number) => Input & { scope: boolean }) | null = null;
   const NONE: GameEvent[] = [], v = new THREE.Vector3(), muzzleAt = new THREE.Vector3(), portAt = new THREE.Vector3(), right = new THREE.Vector3(), lastPos = new THREE.Vector3();
 
   const intro = createIntro(renderer, world, env, post, new THREE.Vector3(game.player.pos.x, EYE, game.player.pos.z)); let seen = false;
@@ -56,7 +59,7 @@ function start(): void {
   document.addEventListener('mousedown', () => { if (mode === 'film' && intro.time > 0.4) endFilm(true); });
   const menu = createMenu($('menu'), settings, {
     play: () => void play(), change: s => saveSettings(s),
-    retry() { if (mode === 'won') game = createGame(); else restartWave(game); killcam.stop(); held = null; heldIds.clear(); deathTilt = 0; hurt = 0; hud.reset(); input.aim(0, 0); mode = 'start'; void play(); },
+    retry() { if (mode === 'won') game = createGame(); else restartWave(game); killcam.stop(); held = null; heldIds.clear(); deathTilt = 0; hurt = slow = rush = 0; hud.reset(); input.aim(0, 0); mode = 'start'; void play(); },
   });
   const pause = () => { if (mode === 'film' || (mode === 'playing' && endIn <= 0)) show('paused'); };
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !bot) pause(); });
@@ -70,10 +73,14 @@ function start(): void {
 
   /** Shows the results of what happened in the rules. */
   const deliver = (events: GameEvent[], quiet = false) => {
-    effects.events(events, muzzleAt, portAt, right, settings);
+    effects.events(events, muzzleAt, portAt, right, settings); fireworks.events(events, muzzleAt, settings);
     if (!quiet) sounds.play(events, { pos: game.player.pos, yaw: input.yaw });
     for (const e of events) {
-      if (e.type === 'fired') { shake = Math.min(1, shake + (e.gun === 'minigun' ? 0.07 : e.gun === 'sniper' ? 0.6 : 0.5)); world.muzzle.pos.copy(muzzleAt); world.muzzle.color.set(e.gun === 'sniper' ? 0xb080ff : 0xff9a48); world.muzzle.power = settings.flashes ? (e.gun === 'minigun' ? 2.2 : 6) : 0.6; }
+      if (e.type === 'fired') { const [s, color, power] = KICK[e.gun]; shake = Math.min(1, shake + s); if (e.gun === 'railgun') rush = 1; if (e.gun === 'lightning' && fireworks.arcing) continue; world.muzzle.pos.copy(muzzleAt); world.muzzle.color.set(color); world.muzzle.power = settings.flashes ? power : 0.6; world.muzzle.fade = 26; }
+      else if (e.type === 'blast') {
+        const d = Math.hypot(e.pos.x - game.player.pos.x, e.pos.z - game.player.pos.z), k = e.gun === 'plasma' ? 0.05 : e.gun === 'rocket' ? 1.1 : 1.6; shake = Math.min(1, shake + k / (1 + (d / 11) ** 2)); if (e.gun === 'plasma') continue;
+        if (e.kills) freeze = Math.max(freeze, 0.05); if (e.kills >= 4) slow = 1; if (e.gun === 'blackhole' && settings.flashes) flash = Math.max(flash, 0.3);
+      }
       else if (e.type === 'killed') {
         if (e.gun === 'shotgun' || e.gun === 'sniper') freeze = Math.max(freeze, 0.045);
         const d = Math.hypot(e.pos.x - game.player.pos.x, e.pos.z - game.player.pos.z); if (d < 4.5 && !e.fell) { hud.lensBlood(d < 2.5 ? 2.2 : 1, settings); shake = Math.min(1, shake + 0.2); }
@@ -96,11 +103,11 @@ function start(): void {
       if (k.impact) { const long = held?.find(e => e.type === 'longKill'); events = land(); sounds.impact(); if (long?.type === 'longKill') { hud.longShot(long.distance); effects.burst(v.set(long.pos.x, long.pos.y, long.pos.z).clone(), new THREE.Vector3(long.dir.x, long.dir.y, long.dir.z), long.kind, 11, settings); } }
       if (!killcam.active) { flash = settings.flashes ? 0.35 : 0; shake = 0.5; scope = 0; }
     } else if (mode === 'playing') {
-      sounds.slowMotion(false);
+      slow = Math.max(0, slow - dt / 1.1); const rate = 1 - 0.8 * Math.min(1, slow * 2.2); sounds.slowMotion(slow > 0.2);
       if (freeze > 0) { freeze -= dt; worldDt = 0; }
       else {
-        const b = bot?.(game, dt); if (b) input.aim(b.yaw, b.pitch); const i = b ?? input.read(game.current); wantScope = b ? b.scope : input.scope;
-        game.fullAmmo = settings.fullAmmo; const got = endIn > 0 ? NONE : stepGame(game, i, dt, Math.random), long = got.find(e => e.type === 'longKill');
+        worldDt = dt * rate; cine.shift = slow * 0.35; const b = bot?.(game, dt); if (b) input.aim(b.yaw, b.pitch); const i = b ?? input.read(game.current); wantScope = b ? b.scope : input.scope;
+        game.fullAmmo = settings.fullAmmo; const got = endIn > 0 ? NONE : stepGame(game, i, worldDt, Math.random), long = got.find(e => e.type === 'longKill');
         if (long?.type === 'longKill') {
           const now = got.filter(e => e.type === 'fired'); held = got.filter(e => e.type !== 'fired'); heldIds = new Set(held.flatMap(e => (e.type === 'killed' ? [e.id] : [])));
           sounds.play(now, { pos: game.player.pos, yaw: input.yaw }); killcam.start(long); events = NONE; scope = 0;
@@ -111,13 +118,13 @@ function start(): void {
 
     const p = game.player.pos; v.set(p.x, 0, p.z); if (dt > 0 && worldDt > 0 && !cinema) { speed += (Math.min(9, v.distanceTo(lastPos) / dt) - speed) * Math.min(1, dt * 12); } lastPos.copy(v);
     scope += ((wantScope && game.current === 'sniper' && game.guns.sniper.reloadLeft === 0 ? 1 : 0) - scope) * Math.min(1, dt * 15); if (scope < 0.001) scope = 0;
-    shake *= Math.exp(-dt * 7); hurt *= Math.exp(-dt * 2.6); flash *= Math.exp(-dt * 9);
+    shake *= Math.exp(-dt * 7); hurt *= Math.exp(-dt * 2.6); flash *= Math.exp(-dt * 9); rush *= Math.exp(-dt * 6);
     if (mode === 'start') { const a = time * 0.045 + 0.35; camera.position.set(Math.sin(a) * 4.5, 2.6 + Math.sin(time * 0.2) * 0.4, 10); camera.rotation.set(0.12, Math.sin(time * 0.06) * 0.35 - 0.12, 0, 'YXZ'); camera.fov = 66; camera.updateProjectionMatrix(); gun.root.visible = false; }
     else if (!cinema) {
       const s = settings.shake ? shake * shake * 0.05 : 0, n = (k: number) => Math.sin(time * 61 * k + k * 7) * s;
       camera.position.set(p.x, p.y + EYE + Math.sin(time * 9) * 0.02 * Math.min(1, speed / 6) - deathTilt * 1.2, p.z);
       camera.rotation.set(input.pitch + n(1) + shake * 0.012 * (settings.shake ? 1 : 0), input.yaw + n(1.31), n(0.83) + deathTilt * 0.9, 'YXZ');
-      const fov = 80 - 60 * scope + Math.min(4, Math.max(0, speed - 6) * 1.6); if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+      const fov = 80 - 60 * scope + rush * 7 + Math.min(4, Math.max(0, speed - 6) * 1.6); if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
       gun.root.visible = true;
     } else gun.root.visible = false;
 
@@ -125,11 +132,11 @@ function start(): void {
     camera.updateMatrixWorld(true); gun.muzzle.getWorldPosition(muzzleAt); gun.port.getWorldPosition(portAt); right.setFromMatrixColumn(camera.matrixWorld, 0);
     if (scope > 0.85) muzzleAt.set(p.x, p.y + EYE - 0.12, p.z).addScaledVector(camera.getWorldDirection(v), 0.8);
     creatures.update(game, events, worldDt, settings, heldIds); creatures.each((pos, n) => effects.drip(pos, n, worldDt, settings));
-    effects.update(worldDt, camera, innerHeight * scale); world.update(dt, worldDt, cinema ? 1 : 0); if (world.lightning()) sounds.thunder();
+    effects.update(worldDt, camera, innerHeight * scale, game.holes); fireworks.update(game, worldDt, camera, innerHeight * scale, muzzleAt); world.update(dt, worldDt, cinema ? 1 : 0); if (world.lightning()) sounds.thunder();
     let range = 999; if (scope > 0.5) { const o = { x: p.x, y: p.y + EYE, z: p.z }, d = aimDirection(input.yaw, input.pitch); range = Math.min(hitCover(o, d), ...game.creatures.map(c => hitCreature(o, d, c)?.distance ?? 999)); }
     if (!$('hud').hidden) hud.update(game, events, dt, { yaw: input.yaw, scope, range, cinema });
     sounds.update(game, settings, mode === 'playing');
-    Object.assign(post.fx, { shift: cine.shift + hurt * 0.7 + shake * 0.25, blur: cine.blur, bars: cine.bars, hurt: Math.max(hurt * 0.8, game.player.hp < 35 && mode === 'playing' ? 0.35 + 0.15 * Math.sin(time * 6) : 0), flash, drain: mode === 'dead' ? 0.8 : deathTilt * 0.7 });
+    Object.assign(post.fx, { shift: cine.shift + hurt * 0.7 + shake * 0.25, blur: Math.max(cine.blur, rush > 0.05 ? rush * 0.5 : 0), bars: cine.bars, hurt: Math.max(hurt * 0.8, game.player.hp < 35 && mode === 'playing' ? 0.35 + 0.15 * Math.sin(time * 6) : 0), flash, drain: mode === 'dead' ? 0.8 : deathTilt * 0.7 });
     post.render(dt);
   }
 

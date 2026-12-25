@@ -14,7 +14,8 @@ const seeded = (s: number) => () => { s = (s * 1664525 + 1013904223) >>> 0; retu
 
 export interface World {
   scene: THREE.Scene; camera: THREE.PerspectiveCamera;
-  muzzle: { pos: THREE.Vector3; color: THREE.Color; power: number };
+  /** The one moving light. fade: how fast it dies; a gun flash is gone at once, an explosion lingers. */
+  muzzle: { pos: THREE.Vector3; color: THREE.Color; power: number; fade: number };
   /** worldDt slows with slow motion, slow runs 0 to 1. */
   update(dt: number, worldDt: number, slow: number): void;
   lightning(): boolean;
@@ -235,7 +236,7 @@ export function createWorld(renderer: THREE.WebGLRenderer): World {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(80, 1, 0.04, 700);
   camera.layers.enable(NO_REFLECT); scene.add(camera);
   scene.fog = new THREE.FogExp2(FOG, 0.0085);
-  const muzzle = { pos: new THREE.Vector3(), color: new THREE.Color(1, 0.6, 0.25), power: 0 };
+  const muzzle = { pos: new THREE.Vector3(), color: new THREE.Color(1, 0.6, 0.25), power: 0, fade: 26 };
   const u = {
     uTime: { value: 0 }, uBolt: { value: 0 }, uBoltDir: { value: new THREE.Vector3(0, 0.2, -1).normalize() }, uSlow: { value: 0 }, uFog: { value: FOG },
     uMuzzlePos: { value: muzzle.pos }, uMuzzleColor: { value: muzzle.color }, uMuzzlePower: { value: 0 }, uNoise: { value: noiseTexture() }, uWhite: { value: 0 },
@@ -267,7 +268,7 @@ export function createWorld(renderer: THREE.WebGLRenderer): World {
       u.uBolt.value = bolt; u.uWhite.value = film.white; hemi.intensity = 1.5 + bolt * 2.2 + film.white * 9; scene.environmentIntensity = 0.55 + film.white * 2.5;
       gate.scale.setScalar(Math.max(0.001, film.arrive)); giant.group.visible = film.arrive > 0.01; giant.group.position.y = -40 - (1 - film.arrive) * 190;
       giant.update(u.uTime.value);
-      muzzle.power *= Math.exp(-dt * 26); u.uMuzzlePower.value = muzzle.power;
+      muzzle.power *= Math.exp(-dt * muzzle.fade); u.uMuzzlePower.value = muzzle.power;
       flash.position.copy(muzzle.pos); flash.color.copy(muzzle.color); flash.intensity = muzzle.power * 14;
     },
   };
