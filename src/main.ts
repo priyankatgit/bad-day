@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { createSounds } from './audio/sounds';
 import { CREATURES, type CreatureKind } from './data/creatures';
 import { GUNS } from './data/guns';
+import { createIntro } from './cinema/intro';
+import { startOf } from './cinema/timeline';
 import { createInput } from './input';
 import { clampDt } from './loop';
 import { createCreatureView } from './render/creatureView';
@@ -30,22 +32,33 @@ function start(): void {
   scene.environment = env; scene.environmentIntensity = 0.55;
   const creatures = createCreatureView(scene), gun = createGunView(camera, env), effects = createEffects(scene), killcam = createKillcam(scene, env), post = createPost(renderer, scene, camera, weak ? 0 : 2), sounds = createSounds(), hud = createHud($('hud'), $<HTMLCanvasElement>('lens')), input = createInput(canvas);
 
-  let game = createGame(), mode: 'playing' | Screen = 'start', scope = 0, freeze = 0, shake = 0, hurt = 0, flash = 0, speed = 0, time = 0, deathTilt = 0, endIn = 0, held: GameEvent[] | null = null, heldIds = new Set<number>(), bot: ((g: Game, dt: number) => Input & { scope: boolean }) | null = null;
+  let game = createGame(), mode: 'playing' | 'film' | Screen = 'start', filming = false, scope = 0, freeze = 0, shake = 0, hurt = 0, flash = 0, speed = 0, time = 0, deathTilt = 0, endIn = 0, held: GameEvent[] | null = null, heldIds = new Set<number>(), bot: ((g: Game, dt: number) => Input & { scope: boolean }) | null = null;
   const NONE: GameEvent[] = [], v = new THREE.Vector3(), muzzleAt = new THREE.Vector3(), portAt = new THREE.Vector3(), right = new THREE.Vector3(), lastPos = new THREE.Vector3();
 
-  const show = (s: Screen, note = '') => { mode = s; input.enabled = false; input.clear(); $('hud').hidden = true; menu.show(s, game, note); if (document.pointerLockElement) document.exitPointerLock(); };
+  const intro = createIntro(renderer, world, env, post, new THREE.Vector3(game.player.pos.x, EYE, game.player.pos.z)); let seen = false;
+  const show = (s: Screen, note = '') => { mode = s; input.enabled = false; input.clear(); $('hud').hidden = true; if (filming) sounds.film.hold(true); menu.show(s, game, note); if (document.pointerLockElement) document.exitPointerLock(); };
   const play = async () => {
     sounds.unlock();
     if (!bot) { try { await canvas.requestPointerLock(); } catch { show('paused', 'Click Resume to capture the mouse.'); return; } }
-    const fresh = mode === 'start'; mode = 'playing'; input.enabled = true; menu.hide(); $('hud').hidden = false; if (fresh) hud.wave(game.wave);
+    if (filming || !seen) { if (!filming) { seen = filming = true; sounds.film.rain(0); } sounds.film.hold(false); mode = 'film'; menu.hide(); return; }
+    begin(mode === 'start');
   };
+  const begin = (fresh: boolean) => {
+    mode = 'playing'; input.enabled = true; menu.hide(); $('hud').hidden = false; if (fresh) hud.wave(game.wave);
+  };
+  /** Film over or skipped: the camera is already inside the hero's head. */
+  const endFilm = (skipped: boolean) => {
+    if (!filming) return; filming = false; intro.finish(); sounds.film.end(skipped ? 0.7 : 2.4); sounds.film.rain(1); camera.fov = 80; camera.updateProjectionMatrix(); input.aim(0, 0); flash = settings.flashes ? 0.5 : 0; shake = 0.5; begin(true);
+  };
+  window.addEventListener('keydown', e => { if (mode === 'film' && !e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); endFilm(true); } });
+  document.addEventListener('mousedown', () => { if (mode === 'film' && intro.time > 0.4) endFilm(true); });
   const menu = createMenu($('menu'), settings, {
     play: () => void play(), change: s => saveSettings(s),
     retry() { if (mode === 'won') game = createGame(); else restartWave(game); killcam.stop(); held = null; heldIds.clear(); deathTilt = 0; hurt = 0; hud.reset(); input.aim(0, 0); mode = 'start'; void play(); },
   });
-  const pause = () => { if (mode === 'playing' && endIn <= 0) show('paused'); };
+  const pause = () => { if (mode === 'film' || (mode === 'playing' && endIn <= 0)) show('paused'); };
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !bot) pause(); });
-  document.addEventListener('pointerlockerror', () => { if (mode === 'playing') show('paused', 'Click Resume to capture the mouse.'); });
+  document.addEventListener('pointerlockerror', () => { if (mode === 'playing' || mode === 'film') show('paused', 'Click Resume to capture the mouse.'); });
   window.addEventListener('blur', () => { if (!bot) pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && !bot) pause(); });
   document.addEventListener('mousemove', e => { if (mode === 'playing' && document.pointerLockElement) input.look(e.movementX, e.movementY, settings.sensitivity * camera.fov / 80); });
   document.addEventListener('mousedown', () => { if (mode === 'playing' && killcam.active && killcam.time > 0.3) skip(); });
@@ -71,6 +84,10 @@ function start(): void {
   const skip = () => { const e = land(); hud.update(game, e, 0, { yaw: input.yaw, scope: 0, range: 999, cinema: false }); creatures.update(game, e, 0, settings); killcam.stop(); };
 
   function frame(raw: number): void {
+    if (filming) {
+      const dt = mode === 'film' ? Math.min(raw, 0.1) : 0, city = startOf('white'); time += dt; gun.root.visible = false; if (mode === 'film') sounds.film.rain(intro.time < city ? 0 : 0.7); sounds.update(game, settings, false);
+      if (intro.update(dt, settings.flashes, sounds.film.cue)) endFilm(false); else { if (intro.time > city) world.update(dt, dt, 0); post.render(dt); return; }
+    }
     const dt = clampDt(raw); time += dt; let worldDt = dt, events = NONE, cinema = false, cine = { shift: 0, blur: 0, bars: 0 }, wantScope = false;
     if (mode === 'playing' && killcam.active) {
       cinema = true; const k = killcam.update(dt, camera); worldDt = dt * k.scale; cine = k.fx; sounds.slowMotion(killcam.active);
@@ -128,7 +145,9 @@ function start(): void {
       get game() { return game; }, get mode() { return mode; }, get scale() { return scale; }, settings, input, killcam, guns: GUNS, times,
       gpu: () => { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); }, info: () => renderer.info,
       async bot(skill = 1) { bot = (await import('./dev/bot')).createBot(skill); if (mode === 'dead' || mode === 'won') restartWave(game); mode = 'start'; await play(); },
-      human() { bot = null; }, hold(on: boolean) { manual = on; }, step(seconds: number) { manual = true; for (let i = 0; i < Math.round(seconds * 60); i++) frame(1 / 60); },
+      human() { bot = null; }, intro,
+      /** Shows the film at one moment, after running a little way up to it. */
+      film(t: number, lead = 0.5) { manual = true; bot = () => ({ moveX: 0, moveZ: 0, yaw: 0, pitch: 0, fire: false, reload: false, jump: false, sprint: false, gun: null, scope: false }); seen = filming = true; mode = 'film'; menu.hide(); intro.seek(Math.max(0, t - lead)); const n = Math.max(1, Math.round(Math.min(t, lead) * 30)); for (let i = 0; i < n; i++) frame(Math.min(t, lead) / n); }, hold(on: boolean) { manual = on; }, step(seconds: number) { manual = true; for (let i = 0; i < Math.round(seconds * 60); i++) frame(1 / 60); },
       wave(n: number) { game.wave = n; restartWave(game); }, world, post, renderer,
       /** Sets up a still scene: creatures by kind, x, z. */
       stage(list: [CreatureKind, number, number][], yaw = 0, pitch = 0) {

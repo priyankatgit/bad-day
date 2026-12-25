@@ -17,7 +17,13 @@ export interface World {
   /** worldDt slows with slow motion, slow runs 0 to 1. */
   update(dt: number, worldDt: number, slow: number): void;
   lightning(): boolean;
+  /** For the film. white: how much the sky lights up. arrive: how far the giant and the gate have come, 0 to 1. */
+  film: { white: number; arrive: number };
+  buildings: Building[];
+  /** k 0 stands, 1 is a burning stump. */
+  collapse(b: Building, k: number): void;
 }
+export interface Building { i: number; x: number; z: number; w: number; d: number; top: number }
 
 /** Repeating noise, so big surfaces need one lookup instead of heavy maths. Channels hold rising detail. */
 function noiseTexture(): THREE.DataTexture {
@@ -33,7 +39,7 @@ function bakedSky(renderer: THREE.WebGLRenderer, u: Record<string, THREE.IUnifor
   const m = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 20), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms: { ...u, uSky: { value: target.texture } },
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }`,
-    fragmentShader: `uniform samplerCube uSky; uniform float uBolt; uniform vec3 uBoltDir; varying vec3 vDir; void main(){ vec3 d = normalize(vDir); vec4 s = textureCube(uSky, vec3(-d.x, d.yz)); float near = pow(max(0., dot(normalize(d * vec3(1.,.4,1.)), uBoltDir)), 8.); gl_FragColor = vec4(s.rgb + vec3(.55,.62,1.) * uBolt * near * (.35 + 1.6 * s.a), 1.); }`,
+    fragmentShader: `uniform samplerCube uSky; uniform float uBolt, uWhite; uniform vec3 uBoltDir; varying vec3 vDir; void main(){ vec3 d = normalize(vDir); vec4 s = textureCube(uSky, vec3(-d.x, d.yz)); float near = pow(max(0., dot(normalize(d * vec3(1.,.4,1.)), uBoltDir)), 8.); gl_FragColor = vec4(s.rgb + vec3(.55,.62,1.) * uBolt * near * (.35 + 1.6 * s.a) + vec3(1.5,1.6,1.9) * uWhite * (.5 + 1.2 * s.a) * (1. + 5. * uWhite * smoothstep(.75, 1., dot(d, normalize(vec3(0.,.55,-1.))))), 1.); }`,
   }));
   m.frustumCulled = false; m.renderOrder = 10; return m;
 }
@@ -66,19 +72,21 @@ function sky(u: Record<string, THREE.IUniform>): THREE.Mesh {
   return mesh;
 }
 
-function skyline(u: Record<string, THREE.IUniform>): THREE.InstancedMesh {
-  const rnd = seeded(7), list: THREE.Matrix4[] = [];
+const euler = new THREE.Euler(), pose = new THREE.Matrix4();
+const standing = (b: Building, k: number) => { const top = b.top - (b.top + 26) * 0.72 * k * k, h = top + 130, s = b.i % 2 ? 1 : -1; return pose.compose(new THREE.Vector3(b.x + s * k * 2, top - h / 2, b.z), new THREE.Quaternion().setFromEuler(euler.set(k * 0.05, 0, s * k * 0.07)), new THREE.Vector3(b.w, h, b.d)); };
+
+function skyline(u: Record<string, THREE.IUniform>): { mesh: THREE.InstancedMesh; list: Building[] } {
+  const rnd = seeded(7), list: Building[] = [];
   while (list.length < 330) {
     const a = rnd() * Math.PI * 2, r = 48 + Math.pow(rnd(), 1.4) * 330, x = Math.cos(a) * r, z = Math.sin(a) * r;
     if ((Math.abs(x) < 26 + Math.max(0, -z - 130) * 0.25 && z < 0) || r < 64) continue;
     const w = 12 + rnd() * 20, d = 12 + rnd() * 20, top = r < 85 ? -14 + rnd() * 34 : -10 + rnd() * rnd() * 120;
-    const h = top + 130;
-    list.push(new THREE.Matrix4().compose(new THREE.Vector3(x, top - h / 2, z), new THREE.Quaternion(), new THREE.Vector3(w, h, d)));
+    list.push({ i: 0, x, z, w, d, top });
   }
   const mat = new THREE.ShaderMaterial({
     uniforms: u,
     vertexShader: `varying vec3 vP, vN; varying float vS; void main(){ vec4 w = instanceMatrix * vec4(position, 1.); vP = w.xyz; vN = normal; vS = fract(instanceMatrix[3][0] * .137 + instanceMatrix[3][2] * .071); gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `${NOISE} varying vec3 vP, vN; varying float vS; uniform float uTime, uBolt; uniform vec3 uFog;
+    fragmentShader: `${NOISE} varying vec3 vP, vN; varying float vS; uniform float uTime, uBolt, uWhite; uniform vec3 uFog;
     void main(){
       vec2 uv = abs(vN.x) > .5 ? vP.zy : vP.xy; vec2 g = uv / vec2(1.7, 2.6); vec2 id = floor(g), f = fract(g);
       float win = step(.16, f.x) * step(f.x, .84) * step(.22, f.y) * step(f.y, .8) * step(abs(vN.y), .5);
@@ -88,13 +96,14 @@ function skyline(u: Record<string, THREE.IUniform>): THREE.InstancedMesh {
       vec3 col = vec3(.014,.014,.028) + win * vec3(.012,.016,.03) + win * lit * warm * (.35 + 1.1 * fract(r * 37.));
       float edge = step(.5, abs(vN.y)); col += edge * vec3(.02,.01,.03) + uBolt * vec3(.05,.06,.1) * (1. - edge * .3);
       float dist = length(vP - cameraPosition); float fog = 1. - exp(-pow(dist * .0052, 1.35)); fog = max(fog, smoothstep(-12., -85., vP.y));
-      gl_FragColor = vec4(mix(col, uFog * (1. + uBolt), fog * .93), 1.);
+      gl_FragColor = vec4(mix(col, uFog * (1. + uBolt) + vec3(1.1,1.15,1.3) * uWhite, fog * (.93 - .35 * uWhite)), 1.);
     }`,
   });
   const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, list.length);
-  list.forEach((m, i) => mesh.setMatrixAt(i, m));
+  // Nearest first, so hidden walls behind them cost nothing.
+  list.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)).forEach((b, i) => { b.i = i; mesh.setMatrixAt(i, standing(b, 0)); });
   mesh.frustumCulled = false;
-  return mesh;
+  return { mesh, list };
 }
 
 function sign(lines: string[], color: string, w: number, h: number, font = 150): THREE.Mesh {
@@ -270,9 +279,10 @@ export function createWorld(renderer: THREE.WebGLRenderer): World {
   const muzzle = { pos: new THREE.Vector3(), color: new THREE.Color(1, 0.6, 0.25), power: 0 };
   const u = {
     uTime: { value: 0 }, uBolt: { value: 0 }, uBoltDir: { value: new THREE.Vector3(0, 0.2, -1).normalize() }, uSlow: { value: 0 }, uFog: { value: FOG },
-    uMuzzlePos: { value: muzzle.pos }, uMuzzleColor: { value: muzzle.color }, uMuzzlePower: { value: 0 }, uNoise: { value: noiseTexture() },
+    uMuzzlePos: { value: muzzle.pos }, uMuzzleColor: { value: muzzle.color }, uMuzzlePower: { value: 0 }, uNoise: { value: noiseTexture() }, uWhite: { value: 0 },
   };
-  scene.add(bakedSky(renderer, u), skyline(u), floor(u), rain(u), portal(u));
+  const city = skyline(u), gate = portal(u), film = { white: 0, arrive: 1 };
+  scene.add(bakedSky(renderer, u), city.mesh, floor(u), rain(u), gate);
   const drop = drops(u); scene.add(drop);
   const giant = colossus(); scene.add(giant.group);
   furniture(scene);
@@ -284,7 +294,8 @@ export function createWorld(renderer: THREE.WebGLRenderer): World {
 
   let next = 5, bolt = 0, struck = false;
   return {
-    scene, camera, muzzle,
+    scene, camera, muzzle, film, buildings: city.list,
+    collapse(b, k) { city.mesh.setMatrixAt(b.i, standing(b, k)); city.mesh.instanceMatrix.needsUpdate = true; },
     lightning() { const s = struck; struck = false; return s; },
     update(dt, worldDt, slow) {
       u.uTime.value += worldDt; u.uSlow.value = slow; drop.visible = slow > 0.01;
@@ -294,7 +305,8 @@ export function createWorld(renderer: THREE.WebGLRenderer): World {
         bolt = 0.8 + Math.random() * 0.8; next = Math.random() < 0.55 ? 0.09 + Math.random() * 0.12 : 6 + Math.random() * 9;
         if (next > 1) u.uBoltDir.value.set((Math.random() - 0.3) * 0.9, 0.15, -1).normalize();
       }
-      u.uBolt.value = bolt; hemi.intensity = 1.5 + bolt * 2.2;
+      u.uBolt.value = bolt; u.uWhite.value = film.white; hemi.intensity = 1.5 + bolt * 2.2 + film.white * 9; scene.environmentIntensity = 0.55 + film.white * 2.5;
+      gate.scale.setScalar(Math.max(0.001, film.arrive)); giant.group.visible = film.arrive > 0.01; giant.group.position.y = -40 - (1 - film.arrive) * 190;
       giant.update(u.uTime.value);
       muzzle.power *= Math.exp(-dt * 26); u.uMuzzlePower.value = muzzle.power;
       flash.position.copy(muzzle.pos); flash.color.copy(muzzle.color); flash.intensity = muzzle.power * 14;

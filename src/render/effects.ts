@@ -11,7 +11,7 @@ const HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
 
 interface Bit { pos: THREE.Vector3; vel: THREE.Vector3; rot: THREE.Quaternion; spin: THREE.Vector3; size: number; life: number; full: number }
 /** Fixed pool of moving bits. When full, the oldest is reused. */
-class Pool {
+export class Pool {
   mesh: THREE.InstancedMesh; bits: Bit[]; next = 0;
   private m = new THREE.Matrix4(); private s = new THREE.Vector3(); private q = new THREE.Quaternion(); private e = new THREE.Euler(); private up = new THREE.Vector3(0, 0, 1); private d = new THREE.Vector3();
   constructor(scene: THREE.Scene, geo: THREE.BufferGeometry, mat: THREE.Material, readonly max: number, readonly o: { gravity: number; bounce: number; stretch: number; drag: number; rest?: number; onFloor?: (b: Bit) => void }) {

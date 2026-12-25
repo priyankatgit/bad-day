@@ -123,6 +123,13 @@ const MAKE: Record<CreatureKind, () => Rig> = {
   splitterling: () => { const r = splitterRig(); r.body.parent!.scale.setScalar(0.46); return r; },
 };
 
+export interface Actor { root: THREE.Group; act(dt: number, o?: { speed?: number; yell?: number; eye?: number }): void }
+/** A creature outside the game rules, for the film. */
+export function createActor(kind: CreatureKind): Actor {
+  const r = MAKE[kind](), c: Creature = { id: 0, kind, pos: { x: 0, y: 0, z: 0 }, facing: 0, push: { x: 0, y: 0, z: 0 }, velY: 0, hp: 1, attackIn: 0, falling: false, frozen: false, holdZ: 0, screamIn: 0 };
+  return { root: r.root, act(dt, o = {}) { const speed = o.speed ?? 0; r.time += dt * (3 + speed * 0.9); c.screamIn = 3 + (o.yell ?? 0); r.animate(c, speed, dt, r.time + r.phase); r.glow.color.copy(r.base).multiplyScalar(o.eye ?? 1); } };
+}
+
 /** Parts that fly off when a creature is torn apart. */
 export const partGeometry = {
   halfLeft: () => shared('half-1', () => splitterHalf(-1)), halfRight: () => shared('half1', () => splitterHalf(1)),
