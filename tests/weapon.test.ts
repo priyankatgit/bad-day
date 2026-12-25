@@ -6,7 +6,7 @@ import { COVER } from '../src/data/arena';
 
 const { shotgun: SHOTGUN, minigun: MINIGUN, sniper: SNIPER } = GUNS;
 
-test('fires at once, then waits 0.8 s', () => {
+test('fires at once, then waits for the pump', () => {
   const w = createWeapon(SHOTGUN);
   expect(stepWeapon(w, SHOTGUN, true, false, 0.05)).toContain('fired');
   expect(stepWeapon(w, SHOTGUN, true, false, 0.05)).toEqual([]);
@@ -46,12 +46,12 @@ test('minigun overheats, stops, then recovers', () => {
   for (let i = 0; i < 100; i++) stepWeapon(w, MINIGUN, false, false, 0.05);
   expect(w.overheated).toBe(false); expect(w.heat).toBe(0);
 });
-test('9 unit-length pellets stay inside the 4 degree cone', () => {
+test('9 unit-length pellets stay inside the spread cone', () => {
   const dirs = pelletDirections({ x: 0, y: 0, z: -1 }, SHOTGUN, Math.random);
   expect(dirs).toHaveLength(9);
   for (const d of dirs) {
     expect(Math.hypot(d.x, d.y, d.z)).toBeCloseTo(1);
-    expect(-d.z).toBeGreaterThanOrEqual(Math.cos(4 * Math.PI / 180) - 1e-6);
+    expect(-d.z).toBeGreaterThanOrEqual(Math.cos(SHOTGUN.spreadDeg * Math.PI / 180) - 1e-6);
   }
 });
 test('pellets aimed straight up or down are still valid', () => {

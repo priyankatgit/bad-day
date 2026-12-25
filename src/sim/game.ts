@@ -1,5 +1,5 @@
 import { BRIDGE, ROOF } from '../data/arena';
-import { BRIDGE_SPEED, CREATURES, SCREAM_INTERVAL, SCREAM_SPEED, STALKER_VIEW, type CreatureKind } from '../data/creatures';
+import { BRIDGE_SPEED, CREATURES, KILL_HEAL, SCREAM_INTERVAL, SCREAM_SPEED, STALKER_VIEW, type CreatureKind } from '../data/creatures';
 import { GUNS, GUN_ORDER, SWITCH_TIME, type GunId } from '../data/guns';
 import { BREAK_SECONDS, LONG_KILL, WAVES } from '../data/waves';
 import { hitCover, hitCreature } from './hit';
@@ -77,7 +77,7 @@ function spawn(g: Game, dt: number, rng: Rng): void {
   const kind = g.queue.shift()!;
   const side = kind === 'screamer' ? 'bridge' : w.sides[Math.floor(rng() * w.sides.length)];
   const along = (rng() * 2 - 1) * (ROOF - 2), out = ROOF + 0.6;
-  const pos = side === 'bridge' ? { x: (rng() * 2 - 1) * 3, y: 0, z: kind === 'screamer' ? -125 : -95 - rng() * 30 }
+  const pos = side === 'bridge' ? { x: (rng() * 2 - 1) * 3, y: 0, z: kind === 'screamer' ? -125 : -80 - rng() * 45 }
     : side === 'north' ? { x: along, y: -3, z: -out }
     : side === 'east' ? { x: out, y: -3, z: along } : { x: -out, y: -3, z: along };
   g.creatures.push(makeCreature(g, kind, pos, rng));
@@ -86,6 +86,7 @@ function spawn(g: Game, dt: number, rng: Rng): void {
 function kill(g: Game, c: Creature, dir: Vec3, gun: GunId | null, weak: boolean, fell: boolean, events: GameEvent[], rng: Rng): void {
   g.creatures.splice(g.creatures.indexOf(c), 1);
   g.stats.kills++;
+  if (g.player.hp > 0 && g.player.hp < 100) g.player.hp = Math.min(100, g.player.hp + KILL_HEAL);
   if (fell) g.stats.thrown++;
   events.push({ type: 'killed', id: c.id, kind: c.kind, pos: { ...c.pos }, dir: { ...dir }, gun, weak, fell });
   if (fell) return;

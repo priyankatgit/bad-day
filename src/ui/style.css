@@ -1,0 +1,36 @@
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #06040c; color: #f4eef2; font-family: "Bahnschrift", "DIN Alternate", "Arial Narrow", sans-serif; user-select: none; }
+[hidden] { display: none !important; }
+#view, #lens, #hud, #menu { position: fixed; inset: 0; width: 100%; height: 100%; }
+#lens, #hud { pointer-events: none; }
+#hud > * { position: absolute; }
+.cross { left: 50%; top: 50%; width: 0; height: 0; }
+.cross i { position: absolute; background: #fff; box-shadow: 0 0 4px #000a; }
+.cross i:nth-child(1), .cross i:nth-child(2) { width: 9px; height: 2px; top: -1px; }
+.cross i:nth-child(3), .cross i:nth-child(4) { width: 2px; height: 9px; left: -1px; }
+.cross i:nth-child(1) { left: calc(-9px - var(--gap)); } .cross i:nth-child(2) { left: var(--gap); }
+.cross i:nth-child(3) { top: calc(-9px - var(--gap)); } .cross i:nth-child(4) { top: var(--gap); }
+.mark { left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px; opacity: 0; }
+.mark::before, .mark::after { content: ""; position: absolute; left: 50%; top: 0; width: 3px; height: 100%; margin-left: -1.5px; background: linear-gradient(currentColor 32%, transparent 32% 68%, currentColor 68%); }
+.mark::before { transform: rotate(45deg); } .mark::after { transform: rotate(-45deg); }
+.ammo { right: 44px; bottom: 34px; text-align: right; line-height: 1; }
+.ammo b { font-size: 76px; font-weight: 700; font-variant-numeric: tabular-nums; } .ammo span { font-size: 20px; opacity: .65; margin-left: 6px; }
+.ammo p { font-size: 15px; letter-spacing: .06em; margin-top: 6px; color: #ff6aa8; } .ammo small { font-size: 13px; opacity: .65; }
+.heat { height: 4px; width: 190px; margin: 8px 0 0 auto; background: #fff2; } .heat i { display: block; height: 100%; margin-left: auto; background: linear-gradient(90deg, #ff3b1f, #ffb547); }
+.low b { color: #ff4a55; }
+.health { left: 44px; bottom: 38px; width: 270px; } .health b { font-size: 44px; font-variant-numeric: tabular-nums; }
+.bar { height: 8px; background: #fff2; transform: skewX(-24deg); overflow: hidden; } .bar i { display: block; height: 100%; background: #f4eef2; transition: width .15s; } .hurt .bar i { background: #ff3344; }
+.guns { left: 50%; bottom: 34px; transform: translateX(-50%); display: flex; gap: 8px; font-size: 14px; } .guns span { padding: 6px 13px; background: #0007; opacity: .55; white-space: nowrap; } .guns span.on { opacity: 1; background: #ff2e88; color: #120310; font-weight: 700; }
+.wave { left: 44px; top: 32px; font-size: 26px; font-weight: 700; line-height: 1.25; } .wave small { display: block; font-size: 16px; font-weight: 400; opacity: .75; }
+.combo { right: 44px; top: 28px; text-align: right; font: italic 700 60px/0.95 Impact, "Arial Black", sans-serif; color: #ffcf4a; text-shadow: 0 0 22px #ff5a00a0; transform-origin: 100% 0; } .combo small { display: block; font-size: 21px; color: #fff; }
+.big { left: 0; right: 0; top: 25%; text-align: center; font: 400 clamp(48px, 8.4vw, 150px)/0.92 Impact, "Arial Black", sans-serif; opacity: 0; text-shadow: 0 0 50px #ff2e88b0; } .big small { display: block; font: 400 clamp(17px, 1.7vw, 28px)/1.4 "Bahnschrift", "Arial Narrow", sans-serif; margin-top: 10px; }
+.shotline { left: 0; right: 0; bottom: 16%; text-align: center; font: 400 clamp(38px, 5.6vw, 96px)/1 Impact, "Arial Black", sans-serif; opacity: 0; } .shotline small { display: block; font: 400 22px/1.6 "Bahnschrift", "Arial Narrow", sans-serif; }
+.from { left: 50%; top: 50%; width: 0; height: 0; } .from i { position: absolute; left: -70px; top: -190px; width: 140px; height: 26px; border-radius: 50%; border-top: 7px solid #ff2436; filter: drop-shadow(0 0 7px #f00); }
+.scope { inset: 0; background: radial-gradient(circle at center, transparent 0 calc(38vh - 2px), #000 38vh); } .scope::before, .scope::after { content: ""; position: absolute; background: #0d0512; } .scope::before { left: 50%; top: 12vh; bottom: 12vh; width: 1.5px; } .scope::after { top: 50%; left: calc(50% - 38vh); width: 76vh; height: 1.5px; }
+.scope i { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #ff2e88; box-shadow: 0 0 9px #ff2e88; } .scope span { position: absolute; left: calc(50% + 20px); top: calc(50% + 15px); font-size: 16px; color: #ffb3d4; font-variant-numeric: tabular-nums; }
+#menu { display: flex; align-items: center; padding: 5vh 7vw; background: linear-gradient(90deg, #06040ce8, #06040c70 48%, transparent 78%); }
+#menu section { width: min(530px, 100%); max-height: 90vh; overflow: auto; scrollbar-width: thin; }
+#menu h1 { font: 400 clamp(76px, 12.5vw, 200px)/0.83 Impact, "Arial Black", sans-serif; text-shadow: 0 0 60px #ff2e8890; } #menu p { font-size: 20px; line-height: 1.45; margin: 20px 0; max-width: 34ch; color: #dcd0dc; }
+#menu button { font: 700 25px "Bahnschrift", "Arial Narrow", sans-serif; padding: 15px 42px; border: 0; background: #ff2e88; color: #14020c; cursor: pointer; } #menu button:hover { background: #fff; } #menu :focus-visible { outline: 3px solid #28d7ff; outline-offset: 3px; }
+#menu dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; margin-top: 26px; font-size: 16px; color: #cdbfd0; } #menu dt { color: #fff; font-weight: 700; } #menu .stats { font-size: 21px; } #menu .stats dd { font-variant-numeric: tabular-nums; }
+#menu fieldset { border: 0; padding: 0; margin-top: 26px; display: grid; gap: 11px; font-size: 16px; } #menu label { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 12px; } #menu input[type=range] { accent-color: #ff2e88; width: 100%; } #menu input[type=checkbox] { accent-color: #ff2e88; width: 20px; height: 20px; } #menu select { font: inherit; padding: 6px; background: #1b1424; color: #fff; border: 1px solid #ffffff30; }

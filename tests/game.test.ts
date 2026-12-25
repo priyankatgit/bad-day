@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from 'vitest';
 import { createGame, restartWave, stepGame, type Creature, type Game, type GameEvent } from '../src/sim/game';
-import { CREATURES, type CreatureKind } from '../src/data/creatures';
+import { CREATURES, KILL_HEAL, type CreatureKind } from '../src/data/creatures';
 import { WAVES } from '../src/data/waves';
 import type { Input } from '../src/sim/types';
 import { idle, seeded } from './helpers';
@@ -41,8 +41,8 @@ test('close blast pushes back', () => {
   run(0.05, { fire: true, ...aimAt(c) }); run(0.15);
   expect(c.pos.z).toBeLessThan(-3.3);
 });
-test('shotgun stops at the nearest creature, sniper goes through', () => {
-  const near = add('splitter', 0, -4); const far = add('splitter', 0, -7); near.hp = far.hp = 1000;
+test('shotgun stops at the second creature, sniper goes through', () => {
+  const near = add('splitter', 0, -4); add('splitter', 0, -5.5).hp = 1000; const far = add('splitter', 0, -7); near.hp = far.hp = 1000;
   run(0.05, { fire: true, ...aimAt(near, 0.9) });
   expect(near.hp).toBeLessThan(1000); expect(far.hp).toBe(1000);
   g.current = 'sniper'; g.switchLeft = 0;
@@ -51,7 +51,13 @@ test('shotgun stops at the nearest creature, sniper goes through', () => {
 });
 test('attack respects its interval', () => {
   add('splitter', 0, -1.2); run(2.55);
-  expect(g.player.hp).toBe(70);
+  expect(g.player.hp).toBe(100 - 3 * CREATURES.splitter.damage);
+});
+test('every kill gives some health back, up to full', () => {
+  const c = add('splitterling', 0, -4); c.hp = 1; g.player.hp = 50; g.player.sinceHit = 0;
+  run(0.05, { fire: true, ...aimAt(c, 0.3) }); expect(g.player.hp).toBe(50 + KILL_HEAL);
+  const d = add('splitterling', 0, -4); d.hp = 1; g.player.hp = 99; g.guns.shotgun.cooldown = 0;
+  run(0.05, { fire: true, ...aimAt(d, 0.3) }); expect(g.player.hp).toBe(100);
 });
 test('a hard shove throws a creature off the roof to its death', () => {
   const c = add('splitter', 0, 19.5); c.hp = 1000; c.push = { x: 0, y: 0, z: 14 };
