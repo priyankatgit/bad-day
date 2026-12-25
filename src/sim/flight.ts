@@ -1,4 +1,5 @@
 import type { Vec3 } from './types';
+import { add, dot, hitSphere, len, sub, toward, unit } from './vec';
 
 /** The helicopter over the city. Metres and seconds, y up, y 0 is the hero's roof. */
 export interface Box { x: number; z: number; w: number; d: number; /** Height of the top. */ h: number; /** Height of the underside, for bridges. Without it, it stands on the ground. */ low?: number }
@@ -23,8 +24,6 @@ export interface Flight {
 }
 type Rng = () => number;
 
-const add = (a: Vec3, b: Vec3, k: number): Vec3 => ({ x: a.x + b.x * k, y: a.y + b.y * k, z: a.z + b.z * k }), sub = (a: Vec3, b: Vec3): Vec3 => add(a, b, -1), len = (a: Vec3) => Math.hypot(a.x, a.y, a.z), unit = (a: Vec3): Vec3 => { const d = len(a) || 1; return { x: a.x / d, y: a.y / d, z: a.z / d }; }, dot = (a: Vec3, b: Vec3) => a.x * b.x + a.y * b.y + a.z * b.z;
-const toward = (v: Vec3, want: Vec3, k: number) => { v.x += (want.x - v.x) * k; v.y += (want.y - v.y) * k; v.z += (want.z - v.z) * k; };
 export const flightAim = (yaw: number, pitch: number): Vec3 => ({ x: -Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: -Math.cos(yaw) * Math.cos(pitch) });
 
 const fresh = (start: Vec3): Flight['heli'] => ({ pos: { ...start }, vel: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, roll: 0, nose: 0, hp: HELI.hp, sinceHit: 9, gunIn: 0, salvoIn: 0, side: 1, scrapeIn: 0 });
@@ -43,7 +42,6 @@ export function hitBoxes(boxes: Box[], o: Vec3, d: Vec3): number {
   return best;
 }
 const inside = (boxes: Box[], p: Vec3, r = 0) => boxes.find(b => p.y < b.h + r && p.y > (b.low ?? -400) - r && Math.abs(p.x - b.x) < b.w / 2 + r && Math.abs(p.z - b.z) < b.d / 2 + r);
-function hitSphere(o: Vec3, d: Vec3, c: Vec3, r: number): number { const m = sub(o, c), b = dot(m, d), k = dot(m, m) - r * r, disc = b * b - k; if (disc < 0 || (k > 0 && b > 0)) return Infinity; return Math.max(0, -b - Math.sqrt(disc)); }
 
 function hurtHeli(f: Flight, amount: number, events: FlightEvent[]): void {
   if (f.phase === 'dead' || f.phase === 'won') return; f.heli.hp = Math.max(0, f.heli.hp - amount); f.heli.sinceHit = 0; if (f.heli.hp <= 0) { f.phase = 'dead'; events.push({ type: 'crashed' }); }
