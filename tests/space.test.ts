@@ -8,6 +8,8 @@ let s: Space; let rng: () => number;
 /** Nobody else around, and nothing about to start. */
 beforeEach(() => { rng = seeded(); s = createSpace(); s.queue = 0; s.foes = []; s.phase = 'break'; s.phaseLeft = 999; });
 const run = (seconds: number, over: Partial<FlightInput> = {}) => { const out: SpaceEvent[] = []; for (let i = 0; i < Math.round(seconds * 60); i++) out.push(...stepSpace(s, { ...still, ...over }, 1 / 60, rng)); return out; };
+/** Time passes, and nobody dies of it. */
+const wait = (seconds: number) => { for (let i = 0; i < seconds; i++) { s.craft.hp = 100; run(1, { moveZ: -1 }); } };
 const add = (kind: SpaceFoeKind, x: number, y: number, z: number, hp = SPACE_FOES[kind].hp): SpaceFoe => { const c: SpaceFoe = { id: s.nextId++, kind, pos: { x, y, z }, vel: { x: 0, y: 0, z: 0 }, hp, fireIn: 99, turn: 0, away: 0, spot: 0 }; s.foes.push(c); return c; };
 const of = <T extends SpaceEvent['type']>(ev: SpaceEvent[], type: T) => ev.filter(e => e.type === type) as Extract<SpaceEvent, { type: T }>[];
 const speed = () => Math.hypot(s.craft.vel.x, s.craft.vel.y, s.craft.vel.z);
@@ -31,7 +33,7 @@ test('fighters come close, fire where you will be, and break away', () => {
 });
 test('health returns after quiet seconds', () => { s.craft.hp = 40; s.craft.sinceHit = 0; run(2); expect(s.craft.hp).toBe(40); run(8); expect(s.craft.hp).toBe(100); });
 test('running into the great ship bumps you off with a scratch', () => {
-  begin(2); run(14, { moveZ: -1 }); s.foes = s.foes.filter(c => c.kind === 'heart'); const f = s.flagship!; s.craft.pos = { x: f.pos.x, y: f.pos.y + 90, z: f.pos.z }; s.craft.vel = { x: 0, y: -100, z: 0 }; s.craft.hp = 100; const ev = run(1.2, { moveZ: 1, pitch: -1.4 });
+  begin(2); wait(14); s.foes = s.foes.filter(c => c.kind === 'heart'); const f = s.flagship!; s.craft.pos = { x: f.pos.x, y: f.pos.y + 90, z: f.pos.z }; s.craft.vel = { x: 0, y: -100, z: 0 }; s.craft.hp = 100; const ev = run(1.2, { moveZ: 1, pitch: -1.4 });
   expect(of(ev, 'bump').length).toBeGreaterThan(0); expect(s.craft.hp).toBeGreaterThan(40); const d = { x: s.craft.pos.x - f.pos.x, y: s.craft.pos.y - f.pos.y, z: s.craft.pos.z - f.pos.z }, along = d.x * Math.sin(f.yaw) + d.z * Math.cos(f.yaw); expect(Math.hypot(d.x - along * Math.sin(f.yaw), d.y, d.z - along * Math.cos(f.yaw))).toBeGreaterThan(HULL.radius);
 });
 test('nobody can fall through the door', () => { s.craft.pos = { x: 0, y: 0, z: DOOR.z + 260 }; run(8, { moveZ: 1 }); expect(Math.hypot(s.craft.pos.x - DOOR.x, s.craft.pos.y - DOOR.y, s.craft.pos.z - DOOR.z)).toBeGreaterThan(DOOR_R * 0.5); });
@@ -40,7 +42,7 @@ test('the first part is a swarm, and the door comes after it', () => {
   expect(downed).toBe(PARTS[0].darters); expect(s.part).toBe(1); expect(s.foes.filter(c => c.kind === 'anchor')).toHaveLength(ANCHORS.length);
 });
 test('fighters keep coming until the last anchor breaks', () => {
-  begin(1); run(12, { moveZ: -1 }); s.craft.hp = 100; expect(s.foes.filter(c => c.kind === 'darter').length).toBeGreaterThan(2);
+  begin(1); wait(12); s.craft.hp = 100; expect(s.foes.filter(c => c.kind === 'darter').length).toBeGreaterThan(2);
   const [a, b, c] = s.foes.filter(x => x.kind === 'anchor'); a.hp = b.hp = 0; run(0.1); expect(s.part).toBe(1); expect(s.phase).toBe('flying'); c.hp = 0; const ev = run(0.1); expect(of(ev, 'clear')).toHaveLength(1); expect(s.phase).toBe('break');
 });
 test('the great ship arrives with four hearts that travel along', () => {
@@ -48,10 +50,14 @@ test('the great ship arrives with four hearts that travel along', () => {
   for (const h of s.foes.filter(c => c.kind === 'heart')) { const w = heartAt(f, h.spot); expect(Math.hypot(h.pos.x - w.x, h.pos.y - w.y, h.pos.z - w.z)).toBeLessThan(1); }
 });
 test('putting out the last heart wins, and every fighter dies with it', () => {
-  begin(2); run(10, { moveZ: -1 }); s.craft.hp = 100; add('darter', 0, 60, -200); s.foes.filter(c => c.kind === 'heart').forEach(c => { c.hp = 0; }); const ev = run(0.1); expect(of(ev, 'won')).toHaveLength(1); expect(s.phase).toBe('won'); expect(s.foes).toHaveLength(0); expect(of(ev, 'down').some(e => e.kind === 'darter')).toBe(true);
+  begin(2); wait(10); s.craft.hp = 100; add('darter', 0, 60, -200); s.foes.filter(c => c.kind === 'heart').forEach(c => { c.hp = 0; }); const ev = run(0.1); expect(of(ev, 'won')).toHaveLength(1); expect(s.phase).toBe('won'); expect(s.foes).toHaveLength(0); expect(of(ev, 'down').some(e => e.kind === 'darter')).toBe(true);
   s.craft.hp = 1; run(3); expect(s.phase).toBe('won');
 });
 test('after being lost you begin the same part again, whole', () => {
   begin(1); s.craft.hp = 1; s.bolts.push({ id: 9999, pos: { ...s.craft.pos }, vel: { x: 0, y: 0, z: 0 }, age: 0 }); const ev = run(0.05); expect(of(ev, 'lost')).toHaveLength(1); expect(s.phase).toBe('dead');
   restartSpace(s); expect(s.part).toBe(1); expect(s.craft.hp).toBe(100); expect(s.phase).toBe('flying'); expect(s.bolts).toHaveLength(0); expect(s.foes.filter(c => c.kind === 'anchor')).toHaveLength(3);
+});
+test('the great ship is as wide as it looks: wings at the sides bump, open space above does not', () => {
+  const near = (x: number, y: number) => { const s = createSpace(); s.part = 2; restartSpace(s, () => 0.5); s.foes = s.foes.filter(c => c.kind !== 'darter'); s.queue = 0; const f = s.flagship!; f.pos = { x: 0, y: -10, z: -820 }; f.yaw = 0; s.craft.pos = { x: f.pos.x + x, y: f.pos.y + y, z: f.pos.z - 60 }; const at = { ...s.craft.pos }; stepSpace(s, { moveX: 0, moveZ: 0, lift: 0, yaw: 0, pitch: 0, guns: false, rockets: false }, 1 / 60, () => 0.5); return Math.hypot(s.craft.pos.x - at.x, s.craft.pos.y - at.y); };
+  expect(near(30, 0)).toBeGreaterThan(1); expect(near(-30, 0)).toBeGreaterThan(1); expect(near(0, 30)).toBeLessThan(0.5); expect(near(44, 0)).toBeLessThan(0.5);
 });
