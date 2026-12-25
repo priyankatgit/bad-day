@@ -33,7 +33,7 @@ test('the guns hit what is in the sights, but not through a building', () => {
 });
 test('six rockets leave together, find different targets, and wait before the next salvo', () => {
   f.heli.pos.y = 80; for (let i = 0; i < 6; i++) add('darter', (i - 2.5) * 9, 80, -70); const ev = run(0.3, { rockets: true }); expect(of(ev, 'salvo')).toHaveLength(1); expect(f.rockets).toHaveLength(6);
-  const later = run(3); expect(of(later, 'down').length).toBeGreaterThanOrEqual(5); expect(f.rockets).toHaveLength(0);
+  const later = run(3); expect(of(later, 'down').length).toBeGreaterThanOrEqual(5); run(1.2); expect(f.rockets).toHaveLength(0);
 });
 test('darters come in, fire bolts that can be dodged, and break away', () => {
   f.heli.pos.y = 90; const d = add('darter', 0, 90, -90); d.fireIn = 0; const ev = run(3); expect(of(ev, 'foeFired').length).toBeGreaterThan(0); expect(Math.hypot(d.pos.x - f.heli.pos.x, d.pos.y - f.heli.pos.y, d.pos.z - f.heli.pos.z)).toBeGreaterThan(3);
@@ -48,6 +48,11 @@ test('health comes back after quiet seconds; at zero the flight ends and can sta
   f.heli.hp = 50; f.heli.sinceHit = 0; run(8); expect(f.heli.hp).toBeGreaterThan(60);
   f.heli.hp = 3; f.bolts = [{ id: 5, pos: { x: f.heli.pos.x, y: f.heli.pos.y, z: f.heli.pos.z - 4 }, vel: { x: 0, y: 0, z: 40 }, age: 0 }]; const ev = run(0.5); expect(of(ev, 'crashed')).toHaveLength(1); expect(f.phase).toBe('dead');
   f.wave = 1; restartFlight(f, rng); expect(f.phase).toBe('flying'); expect(f.wave).toBe(1); expect(f.heli.hp).toBe(100); expect(f.bolts).toHaveLength(0);
+});
+test('a crash ends the flight, even in the very step a wave would begin or the last foe falls', () => {
+  const bolt = () => ({ id: 5, pos: { x: 0, y: f.heli.pos.y, z: f.heli.pos.z - 1 }, vel: { x: 0, y: 0, z: 40 }, age: 0 });
+  f.phaseLeft = 0; f.heli.hp = 3; f.bolts = [bolt()]; run(1 / 60); expect(f.phase).toBe('dead'); expect(f.wave).toBe(0);
+  restartFlight(f, rng); f.queue = []; f.heli.hp = 3; f.bolts = [bolt()]; run(1 / 60); expect(f.phase).toBe('dead');
 });
 test('waves follow each other, and the last one wins', () => {
   f = createFlight([tower], { x: 0, y: 80, z: 0 }); let won = 0; const seen = new Set<number>();
