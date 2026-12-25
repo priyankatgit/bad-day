@@ -48,7 +48,8 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
     void main(){
       vec2 u = bend(vUv), c = vUv - .5; float r2 = dot(c, c); vec3 col = vec3(0.);
       float s = max(0., uShift - .04) * .011;
-      if (uBlur > .01) { for (int i = 0; i < 8; i++) { float k = (float(i) + h(vUv + uTime)) / 8. * uBlur * .16; vec2 q = u - c * k; col += vec3(texture2D(tDiffuse, q + c * s * 2.).r, texture2D(tDiffuse, q).g, texture2D(tDiffuse, q - c * s * 2.).b); } col /= 8.; }
+      if (uBlur > .01 && s < .0004) { for (int i = 0; i < 8; i++) col += T(u - c * (float(i) + h(vUv + uTime)) / 8. * uBlur * .16); col = max(col / 8., 0.); }
+      else if (uBlur > .01) { for (int i = 0; i < 8; i++) { float k = (float(i) + h(vUv + uTime)) / 8. * uBlur * .16; vec2 q = u - c * k; col += vec3(texture2D(tDiffuse, q + c * s * 2.).r, texture2D(tDiffuse, q).g, texture2D(tDiffuse, q - c * s * 2.).b); } col /= 8.; }
       else { col = clean(u); if (s > .0002) { col.r = texture2D(tDiffuse, u + c * s * 2.).r; col.b = texture2D(tDiffuse, u - c * s * 2.).b; } }
       // No haze inside a black hole: only what really stands in front of it.
       col = mix(col, col * smoothstep(.3, .85, dot(col, vec3(.3,.59,.11))), hollow);

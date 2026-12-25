@@ -52,7 +52,7 @@ export function createIntro(renderer: THREE.WebGLRenderer, world: World, env: TH
   const pause = () => new Promise(r => setTimeout(r, 60));
   const ready = (async () => { while (steps.length) { await pause(); next(); while (warms.length) await warms.shift()!(); } })();
   /** Everything is in the graphics chip's hands, the sculpted crew too. */
-  const warmed = ready.then(async () => { post.keep(); await parts.inside!.manned; if (!over) await warm(parts.inside!.scene, cam); await parts.attack!.hero.dressed; if (!over) await warm(world.scene, world.camera, war); }).catch(() => undefined);
+  const warmed = ready.then(async () => { post.keep(); await parts.inside!.manned; if (!over) await warm(parts.inside!.scene, cam); await parts.attack!.hero.dressed; if (!over) await warm(world.scene, world.camera, war); for (const p of world.poses) if (!over) await warm.glance(world.scene, world.camera, p); }).catch(() => undefined);
   let time = 0, cueAt = 0, labelled = '';
   const el = document.getElementById('film')!, title = el.querySelector('h2')!, sub = el.querySelector('p')!, fact = el.querySelector('em')!; const last = new THREE.Vector3(), speed = new THREE.Vector3(); let lastT = -1, seenFlashes = true;
   /** Which way and how fast the camera flies, for the star streaks and motion blur. */

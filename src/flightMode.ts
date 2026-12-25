@@ -22,7 +22,7 @@ export function createFlightMode({ renderer, world, env, post, sounds, hud, inpu
   const jitter = (s: number, k: number) => Math.sin(time * 57 * k + k * 9) * s;
   const take = () => {
     // The player has the stick: carry on exactly as the dive left off.
-    const a = shot(PICKUP.seconds - 1 / 60).heli.pos, b = shot(PICKUP.seconds); f.heli.pos = { ...b.heli.pos }; f.heli.vel = { x: (b.heli.pos.x - a.x) * 60, y: (b.heli.pos.y - a.y) * 60, z: (b.heli.pos.z - a.z) * 60 }; stage = 'flying'; input.aim(0, 0); input.clear(); input.enabled = !pilot; hud.airWave(f.wave); view.heli.outside(false); view.heli.light(0);
+    const a = shot(PICKUP.seconds - 1 / 60).heli.pos, b = shot(PICKUP.seconds); f.heli.pos = { ...b.heli.pos }; f.heli.vel = { x: (b.heli.pos.x - a.x) * 60, y: (b.heli.pos.y - a.y) * 60, z: (b.heli.pos.z - a.z) * 60 }; stage = 'flying'; input.aim(0, 0); input.clear(); input.enabled = !pilot; hud.airWave(f.wave); view.heli.outside(false); view.heli.light(0); view.heli.lit(world.neon.visible = false);
   };
   const finish = () => { t = PICKUP.seconds; world.film.arrive = 0; take(); };
   const film = (s: Shot) => {
@@ -36,11 +36,11 @@ export function createFlightMode({ renderer, world, env, post, sounds, hud, inpu
   return {
     get active() { return stage !== 'off'; }, get stage() { return stage; }, get flight() { return f; }, get time() { return t; }, view,
     /** From the hero's place on the roof. */
-    begin(from: { x: number; z: number; yaw: number; pitch: number }) { shot = createPickup(from); stage = 'pickup'; t = 0; f.wave = 0; f.stats = { downed: 0, time: 0 }; restartFlight(f); view.reset(); view.show(true); hud.reset(); world.air = true; shake = slow = hurt = flash = end = tilt = lean = 0; sounds.air.start(); },
+    begin(from: { x: number; z: number; yaw: number; pitch: number }) { shot = createPickup(from); stage = 'pickup'; t = 0; f.wave = 0; f.stats = { downed: 0, time: 0 }; restartFlight(f); view.reset(); view.show(true); hud.reset(); world.air = world.neon.visible = true; view.heli.lit(true); shake = slow = hurt = flash = end = tilt = lean = 0; sounds.air.start(); },
     skip() { if (stage === 'pickup') finish(); },
     /** Again from the start of this wave. */
     retry() { restartFlight(f); view.reset(); view.show(true); hud.reset(); world.air = true; world.film.arrive = 0; shake = slow = hurt = flash = end = tilt = 0; shot = createPickup({ x: 0, z: 10, yaw: 0, pitch: 0 }); sounds.air.start(); finish(); },
-    leave() { stage = 'off'; view.show(false); world.air = false; world.film.arrive = 1; view.heli.outside(true); sounds.air.stop(); hud.marks([]); },
+    leave() { stage = 'off'; view.show(false); world.air = false; world.neon.visible = true; world.film.arrive = 1; view.heli.outside(true); sounds.air.stop(); hud.marks([]); },
     pilot(p: Pilot | null) { pilot = p; if (stage === 'flying') input.enabled = !p; },
     /** Runs one frame. Says when the flight is over. */
     frame(dt: number, height: number): 'dead' | 'won' | null {
@@ -68,7 +68,7 @@ export function createFlightMode({ renderer, world, env, post, sounds, hud, inpu
       view.events(events, settings.flashes); view.update(f, worldDt, camera, height, solid); world.muzzle.power = 0; world.update(dt, worldDt, 0); if (world.lightning()) sounds.thunder();
       sounds.air.play(events, { pos: h.pos, yaw: input.yaw }, { hp: h.hp, heat: f.phase === 'flying' ? Math.min(1, 0.25 + f.foes.length / 16) : 0.1 }); sounds.air.pass(view.near); sounds.air.rotor(0.85, Math.min(1, speed / 40 + Math.abs(i.lift) * 0.3), true);
       const marks: { x: number; y: number; r: number; big: boolean; out: number }[] = []; for (const c of f.foes) { v.set(c.pos.x, c.pos.y, c.pos.z); const far = v.distanceTo(camera.position), rad = c.kind === 'carrier' ? 13 : 3; v.project(camera); if (v.z < 1 && Math.abs(v.x) < 0.97 && Math.abs(v.y) < 0.95) marks.push({ x: v.x * 0.5 + 0.5, y: 0.5 - v.y * 0.5, r: Math.max(0.012, rad / far / (2 * Math.tan(camera.fov * Math.PI / 360))), big: c.kind === 'carrier', out: Math.min(1, far / 60) }); } hud.marks(f.phase === 'dead' ? [] : marks); hud.air(f, events, dt, { yaw: input.yaw, cinema: false });
-      Object.assign(post.fx, { shift: hurt * 0.7 + shake * 0.25 + slow * 0.3, blur: Math.max(0, speed - 26) * 0.014, bars: Math.max(slow > 0 ? Math.min(1, slow * 3) * 0.6 : 0, won), hurt: Math.max(hurt * 0.8, h.hp < 35 ? 0.35 + 0.15 * Math.sin(time * 6) : 0), flash, drain: tilt * 0.6 }); post.render(dt); return over;
+      Object.assign(post.fx, { shift: hurt * 0.7 + shake * 0.25 + slow * 0.3, blur: Math.max(0, speed - 29) * 0.014, bars: Math.max(slow > 0 ? Math.min(1, slow * 3) * 0.6 : 0, won), hurt: Math.max(hurt * 0.8, h.hp < 35 ? 0.35 + 0.15 * Math.sin(time * 6) : 0), flash, drain: tilt * 0.6 }); post.render(dt); return over;
     },
     /** Is there a clear line? For the test pilot. */
     clear: (o: { x: number; y: number; z: number }, d: { x: number; y: number; z: number }) => hitBoxes(boxes, o, d),

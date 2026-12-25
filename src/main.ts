@@ -39,7 +39,7 @@ function start(): void {
   let game = createGame(), mode: 'playing' | 'film' | Screen = 'start', filming = false, scope = 0, freeze = 0, shake = 0, hurt = 0, flash = 0, speed = 0, time = 0, deathTilt = 0, endIn = 0, slow = 0, rush = 0, held: GameEvent[] | null = null, heldIds = new Set<number>(), bot: ((g: Game, dt: number) => Input & { scope: boolean }) | null = null;
   const NONE: GameEvent[] = [], v = new THREE.Vector3(), muzzleAt = new THREE.Vector3(), portAt = new THREE.Vector3(), right = new THREE.Vector3(), lastPos = new THREE.Vector3();
 
-  const sky = createFlightMode({ renderer, world, env, post, sounds, hud, input, settings });
+  world.poses.push(killcam.pose); const sky = createFlightMode({ renderer, world, env, post, sounds, hud, input, settings });
   const intro = createIntro(renderer, world, env, post, new THREE.Vector3(game.player.pos.x, EYE, game.player.pos.z)); let seen = false;
   const show = (s: Screen, note = '') => { mode = s; input.enabled = false; input.clear(); $('hud').hidden = true; if (filming || (sky.active && s === 'paused')) sounds.film.hold(true); else if (sky.active) sounds.air.stop(); hud.marks([]); menu.show(s, game, note, sky.active ? sky.flight : null); if (document.pointerLockElement) document.exitPointerLock(); };
   const capture = async (): Promise<boolean> => { if (bot || document.pointerLockElement) return true; try { await canvas.requestPointerLock(); return true; } catch { return false; } };
@@ -61,7 +61,7 @@ function start(): void {
   /** The last creature is gone, or the player picked this chapter: the helicopter comes. */
   const fly = (from = { x: 0, z: 10, yaw: 0, pitch: 0 }) => { killcam.stop(); held = null; heldIds.clear(); endIn = slow = rush = shake = 0; scope = 0; input.enabled = false; input.clear(); gun.root.visible = false; sky.begin(from); };
   const chapter = (c: Chapter) => {
-    sounds.unlock(); if (!seen) { seen = true; closeFilm(true); } sky.leave(); game = createGame(); killcam.stop(); held = null; heldIds.clear(); deathTilt = hurt = slow = rush = endIn = 0; hud.reset(); creatures.update(game, NONE, 0, settings); input.aim(0, 0);
+    sounds.unlock(); if (filming || !seen) { seen = true; closeFilm(true); } sky.leave(); game = createGame(); killcam.stop(); held = null; heldIds.clear(); deathTilt = hurt = slow = rush = endIn = 0; hud.reset(); creatures.update(game, NONE, 0, settings); input.aim(0, 0);
     if (c === 'sky') { game.creatures = []; game.queue = []; fly(); } mode = 'start'; void play();
   };
   window.addEventListener('keydown', e => { if (mode === 'playing' && sky.stage === 'pickup' && !e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); sky.skip(); } if (mode === 'film' && e.code === 'Escape') pause(); if (mode === 'film' && !e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); endFilm(true); } });
@@ -158,7 +158,7 @@ function start(): void {
   let last = performance.now(), slowFor = 0, manual = false, settled = false; const times: number[] = [];
   const loop = (now: number) => {
     const ms = now - last; last = now; requestAnimationFrame(loop); if (manual) return;
-    if (ms < 200) { times.push(ms); if (times.length > 1200) times.shift(); slowFor = !settled ? 0 : ms > 19 ? slowFor + ms : Math.max(0, slowFor - ms * 0.6); if (slowFor > 900 && scale > 0.6) { scale = Math.max(0.6, scale - 0.1); slowFor = 0; resize(); } }
+    if (ms < 200) { times.push(ms); if (times.length > 1200) times.shift(); slowFor = !settled ? 0 : ms > 19 ? slowFor + ms : Math.max(0, slowFor - ms * 0.35); if (slowFor > 900 && scale > 0.6) { scale = Math.max(0.6, scale - 0.1); slowFor = 0; resize(); } }
     frame(ms / 1000);
   };
   menu.show('start', game); void intro.ready.then(() => sounds.prepare()); void intro.warmed.then(() => setTimeout(() => { settled = true; }, 500)); requestAnimationFrame(loop);

@@ -8,8 +8,10 @@ const LAYER = 31;
 export function createWarmer(renderer: THREE.WebGLRenderer, stop: () => boolean) {
   const tiny = new THREE.WebGLRenderTarget(32, 16, { type: THREE.HalfFloatType }), rest = () => new Promise(r => setTimeout(r, 25));
   const into = <T>(go: () => T): T => { const old = renderer.getRenderTarget(); renderer.setRenderTarget(tiny); try { return go(); } finally { renderer.setRenderTarget(old); } };
+  /** One look at the whole scene in a state it will be in later. */
+  const glance = async (scene: THREE.Scene, camera: THREE.Camera, pose: () => () => void): Promise<void> => { let undo = pose(); const ready = into(() => renderer.compileAsync(scene, camera)); undo(); await ready; if (stop()) return; undo = pose(); into(() => renderer.render(scene, camera)); undo(); };
   /** `pose` puts the scene in the state it will be filmed in, and returns how to undo that. */
-  return async (scene: THREE.Scene, camera: THREE.Camera, pose: () => () => void = () => () => undefined): Promise<void> => {
+  const each = async (scene: THREE.Scene, camera: THREE.Camera, pose: () => () => void = () => () => undefined): Promise<void> => {
     const cam = camera.clone(); cam.layers.set(LAYER); const all: THREE.Object3D[] = []; let undo = pose();
     const ready = into(() => renderer.compileAsync(scene, camera)); undo(); await ready;
     scene.traverse(o => { const m = o as THREE.Mesh; if ((o as THREE.Light).isLight) o.layers.enable(LAYER); else if (m.isMesh || (o as unknown as THREE.Points).isPoints || (o as unknown as THREE.Line).isLine || (o as unknown as THREE.Sprite).isSprite) all.push(o); });
@@ -20,4 +22,5 @@ export function createWarmer(renderer: THREE.WebGLRenderer, stop: () => boolean)
       if (performance.now() - since > 6) { await rest(); since = performance.now(); }
     }
   };
+  return Object.assign(each, { glance });
 }

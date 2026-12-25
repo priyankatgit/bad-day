@@ -42,6 +42,8 @@ export function createKillcam(scene: THREE.Scene, env: THREE.Texture) {
   const cam = {
     get active() { return shot !== null; },
     get time() { return t; },
+    /** How the world looks while the bullet flies, to prepare for it: its little lamp changes the light on everything. */
+    pose() { group.visible = true; return () => { group.visible = !!shot; }; },
     start(k: LongKill) {
       shot = k; t = 0; hitDone = false; lastRing = NEAR;
       start.set(k.from.x, k.from.y - 0.06, k.from.z); dir.set(k.pos.x, k.pos.y, k.pos.z).sub(start).normalize();

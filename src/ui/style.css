@@ -32,7 +32,7 @@ html, body { height: 100%; overflow: hidden; background: #06040c; color: #f4eef2
 .scope i { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #ff2e88; box-shadow: 0 0 9px #ff2e88; } .scope span { position: absolute; left: calc(50% + 20px); top: calc(50% + 15px); font-size: 16px; color: #ffb3d4; font-variant-numeric: tabular-nums; }
 #menu { display: flex; align-items: center; padding: 5vh 7vw; background: linear-gradient(90deg, #06040ce8, #06040c70 48%, transparent 78%); }
 #menu section > * { max-width: 530px; } #menu section > h1 { max-width: none; }
-#menu section { width: min(1100px, 100%); max-height: 90vh; overflow: hidden auto; scrollbar-width: thin; }
+#menu section { box-sizing: border-box; width: min(1220px, calc(100% + 120px)); max-height: 100vh; margin: -5vh -60px; padding: 5vh 60px; overflow: hidden auto; scrollbar-width: thin; }
 #menu h1 { font: 400 clamp(76px, 12.5vw, 200px)/0.83 Impact, "Arial Black", sans-serif; text-shadow: 0 0 60px #ff2e8890; } #menu p { font-size: 20px; line-height: 1.45; margin: 20px 0; max-width: 34ch; color: #dcd0dc; }
 #menu nav { margin: 18px 0 4px; } #menu nav span { font-size: 16px; opacity: .7; margin-right: 10px; } #menu nav button.chapter { font-size: 17px; padding: 8px 18px; margin-right: 8px; background: #fff2; color: #fff; } #menu nav button.chapter:hover { background: #fff; color: #14020c; }
 #menu button { font: 700 25px "Bahnschrift", "Arial Narrow", sans-serif; padding: 15px 42px; border: 0; background: #ff2e88; color: #14020c; cursor: pointer; } #menu button:hover { background: #fff; } #menu :focus-visible { outline: 3px solid #28d7ff; outline-offset: 3px; }

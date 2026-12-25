@@ -24,6 +24,10 @@ export interface World {
   buildings: Building[];
   /** Up in the air: the roof's mirror rests, which saves half the work. */
   air: boolean;
+  /** The lamps of the roof. Far above the city nobody sees them, and every lamp costs time. */
+  neon: THREE.Group;
+  /** Ways the world will look later on, so it can be prepared for them while loading. Each returns how to undo it. */
+  poses: (() => () => void)[];
   /** k 0 stands, 1 is a burning stump. */
   collapse(b: Building, k: number): void;
 }
@@ -250,13 +254,14 @@ export function createWorld(renderer: THREE.WebGLRenderer): World {
   furniture(scene, u.uNoise.value);
 
   const hemi = new THREE.HemisphereLight(0x6a70c8, 0x2a1030, 1.5), moon = new THREE.DirectionalLight(0xff9c8c, 1.1); moon.position.set(0.42, 0.55, -1);
-  const pt = (c: number, i: number, x: number, y: number, z: number, d = 34) => { const l = new THREE.PointLight(c, i, d, 1.6); l.position.set(x, y, z); scene.add(l); };
+  const neon = new THREE.Group(); scene.add(neon);
+  const pt = (c: number, i: number, x: number, y: number, z: number, d = 34) => { const l = new THREE.PointLight(c, i, d, 1.6); l.position.set(x, y, z); neon.add(l); };
   pt(0xff2a80, 60, -18, 4, -4); pt(0x28c8ff, 60, 18, 4, 5); pt(0xd050ff, 55, 0, 5, -26, 40); pt(0xc040ff, 260, 0, 9, PORTAL_Z + 10, 70);
-  const flash = new THREE.PointLight(0xffffff, 0, 30, 1.7); scene.add(hemi, moon, flash);
+  const flash = new THREE.PointLight(0xffffff, 0, 30, 1.7); neon.add(flash); scene.add(hemi, moon);
 
   let next = 5, bolt = 0, struck = false;
   return {
-    scene, camera, muzzle, film, buildings: city.list,
+    scene, camera, muzzle, film, buildings: city.list, poses: [], neon,
     collapse: city.stand,
     get air() { return !!wet.userData.rest; }, set air(on: boolean) { wet.userData.rest = on; },
     lightning() { const s = struck; struck = false; return s; },

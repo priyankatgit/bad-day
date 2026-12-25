@@ -78,7 +78,7 @@ export function createHeli(env: THREE.Texture) {
   return {
     root, body, lamp, u, spin, /** power 0 to 1. inside hides what only matters from outside. */
     light(power: number) { cu.uP.value = power; beam.visible = bulb.visible = flare.visible = streak.visible = power > 0.01; flare.scale.setScalar(9 * power + 0.01); streak.scale.set(44 * power + 0.01, 1.1 * power + 0.01, 1); },
-    outside(on: boolean) { out = tail.visible = on; if (!on) door.intensity = 0; }, /** The warm light in the cabin, seen from the roof. */ glow(k: number) { door.intensity = 9 * k; },
+    outside(on: boolean) { out = tail.visible = on; }, /** Lit up for the roof, or dark for the flight. */ lit(on: boolean) { door.visible = on; }, /** The warm light in the cabin, seen from the roof. */ glow(k: number) { door.intensity = 9 * k; },
     update(dt: number, guns: number) { u.uT.value = (u.uT.value + dt) % 500; for (const g of spin) g.rotation.z += dt * 46 * guns; blink.forEach((m, i) => { m.visible = out && (i < 2 || u.uT.value % 1.1 < 0.08); }); },
   };
 }
