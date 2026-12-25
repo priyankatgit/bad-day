@@ -215,7 +215,9 @@ function furniture(scene: THREE.Scene, noise: THREE.Texture): void {
   scene.add(new THREE.Mesh(merge(wall), dark));
   scene.add(new THREE.Mesh(merge([box(0.1, 0.1, 118, -4.1, 1.02, -81), box(0.1, 0.1, 118, 4.1, 1.02, -81)]), metal));
 
-  const strip = (c: [number, number, number], parts: THREE.BufferGeometry[]) => scene.add(new THREE.Mesh(merge(parts), new THREE.MeshBasicMaterial({ color: new THREE.Color(...c) })));
+  // A neon tube never gets thinner than two dots on the screen, only fainter. Thinner ones break up into beads of light.
+  const tube = (c: [number, number, number]) => { const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(...c) }); m.customProgramCacheKey = () => 'tube'; m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vThin;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat need = -(modelViewMatrix * vec4(position, 1.)).z * 2.3 / (projectionMatrix[1][1] * 640.), grow = max(0., need - .032); transformed += normal * grow; vThin = clamp(.032 / (.032 + grow), .3, 1.);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vThin;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vThin;'); }; return m; };
+  const strip = (c: [number, number, number], parts: THREE.BufferGeometry[]) => scene.add(new THREE.Mesh(merge(parts), tube(c)));
   strip([5, 0.35, 2.2], [box(0.06, 0.06, R * 2, -R + 0.27, 0.7, 0), ...[-54, -102].map(z => box(9.2, 0.08, 0.08, 0, 8.1, z))]);
   strip([0.25, 2.6, 4.6], [box(0.06, 0.06, R * 2, R - 0.27, 0.7, 0), ...[-30, -78, -126].map(z => box(9.2, 0.08, 0.08, 0, 8.1, z))]);
   strip([3, 0.6, 4.2], [box(0.07, 0.07, 116, -3.95, 0.06, -80), box(0.07, 0.07, 116, 3.95, 0.06, -80)]);

@@ -20,7 +20,7 @@ export const solidCity = (list: Building[]): Box[] => [...list.map(b => ({ x: b.
 export function createFlightView(renderer: THREE.WebGLRenderer, world: World, env: THREE.Texture, post: Post) {
   const root = new THREE.Group(); root.visible = false; world.scene.add(root); const map = puffMap(renderer);
   const heli = createHeli(env); root.add(heli.root);
-  const small = fighters(env, MAX + WRECKS); root.add(small.group);
+  const small = fighters(env, MAX + WRECKS); root.add(small.group); const nobody = () => { for (let i = 0; i < MAX + WRECKS; i++) small.place(i, new THREE.Vector3(0, -900, 0), Z, 0.001, 0, 0.001); small.done(); }; nobody();
   const mould = mothership(env, HAZE), ships = [0, 1, 2].map(() => { const g = mould.clone(); g.scale.setScalar(0.62); g.visible = false; root.add(g); return g; }), king = mould.clone(); king.scale.setScalar(5); king.position.set(30, 250, -330); king.rotation.y = Math.PI + 0.25; root.add(king);
   // A carrier that breaks in two: the same ship twice, each half cut off by a plane that travels with it.
   const halves = [1, -1].map(side => {
@@ -52,7 +52,7 @@ export function createFlightView(renderer: THREE.WebGLRenderer, world: World, en
     /** The great ship sinks through the clouds while the helicopter comes. */
     arrive(t: number) { came = 1 - (1 - Math.min(1, t / 7)) ** 2; },
     show(on: boolean) { root.visible = on; if (!on) { cabin.intensity = 0; post.shock.set(0, 0, 0, 0); } else cabin.intensity = 0.5; },
-    reset() { wrecks.length = booms.length = flashes.length = 0; broken = 99; for (const h of halves) h.g.visible = false; for (const s of ships) s.visible = false; bank.clear(); },
+    reset() { wrecks.length = booms.length = flashes.length = 0; broken = 99; for (const h of halves) h.g.visible = false; for (const s of ships) s.visible = false; bank.clear(); nobody(); },
     /** How close a passing enemy or blast is, 0 to 1, for the shake. */
     get near() { return near; },
     events(events: FlightEvent[], flashy: boolean) {

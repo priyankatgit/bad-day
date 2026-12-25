@@ -109,6 +109,8 @@ function start(): void {
     if (sky.active) {
       const dt = mode === 'playing' ? clampDt(raw) : 0; time += dt; const h = innerHeight * scale; if (mode !== 'playing') { post.render(raw); return; }
       if (sky.stage === 'pickup' && sky.time < 6) { creatures.update(game, NONE, dt, settings); effects.update(dt, camera, h, game.holes); fireworks.update(game, dt, camera, h, muzzleAt); }
+      // The gun comes along on the run, and goes down as you reach for the seat.
+      const hold = sky.stage === 'pickup' && sky.time < 5.9; gun.root.visible = hold; gun.root.position.y = hold ? -0.7 * Math.max(0, (sky.time - 5.2) / 0.7) ** 2 : 0; if (hold) gun.update(game, NONE, dt, settings, { yaw: camera.rotation.y, pitch: camera.rotation.x, speed: sky.time > 0.9 && sky.time < 5.3 ? 7.5 : 0, scope: 0 });
       sounds.update(game, settings, sky.stage === 'flying'); const over = sky.frame(dt, h); if (over) show(over); return;
     }
     const dt = clampDt(raw); time += dt; let worldDt = dt, events = NONE, cinema = false, cine = { shift: 0, blur: 0, bars: 0 }, wantScope = false;
