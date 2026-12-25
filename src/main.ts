@@ -3,7 +3,7 @@ import { createSounds } from './audio/sounds';
 import { CREATURES, type CreatureKind } from './data/creatures';
 import { GUNS } from './data/guns';
 import { createIntro } from './cinema/intro';
-import { startOf } from './cinema/timeline';
+import { keepTime, startOf } from './cinema/timeline';
 import { createInput } from './input';
 import { clampDt } from './loop';
 import { createCreatureView } from './render/creatureView';
@@ -41,7 +41,7 @@ function start(): void {
   const play = async () => {
     sounds.unlock();
     // The film needs no mouse, so it always runs, even if the browser will not hand the mouse over yet.
-    if (filming || !seen) { if (!filming) { seen = filming = true; sounds.film.rain(0); } sounds.film.hold(false); mode = 'film'; menu.hide(); void capture(); return; }
+    if (filming || !seen) { if (!filming) { seen = filming = true; sounds.film.rain(0); sounds.film.start(0); } sounds.film.hold(false); mode = 'film'; menu.hide(); void capture(); return; }
     if (await capture()) begin(mode === 'start'); else show('paused', 'Click Resume to capture the mouse.');
   };
   const begin = (fresh: boolean) => {
@@ -87,8 +87,8 @@ function start(): void {
 
   function frame(raw: number): void {
     if (filming) {
-      const dt = mode === 'film' ? Math.min(raw, 0.1) : 0, city = startOf('white'); time += dt; gun.root.visible = false; if (mode === 'film') sounds.film.rain(intro.time < city ? 0 : 0.7); sounds.update(game, settings, false);
-      if (intro.update(dt, settings.flashes, sounds.film.cue)) endFilm(false); else { if (intro.time > city) world.update(dt, dt, 0); post.render(dt); return; }
+      const dt = mode === 'film' ? (manual ? raw : keepTime(intro.time, sounds.film.heard(intro.time), raw)) : 0, city = startOf('white'); time += dt; gun.root.visible = false; if (mode === 'film') sounds.film.rain(intro.time < city ? 0 : 0.7); sounds.update(game, settings, false);
+      if (intro.update(dt, settings.flashes, sounds.film.cue)) endFilm(false); else { if (intro.time > city) world.update(Math.min(dt, 0.1), Math.min(dt, 0.1), 0); post.render(dt); return; }
     }
     const dt = clampDt(raw); time += dt; let worldDt = dt, events = NONE, cinema = false, cine = { shift: 0, blur: 0, bars: 0 }, wantScope = false;
     if (mode === 'playing' && killcam.active) {
@@ -134,20 +134,20 @@ function start(): void {
   }
 
   // Lowers the drawing resolution a little if this computer cannot keep up.
-  let last = performance.now(), slowFor = 0, manual = false; const times: number[] = [];
+  let last = performance.now(), slowFor = 0, manual = false, settled = false; const times: number[] = [];
   const loop = (now: number) => {
     const ms = now - last; last = now; requestAnimationFrame(loop); if (manual) return;
-    if (ms < 200) { times.push(ms); if (times.length > 1200) times.shift(); slowFor = ms > 19 ? slowFor + ms : Math.max(0, slowFor - ms * 0.6); if (slowFor > 900 && scale > 0.6) { scale = Math.max(0.6, scale - 0.1); slowFor = 0; resize(); } }
+    if (ms < 200) { times.push(ms); if (times.length > 1200) times.shift(); slowFor = !settled ? 0 : ms > 19 ? slowFor + ms : Math.max(0, slowFor - ms * 0.6); if (slowFor > 900 && scale > 0.6) { scale = Math.max(0.6, scale - 0.1); slowFor = 0; resize(); } }
     frame(ms / 1000);
   };
-  renderer.compile(scene, camera); menu.show('start', game); requestAnimationFrame(loop);
+  menu.show('start', game); void intro.ready.then(() => sounds.prepare()); void intro.warmed.then(() => setTimeout(() => { settled = true; }, 500)); requestAnimationFrame(loop);
 
   if (import.meta.env.DEV) {
     const api = {
       get game() { return game; }, get mode() { return mode; }, get scale() { return scale; }, settings, input, killcam, guns: GUNS, times,
       gpu: () => { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); }, info: () => renderer.info,
       async bot(skill = 1) { bot = (await import('./dev/bot')).createBot(skill); if (mode === 'dead' || mode === 'won') restartWave(game); mode = 'start'; await play(); },
-      human() { bot = null; }, intro,
+      human() { bot = null; }, intro, sounds,
       /** Shows the film at one moment, after running a little way up to it. */
       film(t: number, lead = 0.5) { manual = true; bot = () => ({ moveX: 0, moveZ: 0, yaw: 0, pitch: 0, fire: false, reload: false, jump: false, sprint: false, gun: null, scope: false }); seen = filming = true; mode = 'film'; menu.hide(); intro.seek(Math.max(0, t - lead)); const n = Math.max(1, Math.round(Math.min(t, lead) * 30)); for (let i = 0; i < n; i++) frame(Math.min(t, lead) / n); }, hold(on: boolean) { manual = on; }, step(seconds: number) { manual = true; for (let i = 0; i < Math.round(seconds * 60); i++) frame(1 / 60); },
       wave(n: number) { game.wave = n; restartWave(game); }, world, post, renderer,

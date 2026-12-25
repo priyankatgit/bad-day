@@ -3,9 +3,15 @@ import type { Vec3 } from '../sim/types';
 import type { Settings } from '../ui/settings';
 import type { Cue } from '../cinema/timeline';
 import { RATE, type SoundId } from './foundry';
-import { createScore } from './score';
+import type { Voice } from './orchestra';
+import { createScore, type Note } from './score';
 
 const MAX_VOICES = 44;
+/** The last stage: the limiter lifts everything a little, so bring it back, and round off whatever is still too loud instead of tearing it. */
+export function softly(c: BaseAudioContext, from: AudioNode): AudioNode {
+  const g = c.createGain(), w = c.createWaveShaper(), k = new Float32Array(2049); for (let i = 0; i < k.length; i++) { const x = Math.abs(i / 1024 - 1) * 2, y = x < 0.75 ? x : 0.75 + 0.24 * Math.tanh((x - 0.75) / 0.24); k[i] = i < 1024 ? -y : y; }
+  g.gain.value = 0.5 * 0.72; w.curve = k; from.connect(g); g.connect(w); return w;
+}
 export interface Ear { pos: Vec3; yaw: number }
 
 const SHOTS = { shotgun: 4, minigun: 4, sniper: 4 };
@@ -22,6 +28,17 @@ export function createSounds() {
     const decode = new OfflineAudioContext(1, 1, RATE);
     for (const [gun, n] of Object.entries(SHOTS)) for (let i = 0; i < n; i++) void fetch(`${import.meta.env.BASE_URL}sounds/${gun}${i}.wav`).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))).then(b => decode.decodeAudioData(b)).then(b => add(`real-${gun}`, b)).catch(e => console.warn(`Recording ${gun}${i} missing, using the built sound`, e));
   }
+  // The film's orchestra. It is let go when the film is over.
+  const notes = new Map<string, Note>(), ticks: AudioBuffer[] = [], pitches = new Map<Voice, number[]>();
+  if (typeof Worker !== 'undefined') {
+    const w = new Worker(new URL('./orchestra.worker.ts', import.meta.url), { type: 'module' });
+    w.onmessage = (e: MessageEvent<{ tick: number; data: Float32Array<ArrayBuffer> } | { voice: Voice; pitch: number; rate: number; left: Float32Array<ArrayBuffer>; right: Float32Array<ArrayBuffer>; loop: [number, number] | null }>) => {
+      const m = e.data; if ('tick' in m) { const b = new AudioBuffer({ length: m.data.length, sampleRate: 32000, numberOfChannels: 1 }); b.copyToChannel(m.data, 0); ticks[m.tick] = b; return; }
+      const b = new AudioBuffer({ length: m.left.length, sampleRate: m.rate, numberOfChannels: 2 }); b.copyToChannel(m.left, 0); b.copyToChannel(m.right, 1); notes.set(m.voice + m.pitch, { buffer: b, pitch: m.pitch, loop: m.loop && [m.loop[0] / m.rate, m.loop[1] / m.rate] }); pitches.set(m.voice, [...(pitches.get(m.voice) ?? []), m.pitch]);
+    };
+  }
+  const band = { tick: (k: number) => ticks[k] ?? null, note(v: Voice, n: number): Note | null { const l = pitches.get(v); if (!l) return null; const p = l.reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a)); return Math.abs(p - n) > 7 ? null : notes.get(v + p) ?? null; } };
+  let zero = 0, clockAt = -1, movedAt = 0;
   /** Plays one take, never the same one twice in a row, each time at a slightly different pitch. */
   const sample = (id: string, out: AudioNode, at: number, o: { gain?: number; rate?: number; pan?: number } = {}) => {
     const l = bank.get(id); if (!l?.length || !ac) return; let k = Math.floor(Math.random() * l.length); if (k === last.get(id)) k = (k + 1) % l.length; last.set(id, k);
@@ -30,7 +47,7 @@ export function createSounds() {
 
   const setup = () => {
     ac = new AudioContext(); const c = ac;
-    const limit = c.createDynamicsCompressor(); limit.threshold.value = -14; limit.ratio.value = 9; limit.attack.value = 0.002; limit.release.value = 0.16; limit.connect(c.destination);
+    const limit = c.createDynamicsCompressor(); limit.threshold.value = -14; limit.ratio.value = 9; limit.attack.value = 0.002; limit.release.value = 0.16; softly(c, limit).connect(c.destination);
     master = c.createGain(); master.connect(limit);
     dull = c.createBiquadFilter(); dull.type = 'lowpass'; dull.frequency.value = 20000; dull.connect(master);
     world = c.createGain(); world.connect(dull); ambient = c.createGain(); ambient.connect(dull); ambient.gain.value = rainLevel; filmGain = c.createGain(); filmGain.connect(master); music = c.createGain(); music.gain.value = 0; music.connect(dull);
@@ -43,7 +60,7 @@ export function createSounds() {
     const r = c.createBufferSource(); r.buffer = noise; r.loop = true; const hp = c.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 5200; hp.Q.value = 0.4; const rg = c.createGain(); rg.gain.value = 0.035; r.connect(hp); hp.connect(rg); rg.connect(ambient); r.start();
     const h = c.createBufferSource(); h.buffer = noise; h.loop = true; h.playbackRate.value = 0.3; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 130; const hg = c.createGain(); hg.gain.value = 0.3; h.connect(lp); lp.connect(hg); hg.connect(ambient); h.start();
     spinOsc = c.createOscillator(); spinOsc.type = 'sawtooth'; spinOsc.frequency.value = 40; const sf = c.createBiquadFilter(); sf.type = 'bandpass'; sf.frequency.value = 900; sf.Q.value = 0.8; spinGain = c.createGain(); spinGain.gain.value = 0; spinOsc.connect(sf); sf.connect(spinGain); spinGain.connect(world); spinOsc.start();
-    const hits = c.createGain(); hits.gain.value = 0.7; hits.connect(master); score = createScore(c, filmGain, hits, sample);
+    const hits = c.createGain(); hits.gain.value = 0.7; hits.connect(master); score = createScore(c, filmGain, hits, sample, band);
   };
   const track = (n: AudioScheduledSourceNode, end: number) => { voices++; n.onended = () => { voices--; }; n.stop(end); };
   const env = (g: GainNode, at: number, peak: number, attack: number, len: number) => { g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), at + attack); g.gain.exponentialRampToValueAtTime(0.0001, at + attack + len); };
@@ -83,11 +100,20 @@ export function createSounds() {
   return {
     /** Sound for the opening film. */
     film: {
-      cue(q: Cue) { score?.cue(q); }, end(over: number) { score?.end(over); },
+      cue(q: Cue, at: number) { if (ac) score?.cue(q, Math.max(ac.currentTime + 0.005, zero + at), at); }, end(over: number) { score?.end(over); setTimeout(() => { notes.clear(); pitches.clear(); }, over * 1000 + 500); },
+      /** The film is at this second now. */
+      start(at: number) { if (!ac) return; zero = ac.currentTime + 0.05 - at; clockAt = -1; movedAt = performance.now(); },
+      /** The second of the film the listener hears right now, or null while there is no sound. `film` is where the picture is. */
+      heard(film: number): number | null {
+        score?.turn(); if (ac?.state !== 'running') return null; const now = performance.now(); if (ac.currentTime !== clockAt) { if (now - movedAt > 500) zero = ac.currentTime - film; clockAt = ac.currentTime; movedAt = now; }
+        return now - movedAt > 500 ? null : ac.currentTime - zero - (ac.outputLatency || 0);
+      },
       /** 0 in space, 1 in the rainy city. */
       rain(level: number) { if (level === rainLevel) return; rainLevel = level; if (ac) ambient.gain.setTargetAtTime(level, ac.currentTime, 0.4); },
       hold(on: boolean) { if (ac) void (on ? ac.suspend() : ac.resume()); },
     },
+    /** Builds the mixing desk early, still silent, so the first click does not stutter. */
+    prepare() { try { if (!ac) setup(); } catch { ac = null; } },
     /** Browsers allow sound only after a click. */
     unlock() { try { if (!ac) setup(); void ac!.resume(); } catch { ac = null; } },
     slowMotion(on: boolean) { if (!ac || on === slow) return; slow = on; const t = ac.currentTime; dull.frequency.cancelScheduledValues(t); dull.frequency.setTargetAtTime(on ? 260 : 20000, t, on ? 0.12 : 0.03); if (on) { hiss(master, t, 'bandpass', 2600, 160, 1.2, 0.35, 1.1, 0.02); beat = t + 0.15; } else hiss(master, t, 'lowpass', 300, 9000, 0.7, 0.4, 0.1, 0.08); },

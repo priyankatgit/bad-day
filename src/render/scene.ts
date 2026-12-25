@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { COVER, ROOF } from '../data/arena';
-import { NOISE } from './glsl';
+import { MOON_DIR, sign, skyline, worn, type Building } from './city';
+import { NOISE, TOOLS } from './glsl';
 import { blob, limb, merge } from './geo';
 
 /** Things on this layer are left out of the puddle reflections. */
@@ -23,7 +24,7 @@ export interface World {
   /** k 0 stands, 1 is a burning stump. */
   collapse(b: Building, k: number): void;
 }
-export interface Building { i: number; x: number; z: number; w: number; d: number; top: number }
+export type { Building };
 
 /** Repeating noise, so big surfaces need one lookup instead of heavy maths. Channels hold rising detail. */
 function noiseTexture(): THREE.DataTexture {
@@ -48,72 +49,26 @@ function sky(u: Record<string, THREE.IUniform>): THREE.Mesh {
   const m = new THREE.ShaderMaterial({
     side: THREE.DoubleSide, depthWrite: false, blending: THREE.NoBlending, uniforms: u,
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }`,
-    fragmentShader: `${NOISE} varying vec3 vDir; uniform float uTime;
+    fragmentShader: `${NOISE}${TOOLS} varying vec3 vDir;
     void main(){
       vec3 d = normalize(vDir); float h = max(d.y, 0.);
-      vec3 col = mix(vec3(.2,.055,.13), vec3(.045,.028,.1), smoothstep(0., .22, h));
-      col = mix(col, vec3(.006,.007,.022), smoothstep(.12, .75, h));
-      vec3 md = normalize(vec3(-.42,.4,-1.)); float a = acos(clamp(dot(d, md), -1., 1.));
-      vec3 q = d - md * dot(d, md);
-      float disc = smoothstep(.152, .148, a);
-      float crack = smoothstep(.035, .0, abs(fbm(q * 14. + 3.) - .47));
-      float limbShade = sqrt(max(0., 1. - (a / .15) * (a / .15)));
-      vec3 moon = vec3(.95,.78,.72) * (.25 + .5 * fbm(q * 26.)) * (.35 + .65 * limbShade) + vec3(3.2,.5,.25) * crack;
-      float cl = fbm(vec3(d.xz / (h + .16) * 1.1 + uTime * .012, uTime * .02));
-      float cover = smoothstep(.42, .72, cl);
-      col = mix(col, moon, disc * (1. - cover * .75));
-      col += vec3(.9,.3,.3) * .1 * exp(-a * 5.);
-      col = mix(col, mix(vec3(.17,.06,.2), vec3(.02,.018,.05), smoothstep(0., .5, h)), cover * .75);
-      gl_FragColor = vec4(col, cl);
+      // Night, with the glow of a big city along the bottom.
+      vec3 col = mix(vec3(.098,.04,.056), vec3(.026,.02,.05), smoothstep(-.02, .2, h)) * (1. - .55 * smoothstep(0., -.3, d.y)); col = mix(col, vec3(.004,.006,.017), smoothstep(.1, .6, h));
+      vec3 sq = d * 210., si = floor(sq); float sh = hash1(si); col += vec3(.8,.88,1.) * smoothstep(.3, .0, length(fract(sq) - .5)) * step(.988, sh) * (.15 + 1.6 * pow(fract(sh * 913.), 4.)) * smoothstep(.12, .5, h);
+      // The Moon we flew over: grey seas, craters, and rays of brighter dust.
+      vec3 md = ${MOON_DIR}, mx = normalize(cross(vec3(0.,1.,0.), md)), my = cross(md, mx); float S = .093; vec2 q = vec2(dot(d, mx), dot(d, my)) / S; float rr = dot(q, q), front = step(0., dot(d, md)), disc = smoothstep(1.02, .985, rr) * front;
+      if (disc > 0.) { vec3 n = vec3(q, sqrt(max(0., 1. - rr))); float sea = smoothstep(.45, .58, fbm7(n * 1.7 + 4.2)), c0 = craters(n, 3., 6, .35, 2.), c1 = craters(normalize(n + vec3(.012, -.006, 0.)), 3., 6, .35, 2.); float lit = smoothstep(-.12, .6, dot(n, normalize(vec3(.55,.25,.8)))), relief = 1. + clamp((c0 - c1) * 26., -.75, .9); vec3 face = mix(vec3(.62,.57,.52), vec3(.27,.25,.25), sea * .85) * (.72 + .5 * fbm7(n * 9.)) * lit * relief; col = mix(col, face * vec3(1.35,1.16,1.) , disc); }
+      float a = acos(clamp(dot(d, md), -1., 1.)); col += vec3(.5,.36,.34) * (.16 * exp(-a * 11.) + .05 * exp(-a * 3.2)) * (1. - disc * .8);
+      // Torn cloud, silver near the Moon and lit from below by the streets.
+      vec2 p = d.xz / (h + .16) * .95; vec2 w = vec2(fbm7(vec3(p * .8, 1.)), fbm7(vec3(p * .8, 7.))) - .5; float big = fbm7(vec3(p * .9 + w * 1.5, 3.)), toMoon = fbm7(vec3((p + normalize(md.xz / (md.y + .16) * .95 - p + 1e-3) * .16) * .9 + w * 1.5, 3.)), fine = fbm7(vec3(p * 3.4 + w * 3., 9.));
+      float cover = smoothstep(.45, .64, big + (fine - .5) * .16) * smoothstep(-.02, .06, d.y); float edge = clamp(.4 + (big - toMoon) * 5., 0., 1.); vec3 cloud = mix(vec3(.012,.011,.024), vec3(.085,.075,.11), edge * (.4 + fine)) + vec3(.6,.47,.42) * edge * exp(-a * 5.) * .5 + vec3(.15,.056,.068) * exp(-h * 6.) * (.35 + fine);
+      col = mix(col, cloud, cover * .93);
+      gl_FragColor = vec4(col, big);
     }`,
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 20), m);
   mesh.frustumCulled = false; mesh.renderOrder = -10;
   return mesh;
-}
-
-const euler = new THREE.Euler(), pose = new THREE.Matrix4();
-const standing = (b: Building, k: number) => { const top = b.top - (b.top + 26) * 0.72 * k * k, h = top + 130, s = b.i % 2 ? 1 : -1; return pose.compose(new THREE.Vector3(b.x + s * k * 2, top - h / 2, b.z), new THREE.Quaternion().setFromEuler(euler.set(k * 0.05, 0, s * k * 0.07)), new THREE.Vector3(b.w, h, b.d)); };
-
-function skyline(u: Record<string, THREE.IUniform>): { mesh: THREE.InstancedMesh; list: Building[] } {
-  const rnd = seeded(7), list: Building[] = [];
-  while (list.length < 330) {
-    const a = rnd() * Math.PI * 2, r = 48 + Math.pow(rnd(), 1.4) * 330, x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if ((Math.abs(x) < 26 + Math.max(0, -z - 130) * 0.25 && z < 0) || r < 64) continue;
-    const w = 12 + rnd() * 20, d = 12 + rnd() * 20, top = r < 85 ? -14 + rnd() * 34 : -10 + rnd() * rnd() * 120;
-    list.push({ i: 0, x, z, w, d, top });
-  }
-  const mat = new THREE.ShaderMaterial({
-    uniforms: u,
-    vertexShader: `varying vec3 vP, vN; varying float vS; void main(){ vec4 w = instanceMatrix * vec4(position, 1.); vP = w.xyz; vN = normal; vS = fract(instanceMatrix[3][0] * .137 + instanceMatrix[3][2] * .071); gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `${NOISE} varying vec3 vP, vN; varying float vS; uniform float uTime, uBolt, uWhite; uniform vec3 uFog;
-    void main(){
-      vec2 uv = abs(vN.x) > .5 ? vP.zy : vP.xy; vec2 g = uv / vec2(1.7, 2.6); vec2 id = floor(g), f = fract(g);
-      float win = step(.16, f.x) * step(f.x, .84) * step(.22, f.y) * step(f.y, .8) * step(abs(vN.y), .5);
-      float r = hash2(id + floor(vS * 90.)), row = hash2(vec2(id.y, floor(vS * 50.)));
-      float lit = step(.74 - .3 * step(.86, row), r); lit *= step(.02, fract(r * 91. + uTime * .03 * step(.97, r)));
-      vec3 warm = mix(vec3(1.,.55,.22), vec3(.35,.8,1.), step(.55, fract(vS * 7.3))); warm = mix(warm, vec3(1.,.2,.6), step(.88, fract(r * 13.)));
-      vec3 col = vec3(.014,.014,.028) + win * vec3(.012,.016,.03) + win * lit * warm * (.35 + 1.1 * fract(r * 37.));
-      float edge = step(.5, abs(vN.y)); col += edge * vec3(.02,.01,.03) + uBolt * vec3(.05,.06,.1) * (1. - edge * .3);
-      float dist = length(vP - cameraPosition); float fog = 1. - exp(-pow(dist * .0052, 1.35)); fog = max(fog, smoothstep(-12., -85., vP.y));
-      gl_FragColor = vec4(mix(col, uFog * (1. + uBolt) + vec3(1.1,1.15,1.3) * uWhite, fog * (.93 - .35 * uWhite)), 1.);
-    }`,
-  });
-  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, list.length);
-  // Nearest first, so hidden walls behind them cost nothing.
-  list.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)).forEach((b, i) => { b.i = i; mesh.setMatrixAt(i, standing(b, 0)); });
-  mesh.frustumCulled = false;
-  return { mesh, list };
-}
-
-function sign(lines: string[], color: string, w: number, h: number, font = 150): THREE.Mesh {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w);
-  const x = c.getContext('2d')!; x.fillStyle = '#05030a'; x.fillRect(0, 0, c.width, c.height);
-  x.strokeStyle = color; x.lineWidth = 10; x.shadowColor = color; x.shadowBlur = 40; x.strokeRect(24, 24, c.width - 48, c.height - 48);
-  x.font = `900 ${font}px Impact, "Arial Black", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = color;
-  lines.forEach((l, i) => { const y = c.height * (i + 1) / (lines.length + 1); for (let k = 0; k < 2; k++) x.fillText(l, 512, y, 930); x.fillStyle = '#fff'; x.globalAlpha = 0.5; x.fillText(l, 512, y, 930); x.globalAlpha = 1; x.fillStyle = color; });
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.25, 1.25, 1.25), fog: false }));
 }
 
 function floor(u: Record<string, THREE.IUniform>): Reflector {
@@ -206,7 +161,11 @@ function portal(u: Record<string, THREE.IUniform>): THREE.Group {
 }
 
 function colossus(): { group: THREE.Group; update(t: number): void } {
-  const group = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0x0b0716, fog: false });
+  const group = new THREE.Group();
+  // Hide like wet rock, edged by the Moon, sinking into the glow of the streets.
+  const mat = new THREE.ShaderMaterial({ vertexShader: 'varying vec3 vP, vN, vO; void main(){ vO = position; vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `${NOISE} varying vec3 vP, vN, vO; void main(){ float big = fbm(vO * .055), fine = fbm(vO * .24), h = big * 9. + fine * 2.6; vec3 sx = dFdx(vP), sy = dFdy(vP), N = normalize(vN), r1 = cross(sy, N), r2 = cross(N, sx); float det = dot(sx, r1); N = normalize(abs(det) * N - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2)); vec3 V = normalize(cameraPosition - vP);
+    float rim = pow(1. - max(dot(N, V), 0.), 2.6), fold = smoothstep(.36, .56, big * .6 + fine * .4); vec3 c = vec3(.006,.0055,.011) * (.4 + 1.3 * fold) + vec3(.13,.11,.17) * rim * smoothstep(-.2, .8, N.y + N.x * -.4) * (.4 + fine) + vec3(.022,.02,.03) * max(0., dot(N, ${MOON_DIR})) * fold + vec3(.12,.042,.05) * max(0., -N.y) * smoothstep(150., 0., vP.y) * (.4 + fine);
+    gl_FragColor = vec4(mix(c, vec3(.05,.026,.038), smoothstep(95., -45., vP.y) * .85 + .1), 1.); }` });
   const wob = (v: THREE.Vector3) => 1 + 0.12 * Math.sin(v.x * 5 + v.y * 3) + 0.09 * Math.sin(v.z * 7 + v.y * 6);
   const body = new THREE.Mesh(blob(v => { v.multiplyScalar(wob(v)); v.set(v.x * 74, v.y * (v.y > 0 ? 46 : 26), v.z * 40); }, 40, 26), mat);
   body.position.y = 150; group.add(body);
@@ -237,9 +196,9 @@ function colossus(): { group: THREE.Group; update(t: number): void } {
   };
 }
 
-function furniture(scene: THREE.Scene): void {
-  const dark = new THREE.MeshStandardMaterial({ color: 0x23232c, roughness: 0.55, metalness: 0.5 });
-  const metal = new THREE.MeshStandardMaterial({ color: 0x3b3a45, roughness: 0.35, metalness: 0.85 });
+function furniture(scene: THREE.Scene, noise: THREE.Texture): void {
+  const dark = worn(noise, 0x34343c, 0.6, 0.45);
+  const metal = worn(noise, 0x57565e, 0.42, 0.8);
   const box = (w: number, h: number, d: number, x: number, y: number, z: number) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g; };
   const R = ROOF + 0.3, wall = [box(0.5, 0.75, R * 2, -R, 0.37, 0), box(0.5, 0.75, R * 2, R, 0.37, 0), box(R * 2, 0.75, 0.5, 0, 0.37, R), box(R - 4, 0.75, 0.5, -(R + 4) / 2, 0.37, -R), box(R - 4, 0.75, 0.5, (R + 4) / 2, 0.37, -R), box(R * 2, 60, R * 2, 0, -30.05, 0)];
   // Bridge deck, rails and the tower it ends on.
@@ -264,7 +223,7 @@ function furniture(scene: THREE.Scene): void {
     const ring = new THREE.TorusGeometry(c.r + 0.08, 0.025, 5, 30); ring.rotateX(Math.PI / 2); ring.translate(c.x, c.h * 0.86, c.z);
     strip(tall ? [4, 0.4, 1.4] : [0.3, 2.4, 3.4], [ring]);
   }
-  const put = (m: THREE.Mesh, x: number, y: number, z: number, ry: number) => { m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); };
+  const put = (m: THREE.Object3D, x: number, y: number, z: number, ry: number) => { m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); };
   put(sign(['BAD DAY?'], '#ff2e88', 26, 9, 230), -42, 13, -26, 0.95);
   put(sign(['UNPAID', 'OVERTIME'], '#28d7ff', 15, 11, 210), 40, 12, -22, -0.95);
   put(sign(['YOUR CALL IS', 'IMPORTANT TO US'], '#ffb020', 24, 9, 130), 46, 10, 18, -1.9);
@@ -282,10 +241,10 @@ export function createWorld(renderer: THREE.WebGLRenderer): World {
     uMuzzlePos: { value: muzzle.pos }, uMuzzleColor: { value: muzzle.color }, uMuzzlePower: { value: 0 }, uNoise: { value: noiseTexture() }, uWhite: { value: 0 },
   };
   const city = skyline(u), gate = portal(u), film = { white: 0, arrive: 1 };
-  scene.add(bakedSky(renderer, u), city.mesh, floor(u), rain(u), gate);
+  scene.add(bakedSky(renderer, u), city.group, floor(u), rain(u), gate);
   const drop = drops(u); scene.add(drop);
   const giant = colossus(); scene.add(giant.group);
-  furniture(scene);
+  furniture(scene, u.uNoise.value);
 
   const hemi = new THREE.HemisphereLight(0x6a70c8, 0x2a1030, 1.5), moon = new THREE.DirectionalLight(0xff9c8c, 1.1); moon.position.set(-0.42, 0.55, -1);
   const pt = (c: number, i: number, x: number, y: number, z: number, d = 34) => { const l = new THREE.PointLight(c, i, d, 1.6); l.position.set(x, y, z); scene.add(l); };
@@ -295,7 +254,7 @@ export function createWorld(renderer: THREE.WebGLRenderer): World {
   let next = 5, bolt = 0, struck = false;
   return {
     scene, camera, muzzle, film, buildings: city.list,
-    collapse(b, k) { city.mesh.setMatrixAt(b.i, standing(b, k)); city.mesh.instanceMatrix.needsUpdate = true; },
+    collapse: city.stand,
     lightning() { const s = struck; struck = false; return s; },
     update(dt, worldDt, slow) {
       u.uTime.value += worldDt; u.uSlow.value = slow; drop.visible = slow > 0.01;
