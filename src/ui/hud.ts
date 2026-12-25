@@ -5,6 +5,7 @@ import { AIR_WAVES, HELI, SALVO, type Flight, type FlightEvent } from '../sim/fl
 import { CRAFT, SEEKERS, type Space, type SpaceEvent } from '../sim/space';
 import type { Settings } from './settings';
 
+const OVERTIME = ['Nobody asked if you had plans.', 'This could have been an email.', 'They moved the deadline. Again.', 'Quick question before you go.', 'The coffee machine is out of order.', 'Per my last bullet.', 'Somebody booked the roof until midnight.', 'Let us circle back to this.', 'Your weekend has been postponed.', 'Have you tried turning them off?'];
 const WAVE_NAMES = ['MONDAY MORNING', 'INBOX: 46 UNREAD', 'THE LOUD MEETING', "DON'T LOOK AWAY", 'EVERYTHING. AT ONCE.'];
 const WAVE_TIPS = ['Keys 1 to 8 change guns. Every one of them is yours.', 'Press 4. Send them all home at once.', 'Screamers make the rest faster. Snipe them on the bridge.', 'Stalkers only move when you are not looking.', 'Press 8. Let it all out.'];
 const SPACE_NAMES = ['THE COMMUTE', 'THE DOOR', 'THE EXIT INTERVIEW'], SPACE_TIPS = ['Left mouse: lances. Right mouse: twelve seekers. W is full thrust.', 'Three anchors hold it open. Break all three.', 'Four burning hearts along its hull. Fly close and put them out.'];
@@ -55,7 +56,7 @@ export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
   };
   return {
     announce, get combo() { return combo; },
-    wave(n: number) { announce(WAVE_NAMES[n], WAVE_TIPS[n], 3.4); },
+    wave(n: number, overtime = false) { if (overtime) announce(`OVERTIME ${n + 1}`, OVERTIME[n % OVERTIME.length], 3.4); else announce(WAVE_NAMES[n], WAVE_TIPS[n], 3.4); },
     longShot(distance: number) { put(el.line, `${Math.round(distance)} METRES<small>Straight to the point.</small>`); line = 1.5; },
     lensBlood(power: number, set: Settings) { if (set.blood !== 'full') return; for (let i = 0; i < 5 * power; i++) spots.push({ x: Math.random(), y: Math.random() * 0.85, r: (0.004 + Math.random() ** 3 * 0.034) * (0.7 + power * 0.3), life: 1 + Math.random() * 1.2, run: Math.random() * 0.05, turn: Math.random() * 7, kind: Math.floor(Math.random() * drops.length) }); },
     reset() { combo = comboLeft = big = line = 0; spots = []; for (const a of arrows) a.el.remove(); arrows = []; },
@@ -66,13 +67,13 @@ export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
         else if (e.type === 'killed') { mark = 1; el.mark.style.color = '#ff2e55'; combo++; comboLeft = 2.6; pop = 1; }
         else if (e.type === 'playerHit') hitFrom(e.from);
         else if (e.type === 'waveCleared' && g.phase !== 'won') announce('BREATHE', 'Next wave in a moment', 2.6);
-        else if (e.type === 'waveStart') this.wave(e.wave);
+        else if (e.type === 'waveStart') this.wave(e.wave, g.overtime);
       }
       root.querySelector<HTMLElement>('.guns')!.style.visibility = view.cinema ? 'hidden' : '';
       const w = g.guns[g.current], s = GUNS[g.current];
       gap *= Math.exp(-dt * 9); el.cross.style.setProperty('--gap', `${(g.current === 'shotgun' ? 13 : 5) + gap}px`); el.cross.style.opacity = view.scope > 0.5 ? '0' : '0.9';
       el.scope.hidden = view.scope < 0.85 || view.cinema; put(el.range, view.range < 200 ? `${Math.round(view.range)} m` : '');
-      put(el.wave, `WAVE ${g.wave + 1} / ${WAVES.length}<small>${g.queue.length + g.creatures.length} left</small>`);
+      put(el.wave, `${g.overtime ? `OVERTIME ${g.wave + 1}` : `WAVE ${g.wave + 1} / ${WAVES.length}`}<small>${g.queue.length + g.creatures.length} left</small>`);
       put(el.hp, String(Math.ceil(g.player.hp))); el.bar.style.width = `${g.player.hp}%`; el.health.classList.toggle('hurt', g.player.hp < 35);
       const full = g.fullAmmo; put(el.ammo, full ? '∞' : w.reloadLeft > 0 ? '··' : String(w.ammo)); put(el.mag, full ? '' : `/ ${s.magazine}`); put(el.gun, s.name); put(el.kind, w.reloadLeft > 0 ? 'RELOADING' : w.overheated ? 'OVERHEATED' : s.ammoName);
       el.ammoBox.classList.toggle('full', full); el.ammoBox.classList.toggle('low', !full && (w.ammo <= s.magazine * 0.2 || w.overheated)); el.heatBox.style.visibility = s.heatPerShot && !full && !view.cinema ? 'visible' : 'hidden'; el.heat.style.width = `${w.heat * 100}%`;

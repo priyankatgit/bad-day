@@ -9,3 +9,8 @@ export const WAVES: WaveSpec[] = [
 ];
 export const BREAK_SECONDS = 4;
 export const LONG_KILL = { distance: 50, cooldown: 8 };
+/** Overtime: no last wave. Every one is bigger than the one before, until the roof is as full as a computer can draw. */
+export const overtimeWave = (n: number): WaveSpec => ({
+  splitters: Math.min(150, 30 + 11 * n), screamers: Math.min(20, Math.floor(n * 1.2)), stalkers: Math.min(60, Math.floor(Math.max(0, n - 1) * 3.2)),
+  interval: Math.max(0.2, 0.55 * 0.94 ** n), maxAlive: Math.min(42, 26 + 2 * n), sides: n < 2 ? ['bridge', 'north', 'bridge', 'east'] : ['bridge', 'north', 'east', 'west'],
+});

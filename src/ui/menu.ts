@@ -5,8 +5,8 @@ import type { Flight } from '../sim/flight';
 import type { Space } from '../sim/space';
 
 export type Screen = 'start' | 'paused' | 'dead' | 'won';
-export type Chapter = 'roof' | 'sky' | 'space';
-const CHAPTERS: [Chapter, string][] = [['roof', 'The roof'], ['sky', 'The helicopter'], ['space', 'The stolen ship']];
+export type Chapter = 'roof' | 'sky' | 'space' | 'overtime';
+const CHAPTERS: [Chapter, string][] = [['roof', 'The roof'], ['sky', 'The helicopter'], ['space', 'The stolen ship'], ['overtime', 'Overtime: it never ends']];
 const FLYING = [['Mouse', 'Look and steer'], ['Left mouse', 'Guns'], ['Right mouse', 'Six rockets'], ['W A S D', 'Fly'], ['Space / Shift', 'Climb / dive'], ['Esc', 'Pause']];
 const PILOTING = [['Mouse', 'Look and steer'], ['Left mouse', 'Plasma lances'], ['Right mouse', 'Twelve seekers'], ['W / S', 'Full thrust / brake'], ['A D, Space / Shift', 'Slide, up / down'], ['Esc', 'Pause']];
 const CONTROLS = [['Mouse', 'Aim and shoot'], ['Right mouse', 'Scope (sniper)'], ['W A S D', 'Move'], ['Shift / Space', 'Sprint / jump'], ['1 to 8 or wheel', 'Change gun'], ['R', 'Reload'], ['Esc', 'Pause']];
@@ -27,11 +27,11 @@ export function createMenu(root: HTMLElement, settings: Settings, on: { play(): 
     i.addEventListener('input', () => { Object.assign(settings, { [k]: box ? (i as HTMLInputElement).checked : i.type === 'range' ? Number(i.value) : i.value }); on.change(settings); });
   });
   return {
-    show(screen: Screen, g: Game, note = '', air: Flight | null = null, space: Space | null = null) {
+    show(screen: Screen, g: Game, note = '', air: Flight | null = null, space: Space | null = null, best = 0) {
       const body: Record<Screen, string> = {
         start: `<h1>BAD<br>DAY</h1><p>Something ugly is coming over the bridge. Take it out on them.</p><button>Play</button>${chapters}${list(CONTROLS.filter(([k]) => k !== 'R' || !settings.fullAmmo))}`,
-        paused: `<h1>PAUSED</h1><p>${note || 'They will wait. Probably.'}</p><button>Resume</button>${space ? list(PILOTING) : air ? list(FLYING) : ''}${options}`,
-        dead: `<h1>ROUGH<br>DAY</h1><p>Wave ${g.wave + 1} got you. You start again from this wave.</p><button>Try again</button>${stats(g)}`,
+        paused: `<h1>PAUSED</h1><p>${note || 'They will wait. Probably.'}</p><button>Resume</button>${space ? list(PILOTING) : air ? list(FLYING) : ''}${options}${chapters}`,
+        dead: g.overtime ? `<h1>OVERTIME<br>DENIED</h1><p>You made it to wave ${g.wave + 1}.${best > g.wave + 1 ? ` Your best is ${best}.` : ' Nobody here has gone further.'} You start again from this wave.</p><button>Try again</button>${chapters}${stats(g)}` : `<h1>ROUGH<br>DAY</h1><p>Wave ${g.wave + 1} got you. You start again from this wave.</p><button>Try again</button>${stats(g)}`,
         won: `<h1>FEEL<br>BETTER?</h1><p>The roof is yours. Listen to the rain for a second.</p><button>Play again</button>${stats(g)}`,
       };
       if (air) { body.dead = `<h1>MAYDAY<br>MONDAY</h1><p>The sky got you. You take off again from this wave.</p><button>Fly again</button>${airStats(air)}`; body.won = `<h1>THE SKY<br>IS YOURS</h1><p>One ship is left, and it is very big.</p><button>Fly again</button>${chapters}${airStats(air)}`; }

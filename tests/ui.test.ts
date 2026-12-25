@@ -4,6 +4,7 @@ import { DEFAULTS, parseSettings } from '../src/ui/settings';
 import { createInput } from '../src/input';
 import { createMenu } from '../src/ui/menu';
 import { createGame } from '../src/sim/game';
+import { keepBest, loadBest } from '../src/ui/best';
 
 test('bad saved settings fall back to defaults', () => {
   for (const raw of [null, '', '{broken', 'null', '[]', '7']) expect(parseSettings(raw)).toEqual(DEFAULTS);
@@ -52,4 +53,14 @@ test('looking up and down stops before flipping over', () => {
 });
 test('nothing is read while the game is not running', () => {
   input.enabled = false; key('keydown', 'KeyW'); expect(input.read().moveZ).toBe(0);
+});
+test('overtime can be picked from the start and the pause menu, and its death screen tells how far you came', () => {
+  const root = document.body.appendChild(document.createElement('div')); let went = '';
+  const menu = createMenu(root, { ...DEFAULTS }, { play() {}, retry() {}, change() {}, chapter(c) { went = c; } }), g = createGame(Math.random, true);
+  for (const screen of ['start', 'paused'] as const) { went = ''; menu.show(screen, createGame()); root.querySelector<HTMLElement>('[data-chapter=overtime]')!.click(); expect(went).toBe('overtime'); }
+  g.wave = 8; menu.show('dead', g, '', null, null, 12); expect(root.textContent).toContain('wave 9'); expect(root.textContent).toContain('12'); expect(root.querySelector('button')!.textContent).toBe('Try again');
+});
+test('the best overtime wave is remembered, and broken saves count as none', () => {
+  localStorage.clear(); expect(loadBest()).toBe(0); expect(keepBest(7)).toBe(7); expect(keepBest(3)).toBe(7); expect(loadBest()).toBe(7);
+  for (const bad of ['x', '-4', '1.5', 'NaN', '{}']) { localStorage.setItem('bad-day-best', bad); expect(loadBest()).toBe(0); } localStorage.clear();
 });

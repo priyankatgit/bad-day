@@ -20,6 +20,7 @@ import { hitCover, hitCreature } from './sim/hit';
 import { EYE } from './sim/player';
 import type { Input } from './sim/types';
 import { createHud } from './ui/hud';
+import { keepBest } from './ui/best';
 import { createMenu, type Chapter, type Screen } from './ui/menu';
 import { loadSettings, saveSettings } from './ui/settings';
 
@@ -42,7 +43,7 @@ function start(): void {
 
   world.poses.push(killcam.pose); const sky = createFlightMode({ renderer, world, env, post, sounds, hud, input, settings }), space = createSpaceMode({ renderer, world, env, post, sky, sounds, hud, input, settings });
   const intro = createIntro(renderer, world, env, post, new THREE.Vector3(game.player.pos.x, EYE, game.player.pos.z)); let seen = false;
-  const show = (s: Screen, note = '') => { mode = s; input.enabled = false; input.clear(); $('hud').hidden = true; if (filming || ((sky.active || space.active) && s === 'paused')) sounds.film.hold(true); else if (sky.active) sounds.air.stop(); else if (space.active) sounds.space.stop(s === 'won'); hud.marks([]); menu.show(s, game, note, sky.active ? sky.flight : null, space.active ? space.space : null); if (document.pointerLockElement) document.exitPointerLock(); };
+  const show = (s: Screen, note = '') => { mode = s; input.enabled = false; input.clear(); $('hud').hidden = true; if (filming || ((sky.active || space.active) && s === 'paused')) sounds.film.hold(true); else if (sky.active) sounds.air.stop(); else if (space.active) sounds.space.stop(s === 'won'); hud.marks([]); menu.show(s, game, note, sky.active ? sky.flight : null, space.active ? space.space : null, game.overtime ? keepBest(game.wave + 1) : 0); if (document.pointerLockElement) document.exitPointerLock(); };
   const capture = async (): Promise<boolean> => { if (bot || document.pointerLockElement) return true; try { await canvas.requestPointerLock(); return true; } catch { return false; } };
   const play = async () => {
     sounds.unlock();
@@ -51,19 +52,19 @@ function start(): void {
     if (await capture()) begin(mode === 'start'); else show('paused', 'Click Resume to capture the mouse.');
   };
   const begin = (fresh: boolean) => {
-    mode = 'playing'; input.enabled = sky.stage !== 'pickup' && space.stage !== 'ascent'; menu.hide(); $('hud').hidden = false; if (sky.active || space.active) { sounds.film.hold(false); return; } if (fresh) hud.wave(game.wave);
+    mode = 'playing'; input.enabled = sky.stage !== 'pickup' && space.stage !== 'ascent'; menu.hide(); $('hud').hidden = false; if (sky.active || space.active) { sounds.film.hold(false); return; } if (fresh) hud.wave(game.wave, game.overtime);
   };
   /** Film over or skipped: the camera is already inside the hero's head. */
   const closeFilm = (skipped: boolean) => { filming = false; intro.finish(); sounds.film.end(skipped ? 0.7 : 2.4); sounds.film.rain(1); camera.fov = 80; camera.updateProjectionMatrix(); input.aim(0, 0); flash = settings.flashes ? 0.5 : 0; shake = 0.5; };
   const endFilm = (skipped: boolean) => {
     if (!filming) return; closeFilm(skipped);
-    void capture().then(ok => { if (ok) begin(true); else { hud.wave(game.wave); show('paused', 'They are here. Click Resume to take aim.'); } });
+    void capture().then(ok => { if (ok) begin(true); else { hud.wave(game.wave, game.overtime); show('paused', 'They are here. Click Resume to take aim.'); } });
   };
   /** The last creature is gone, or the player picked this chapter: the helicopter comes. */
   const fly = (from = { x: 0, z: 10, yaw: 0, pitch: 0 }) => { killcam.stop(); held = null; heldIds.clear(); endIn = slow = rush = shake = 0; scope = 0; input.enabled = false; input.clear(); gun.root.visible = false; sky.begin(from); };
   const chapter = (c: Chapter) => {
-    sounds.unlock(); if (filming || !seen) { seen = true; closeFilm(true); } space.leave(); sky.leave(); game = createGame(); killcam.stop(); held = null; heldIds.clear(); deathTilt = hurt = slow = rush = endIn = 0; hud.reset(); creatures.update(game, NONE, 0, settings); input.aim(0, 0);
-    if (c !== 'roof') { game.creatures = []; game.queue = []; } if (c === 'sky') fly(); if (c === 'space') { creatures.update(game, NONE, 0, settings); gun.root.visible = false; space.begin({ pos: { x: 14, y: 74, z: -30 }, vel: { x: 0, y: 0, z: -16 }, yaw: 0.3, pitch: 0.05, roll: 0, room: 999, over: false }); } mode = 'start'; void play();
+    sounds.unlock(); if (filming || !seen) { seen = true; closeFilm(true); } space.leave(); sky.leave(); game = createGame(Math.random, c === 'overtime'); killcam.stop(); held = null; heldIds.clear(); deathTilt = hurt = slow = rush = endIn = 0; hud.reset(); creatures.update(game, NONE, 0, settings); input.aim(0, 0);
+    if (c === 'sky' || c === 'space') { game.creatures = []; game.queue = []; } if (c === 'sky') fly(); if (c === 'space') { creatures.update(game, NONE, 0, settings); gun.root.visible = false; space.begin({ pos: { x: 14, y: 74, z: -30 }, vel: { x: 0, y: 0, z: -16 }, yaw: 0.3, pitch: 0.05, roll: 0, room: 999, over: false }); } mode = 'start'; void play();
   };
   window.addEventListener('keydown', e => { if (mode === 'playing' && sky.stage === 'pickup' && !e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); sky.skip(); } if (mode === 'playing' && space.stage === 'ascent' && !e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); space.skip(); } if (mode === 'film' && e.code === 'Escape') pause(); if (mode === 'film' && !e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); endFilm(true); } });
   document.addEventListener('mousedown', () => { if (mode === 'film' && intro.time > 0.4) endFilm(true); });

@@ -1,7 +1,7 @@
 import { BRIDGE, ROOF } from '../data/arena';
 import { BRIDGE_SPEED, CREATURES, KILL_HEAL, SCREAM_INTERVAL, SCREAM_SPEED, STALKER_VIEW, type CreatureKind } from '../data/creatures';
 import { GUNS, GUN_ORDER, SWITCH_TIME, type GunId } from '../data/guns';
-import { BREAK_SECONDS, LONG_KILL, WAVES } from '../data/waves';
+import { BREAK_SECONDS, LONG_KILL, overtimeWave, WAVES } from '../data/waves';
 import { hitCover, hitCreature } from './hit';
 import { avoidCover, createPlayer, damagePlayer, EYE, stepPlayer } from './player';
 import { launch, stepBurning, stepHoles, stepShells, zap, type Hole, type Shell } from './ordnance';
@@ -21,6 +21,8 @@ export interface Game {
   shells: Shell[]; holes: Hole[]; nextId: number; sinceLongKill: number; stats: Stats;
   /** Guns never stop to reload. On unless the player asks for reloading. */
   fullAmmo: boolean;
+  /** Waves without end, beside the story. */
+  overtime: boolean;
 }
 export type Surface = 'air' | 'floor' | 'cover' | 'flesh';
 export type GameEvent =
@@ -38,8 +40,9 @@ export type GameEvent =
 
 type Rng = () => number;
 
+const specOf = (g: Game) => (g.overtime ? overtimeWave(g.wave) : WAVES[g.wave]);
 function fillQueue(g: Game, rng: Rng): void {
-  const w = WAVES[g.wave];
+  const w = specOf(g);
   const q: CreatureKind[] = [...Array(w.splitters).fill('splitter'), ...Array(w.stalkers).fill('stalker'), ...Array(w.screamers).fill('screamer')];
   for (let i = q.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [q[i], q[j]] = [q[j], q[i]]; }
   // The first screamer always comes early, so its effect is noticed.
@@ -50,10 +53,10 @@ function fillQueue(g: Game, rng: Rng): void {
 
 const freshGuns = (): Record<GunId, Weapon> => Object.fromEntries(GUN_ORDER.map(id => [id, createWeapon(GUNS[id])])) as Record<GunId, Weapon>;
 
-export function createGame(rng: Rng = Math.random): Game {
+export function createGame(rng: Rng = Math.random, overtime = false): Game {
   const g: Game = {
     phase: 'fighting', phaseLeft: 0, wave: 0, queue: [], spawnIn: 0, player: createPlayer(), guns: freshGuns(), current: 'shotgun',
-    switchLeft: 0, creatures: [], shells: [], holes: [], nextId: 1, sinceLongKill: Infinity, fullAmmo: true,
+    switchLeft: 0, creatures: [], shells: [], holes: [], nextId: 1, sinceLongKill: Infinity, fullAmmo: true, overtime,
     stats: { shots: 0, kills: 0, damage: 0, weakHits: 0, thrown: 0, longest: 0, time: 0 },
   };
   fillQueue(g, rng);
@@ -78,7 +81,7 @@ function makeCreature(g: Game, kind: CreatureKind, pos: Vec3, rng: Rng): Creatur
 
 function spawn(g: Game, dt: number, rng: Rng): void {
   g.spawnIn -= dt;
-  const w = WAVES[g.wave];
+  const w = specOf(g);
   const load = g.creatures.reduce((n, c) => n + Math.max(1, CREATURES[c.kind].splitsInto), 0);
   if (!g.queue.length || g.spawnIn > 0 || load + 2 > w.maxAlive) return;
   g.spawnIn = w.interval;
@@ -252,7 +255,7 @@ export function stepGame(g: Game, input: Input, dt: number, rng: Rng): GameEvent
   if (g.player.hp <= 0) { g.phase = 'dead'; events.push({ type: 'playerDied' }); return events; }
   if (g.phase === 'fighting' && !g.queue.length && !g.creatures.length) {
     events.push({ type: 'waveCleared', wave: g.wave });
-    if (g.wave === WAVES.length - 1) { g.phase = 'won'; events.push({ type: 'won' }); }
+    if (!g.overtime && g.wave === WAVES.length - 1) { g.phase = 'won'; events.push({ type: 'won' }); }
     else { g.phase = 'break'; g.phaseLeft = BREAK_SECONDS; }
   } else if (g.phase === 'break') {
     g.phaseLeft -= dt;
