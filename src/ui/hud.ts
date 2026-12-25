@@ -81,7 +81,7 @@ export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
     air(f: Flight, events: FlightEvent[], dt: number, view: { yaw: number; cinema: boolean }) {
       for (const e of events) {
         if (e.type === 'shot') { gap = Math.min(10, gap + 1.5); if (e.hit === 'foe') { mark = Math.max(mark, 0.6); el.mark.style.color = '#fff'; } }
-        else if (e.type === 'down') { mark = 1; el.mark.style.color = '#ff2e55'; combo++; comboLeft = 3.4; pop = 1; if (e.kind === 'carrier') { put(el.line, 'IT IS COMING DOWN<small>All of it.</small>'); line = 2; } }
+        else if (e.type === 'down') { mark = 1; el.mark.style.color = '#ff2e55'; combo++; comboLeft = 3.4; pop = 1; }
         else if (e.type === 'heliHit') { const d = document.createElement('div'); d.innerHTML = '<i></i>'; el.from.append(d); arrows.push({ x: e.from.x, z: e.from.z, t: 1, el: d }); }
         else if (e.type === 'airClear') announce('BREATHE', 'More on the way', 2.6); else if (e.type === 'airWave') this.airWave(e.wave); else if (e.type === 'won') announce('THE SKY IS OPEN', 'One of them is still up there.', 5);
       }

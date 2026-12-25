@@ -57,8 +57,8 @@ export function createFlightView(renderer: THREE.WebGLRenderer, world: World, en
       bright = flashy; const eye = heli.root.position;
       for (const e of events) {
         if (e.type === 'shot') {
-          a.set(e.side * 1.3, -1.12, -1.9).applyQuaternion(heli.root.quaternion).add(eye); b.set(e.to.x, e.to.y, e.to.z).sub(a); const len = b.length(); if (Math.random() < 0.6) tracers.add(a, b.multiplyScalar(320 / len), 0.045, Math.min(0.72, len / 320)); gunHeat = 1;
-          if (flashy || Math.random() < 0.4) light(a, rand(0.8, 1.5), 0.045, 0.5, HOT); flash.position.copy(a); flash.intensity = flashy ? 22 : 5;
+          a.set(e.side * 1.3, -1.12, -1.9).applyQuaternion(heli.root.quaternion).add(eye); b.set(e.to.x, e.to.y, e.to.z).sub(a); const len = b.length(); if (Math.random() < 0.6) tracers.add(d2.copy(a).addScaledVector(b, Math.min(0.8, 7 / len)), b.multiplyScalar(320 / len), 0.04, Math.max(0.02, Math.min(0.72, (len - 7) / 320))); gunHeat = 1;
+          if (flashy || Math.random() < 0.4) light(a, rand(0.8, 1.5), 0.045, 0.5, HOT); flash.position.set(e.side * 1.6, -0.9, -3.4).applyQuaternion(heli.root.quaternion).add(eye); flash.intensity = flashy ? 9 : 2;
           if (e.hit) { for (let i = 0; i < (e.hit === 'foe' ? 4 : 3); i++) embers.add(a.set(e.to.x, e.to.y, e.to.z), b.set(rand(-1, 1), rand(-0.2, 1), rand(-1, 1)).multiplyScalar(e.hit === 'foe' ? 14 : 8), rand(0.02, 0.06), rand(0.15, 0.5)); if (e.hit === 'foe') light(e.to, 2.2, 0.08, 0.7, HOT); else if (Math.random() < 0.5) fire.add(a.set(e.to.x, e.to.y, e.to.z), b.set(rand(-1, 1), 1.5, rand(-1, 1)), rand(0.8, 1.8), rand(0.5, 0.9), 0.08, 0.5); }
         } else if (e.type === 'boom') explode(e.pos, 1.5);
         else if (e.type === 'foeFired') light(e.pos, 3.4, 0.12, 0.6, VENOM);

@@ -20,7 +20,7 @@ function shell(): { hull: THREE.BufferGeometry; glass: THREE.BufferGeometry; fra
     const z = (zs[i] + zs[i + 1]) / 2, q = at(i, j) * 3, r = at(i + 1, j + 1) * 3, y = (pos[q + 1] + pos[r + 1]) / 2, a = Math.min(j + 0.5, N - j - 0.5) / N * 360;
     // The open doors, the big front glass, and two panes in the roof.
     const door = (e: number) => z > -0.5 - e && z < 0.78 + e && a > 50 - e * 60 && y > -1.2 - e, front = (e: number) => z > -2.02 - e && z < -0.62 + e && y > mix(-0.95, -0.55, (z + 2) / 1.4) - e, roof = (e: number) => z > -0.46 - e && z < 0.1 + e && a > 7 - e * 50 && a < 38 + e * 50;
-    if (door(0)) continue; const kind = front(0) || roof(0) ? 'glass' : door(0.05) || front(0.05) || roof(0.05) ? 'frame' : 'hull'; list[kind].push(at(i, j), at(i, j + 1), at(i + 1, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1));
+    if (door(0)) continue; const kind = front(0) || roof(0) ? 'glass' : door(0.05) || front(0.05) || roof(0.05) ? 'frame' : 'hull'; list[kind].push(at(i, j), at(i + 1, j), at(i, j + 1), at(i, j + 1), at(i + 1, j), at(i + 1, j + 1));
   }
   const base = new THREE.BufferGeometry(); base.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); base.setIndex([...list.hull, ...list.glass, ...list.frame]); base.computeVertexNormals();
   const cut = (ids: number[]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', base.attributes.position); g.setAttribute('normal', base.attributes.normal); g.setIndex(ids); return g; };
