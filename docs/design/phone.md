@@ -35,6 +35,7 @@ Status: built (26 December 2026). Not yet measured on a real phone.
 - `src/pwa/boot.ts` runs before the game: shows the loading screen, then starts the game. It looks for a new version even if the game itself fails to start, so a broken version can always be replaced.
 - `src/pwa/sw.ts` answers every request from the stored version, and falls back to the internet.
 - `src/ui/touch.ts` and `src/sim/assist.ts`: thumbs and the helping hand.
+- The live game is https://bad-day-game.pages.dev. Cloudflare Pages builds every push to `main` (`npm run build`, folder `dist`, Node from `.node-version`) and puts it live, so tests have to pass before a push.
 - Nothing depends on the host. Cloudflare Pages, Vercel or any place that serves plain files with https.
 
 ## Light enough for a phone
