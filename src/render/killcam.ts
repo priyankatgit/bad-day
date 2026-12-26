@@ -64,8 +64,8 @@ export function createKillcam(scene: THREE.Scene, env: THREE.Texture) {
       const swing = ease(clamp01(chase * 1.5)), out = ease(clamp01((chase - 0.72) / 0.28 * 0.45 + arrive * 0.55));
       eye.copy(pos).addScaledVector(side, 0.36 * (1 - swing) + 0.1).addScaledVector(up, 0.05 + 0.07 * swing).addScaledVector(dir, 0.16 - 0.72 * swing);
       look.copy(pos).addScaledVector(dir, 0.03 + swing * 5);
-      const h = a.set(k.pos.x, k.pos.y, k.pos.z), angle = -0.55 + after * 0.42, wide = k.boss ? 15 : 2.5;
-      b.copy(h).addScaledVector(side, Math.cos(angle) * wide).addScaledVector(dir, Math.sin(angle) * wide + after * 0.5); b.y = h.y + (0.22 - after * 0.25) * (k.boss ? 9 : 1);
+      const h = a.set(k.pos.x, k.pos.y, k.pos.z), angle = k.boss ? -1.2 + after * 0.2 : -0.55 + after * 0.42, /** The giant's whole face has to fit. */ wide = k.boss ? 34 : 2.5;
+      b.copy(h).addScaledVector(side, Math.cos(angle) * wide).addScaledVector(dir, Math.sin(angle) * wide + after * 0.5); b.y = h.y + (0.22 - after * 0.25) * (k.boss ? 14 : 1);
       eye.lerp(b, out); look.lerp(h.clone().addScaledVector(dir, 0.35), out);
       camera.position.copy(eye); camera.lookAt(look); camera.rotateZ((1 - out) * 0.16 * swing - 0.07 * out);
       camera.fov = 48 + 32 * Math.sin(chase * Math.PI) - 4 * out - after * 5; camera.updateProjectionMatrix();

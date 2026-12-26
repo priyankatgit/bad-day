@@ -7,7 +7,7 @@ Free. Nothing to buy, nothing locked, no adverts. Every gun and unlimited ammo f
 ## The story
 
 1. **The film.** From Earth past every planet, out to a black hole and other galaxies, and back with something behind us. Three minutes. Space skips it.
-2. **The roof.** Five waves, eight guns, one very bad day.
+2. **The roof.** Five waves, eight guns, one very bad day. Then the thing that stood on the horizon comes over. It answers to whatever you type under "What ruined your day?"
 3. **The helicopter.** The same fight, higher up.
 4. **The stolen ship.** Out of the air, and to the door they came through.
 
