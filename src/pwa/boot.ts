@@ -46,9 +46,10 @@ async function start(): Promise<void> {
   phone.set({ version: version.split('-')[0], apple, installed });
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); phone.offer(() => { phone.offer(null); void (e as Event & { prompt(): Promise<void> }).prompt(); }); }); addEventListener('appinstalled', () => { phone.offer(null); phone.set({ installed: true }); });
   if (import.meta.env.DEV || !('serviceWorker' in navigator) || !globalThis.caches || !globalThis.crypto?.subtle) return play();
-  navigator.serviceWorker.register('sw.js').catch(e => console.warn('No offline play here.', e));
+  const helper = navigator.serviceWorker.register('sw.js').then(() => true, e => { console.warn('No offline play here.', e); return false; });
   try { using = await activeRelease(w); } catch { return play(); }
-  if (!using) return firstTime();
+  // Without its helper the browser could not use what was downloaded, so it plays straight from the internet.
+  if (!using) return await helper ? firstTime() : play();
   phone.set({ offline: true }); void play(); void check(); addEventListener('online', () => void check()); document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - checkedAt > AGAIN) void check(); });
 }
 void start();

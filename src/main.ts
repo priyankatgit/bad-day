@@ -3,6 +3,7 @@ import { createSounds } from './audio/sounds';
 import { CREATURES, type CreatureKind } from './data/creatures';
 import { WAVES } from './data/waves';
 import { GUNS, type GunId } from './data/guns';
+import { fitPaint } from './cinema/bake';
 import { createIntro } from './cinema/intro';
 import { keepTime, startOf } from './cinema/timeline';
 import { createFlightMode } from './flightMode';
@@ -16,6 +17,7 @@ import { createGiantView } from './render/giantView';
 import { createGunView } from './render/gunView';
 import { createKillcam } from './render/killcam';
 import { createPost } from './render/post';
+import { createSharp } from './render/sharp';
 import { createWorld } from './render/scene';
 import { assist } from './sim/assist';
 import { bossEyes, openEyes } from './sim/boss';
@@ -39,6 +41,8 @@ const KICK: Record<GunId, [shake: number, color: number, power: number]> = { sho
 function start(): void {
   const renderer = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false, stencil: false });
   const gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'), weak = /intel|swiftshader|basic render/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
+  // A finger on the glass means a phone or a tablet: smaller pictures, so its memory holds them all.
+  const pocket = matchMedia('(pointer: coarse)').matches; fitPaint(renderer, pocket);
   const settings = loadSettings(), world = createWorld(renderer), { scene, camera } = world;
   // A snapshot of the neon city becomes the reflection on gun metal and the bullet.
   const pm = new THREE.PMREMGenerator(renderer); camera.position.set(0, 3, 0); const env = pm.fromScene(scene, 0, 0.1, 700, { position: new THREE.Vector3(0, 4, 0) }).texture;
@@ -55,6 +59,8 @@ function start(): void {
   let thumbs = matchMedia('(pointer: coarse)').matches, sticky = 1, awake = false, lamp: { release(): Promise<void> } | null = null; const buzz = (ms: number) => { if (thumbs && settings.shake) navigator.vibrate?.(ms); };
   const turnedTo = () => settings.sensitivity * camera.fov / 80 * 2.7 * sticky, touch = createTouch($('touch'), input, { look: (x, y) => { if (mode === 'playing' && !killcam.active) input.look(x, y, turnedTo()); else if (killcam.active && killcam.time > 0.3) skip(); }, pause: () => pause(), skip: () => { if (mode === 'film') endFilm(true); else if (sky.stage === 'pickup') sky.skip(); else if (space.stage === 'ascent') space.skip(); } });
   const byThumb = (on: boolean) => { thumbs = on; document.body.classList.toggle('touch', on); /* So the silent switch of an iPhone does not silence the game. */ const talk = (navigator as { audioSession?: { type: string } }).audioSession; if (on && talk) talk.type = 'playback'; }; byThumb(thumbs);
+  // Two fingers must not blow up the page, and after a phone call the sound comes back with the next touch.
+  document.addEventListener('gesturestart', e => e.preventDefault()); window.addEventListener('pointerup', e => { if (e.pointerType === 'touch' && (mode === 'playing' || mode === 'film')) sounds.unlock(); });
   window.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !thumbs) { byThumb(true); if (mode === 'start' || mode === 'paused') menu.show(mode, game, '', sky.active ? sky.flight : null, space.active ? space.space : null); } }, true);
   $('hud').addEventListener('pointerdown', e => { const i = [...document.querySelectorAll('.guns span')].indexOf((e.target as Element).closest('.guns span')!); if (i >= 0) { e.preventDefault(); input.pick(GUN_ORDER[i]); buzz(8); } });
   const wholeScreen = () => { if (!phone.state.installed && !document.fullscreenElement) void document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => (screen.orientation as unknown as { lock?(o: string): Promise<void> }).lock?.('landscape')).catch(() => {}); };
@@ -104,7 +110,8 @@ function start(): void {
   document.addEventListener('mousemove', e => { if (mode === 'playing' && document.pointerLockElement) input.look(e.movementX, e.movementY, settings.sensitivity * camera.fov / 80); });
   document.addEventListener('mousedown', () => { if (mode === 'playing' && killcam.active && killcam.time > 0.3) skip(); });
 
-  let scale = weak ? 0.8 : 1; const resize = () => { const w = innerWidth, h = innerHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); post.resize(w, h, scale); };
+  // A phone's screen has three points where a computer has one, so it starts sharper and gives way if it must.
+  const sharp = pocket ? createSharp(Math.min(devicePixelRatio, 1.5), 0.8) : createSharp(weak ? 0.8 : 1, 0.6), resize = () => { const w = innerWidth, h = innerHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); post.resize(w, h, sharp.scale); };
   window.addEventListener('resize', resize); resize();
 
   /** Shows the results of what happened in the rules. */
@@ -138,7 +145,7 @@ function start(): void {
       if (intro.update(dt, settings.flashes, sounds.film.cue)) endFilm(false); else { if (intro.time > city) world.update(Math.min(dt, 0.1), Math.min(dt, 0.1), 0); post.render(dt); return; }
     }
     if (sky.active) {
-      const dt = mode === 'playing' ? clampDt(raw) : 0; time += dt; const h = innerHeight * scale; if (mode !== 'playing') { post.render(raw); return; }
+      const dt = mode === 'playing' ? clampDt(raw) : 0; time += dt; const h = innerHeight * sharp.scale; if (mode !== 'playing') { post.render(raw); return; }
       if (sky.stage === 'pickup' && sky.time < 6) { creatures.update(game, NONE, dt, settings); effects.update(dt, camera, h, game.holes); fireworks.update(game, dt, camera, h, muzzleAt); }
       // The gun comes along on the run, and goes down as you reach for the seat.
       const hold = sky.stage === 'pickup' && sky.time < 5.9; gun.root.visible = hold; gun.root.position.y = hold ? -0.7 * Math.max(0, (sky.time - 5.2) / 0.7) ** 2 : 0; if (hold) gun.update(game, NONE, dt, settings, { yaw: camera.rotation.y, pitch: camera.rotation.x, speed: sky.time > 0.9 && sky.time < 5.3 ? 7.5 : 0, scope: 0 });
@@ -146,7 +153,7 @@ function start(): void {
     }
     if (space.active) {
       const dt = mode === 'playing' ? clampDt(raw) : 0; time += dt; if (mode !== 'playing') { post.render(raw); return; }
-      gun.root.visible = false; sounds.update(game, settings, space.stage === 'flying' && !space.ending); const over = space.frame(dt, innerHeight * scale); if (over) show(over); return;
+      gun.root.visible = false; sounds.update(game, settings, space.stage === 'flying' && !space.ending); const over = space.frame(dt, innerHeight * sharp.scale); if (over) show(over); return;
     }
     const dt = clampDt(raw); time += dt; let worldDt = dt, events = NONE, cinema = false, cine = { shift: 0, blur: 0, bars: 0 }, wantScope = false;
     if (mode === 'playing' && killcam.active) {
@@ -167,7 +174,7 @@ function start(): void {
       }
     } else if (mode === 'paused') worldDt = 0;
 
-    world.film.near = mode !== 'start' && (!!game.boss || game.phase === 'won'); giant.update(game, worldDt, camera, innerHeight * scale, settings); if (settings.shake && worldDt > 0) shake = Math.max(shake, giant.rumble);
+    world.film.near = mode !== 'start' && (!!game.boss || game.phase === 'won'); giant.update(game, worldDt, camera, innerHeight * sharp.scale, settings); if (settings.shake && worldDt > 0) shake = Math.max(shake, giant.rumble);
     const p = game.player.pos; v.set(p.x, 0, p.z); if (dt > 0 && worldDt > 0 && !cinema) { speed += (Math.min(9, v.distanceTo(lastPos) / dt) - speed) * Math.min(1, dt * 12); } lastPos.copy(v);
     scope += ((wantScope && game.current === 'sniper' && game.guns.sniper.reloadLeft === 0 ? 1 : 0) - scope) * Math.min(1, dt * 15); if (scope < 0.001) scope = 0;
     shake *= Math.exp(-dt * 7); hurt *= Math.exp(-dt * 2.6); flash *= Math.exp(-dt * 9); rush *= Math.exp(-dt * 6);
@@ -184,7 +191,7 @@ function start(): void {
     camera.updateMatrixWorld(true); gun.muzzle.getWorldPosition(muzzleAt); gun.port.getWorldPosition(portAt); right.setFromMatrixColumn(camera.matrixWorld, 0);
     if (scope > 0.85) muzzleAt.set(p.x, p.y + EYE - 0.12, p.z).addScaledVector(camera.getWorldDirection(v), 0.8);
     creatures.update(game, events, worldDt, settings, heldIds); creatures.each((pos, n) => effects.drip(pos, n, worldDt, settings));
-    effects.update(worldDt, camera, innerHeight * scale, game.holes); fireworks.update(game, worldDt, camera, innerHeight * scale, muzzleAt); world.update(dt, worldDt, cinema ? 1 : 0); if (world.lightning()) sounds.thunder();
+    effects.update(worldDt, camera, innerHeight * sharp.scale, game.holes); fireworks.update(game, worldDt, camera, innerHeight * sharp.scale, muzzleAt); world.update(dt, worldDt, cinema ? 1 : 0); if (world.lightning()) sounds.thunder();
     let range = 999; if (scope > 0.5) { const o = { x: p.x, y: p.y + EYE, z: p.z }, d = aimDirection(input.yaw, input.pitch); range = Math.min(hitCover(o, d), ...game.creatures.map(c => hitCreature(o, d, c)?.distance ?? 999)); }
     if (!$('hud').hidden) hud.update(game, events, dt, { yaw: input.yaw, scope, range, cinema });
     sounds.update(game, settings, mode === 'playing');
@@ -193,17 +200,17 @@ function start(): void {
   }
 
   // Lowers the drawing resolution a little if this computer cannot keep up.
-  let last = performance.now(), slowFor = 0, manual = false, settled = false; const times: number[] = [];
+  let last = performance.now(), manual = false, settled = false; const times: number[] = [];
   const loop = (now: number) => {
     const ms = now - last; last = now; requestAnimationFrame(loop); if (manual) return;
-    if (ms < 200) { times.push(ms); if (times.length > 1200) times.shift(); slowFor = !settled ? 0 : ms > 19 ? slowFor + ms : Math.max(0, slowFor - ms * 0.35); if (slowFor > 900 && scale > 0.6) { scale = Math.max(0.6, scale - 0.1); slowFor = 0; resize(); } }
+    if (ms < 200) { times.push(ms); if (times.length > 1200) times.shift(); if (settled && sharp.frame(ms)) resize(); }
     frame(ms / 1000);
   };
   menu.show('start', game); void intro.ready.then(() => sounds.prepare()); void intro.warmed.then(async () => { const e = intro.earth(); if (e) await space.prepare(e); setTimeout(() => { settled = true; }, 500); }); requestAnimationFrame(loop);
 
   if (import.meta.env.DEV) {
     const api = {
-      get game() { return game; }, get mode() { return mode; }, get scale() { return scale; }, settings, input, killcam, guns: GUNS, times,
+      get game() { return game; }, get mode() { return mode; }, get scale() { return sharp.scale; }, settings, input, killcam, guns: GUNS, times,
       gpu: () => { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); }, info: () => renderer.info,
       async bot(skill = 1) { bot = (await import('./dev/bot')).createBot(skill); if (mode === 'dead' || mode === 'won') restartWave(game); mode = 'start'; await play(); },
       human() { bot = null; }, intro, sounds,

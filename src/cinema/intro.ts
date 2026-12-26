@@ -4,6 +4,7 @@ import type { World } from '../render/scene';
 import { createWarmer } from '../render/warm';
 import { createFleet, createInterior } from './aliens';
 import { createAttack } from './attack';
+import { forget, paintNext, waiting } from './bake';
 import { createBlackHole } from './blackhole';
 import { createEntry } from './entry';
 import { createNebula } from './nebula';
@@ -46,13 +47,14 @@ export function createIntro(renderer: THREE.WebGLRenderer, world: World, env: TH
   const add = <T extends { scene: THREE.Scene }>(p: T): T => { warms.push(() => warm(p.scene, cam)); return p; };
   /** The city as it is during the attack: every ship, fire and light in place. */
   const war = () => { const a = parts.attack!, was = [a.root.visible, a.hero.root.visible, entry.city.visible]; a.root.visible = a.hero.root.visible = entry.city.visible = true; return () => { [a.root.visible, a.hero.root.visible, entry.city.visible] = was; }; };
+  // The solar system and the attack are also needed when the film is skipped: they come first and last.
   const steps = [() => { parts.solar = add(createSolar(renderer, env)); parts.solar.scene.add(entry.sky); }, () => { parts.deep = add(createDeepSpace(renderer)); }, () => { parts.hole = add(createWormhole()); }, () => { parts.cloud = add(createNebula(renderer)); }, () => { parts.abyss = add(createBlackHole(renderer, env)); }, () => { parts.fleet = add(createFleet(env)); },
     () => { const mask = ((parts.solar!.earth.userData.ball as THREE.Mesh).material as THREE.ShaderMaterial).uniforms.uMask.value as THREE.Texture; parts.inside = createInterior(env, mask, clay); }, () => { parts.attack = createAttack(world, env, clay, renderer); parts.attack.root.visible = false; world.scene.add(entry.city); warms.push(() => warm(world.scene, world.camera, war)); }];
   const next = () => { steps.shift()?.(); };
-  const pause = () => new Promise(r => setTimeout(r, 60));
-  const ready = (async () => { while (steps.length) { await pause(); next(); while (warms.length) await warms.shift()!(); } })();
+  const pause = () => new Promise(r => setTimeout(r, 30));
+  const ready = (async () => { while (steps.length || waiting()) { await pause(); if (waiting()) paintNext(); else next(); if (!waiting()) while (warms.length) await warms.shift()!(); } })();
   /** Everything is in the graphics chip's hands, the sculpted crew too. */
-  const warmed = ready.then(async () => { post.keep(); await parts.inside!.manned; if (!over) await warm(parts.inside!.scene, cam); await parts.attack!.hero.dressed; if (!over) await warm(world.scene, world.camera, war); for (const p of world.poses) if (!over) await warm.glance(world.scene, world.camera, p); }).catch(() => undefined);
+  const warmed = ready.then(async () => { post.keep(); await parts.inside?.manned; if (!over) await warm(parts.inside!.scene, cam); await parts.attack!.hero.dressed; if (!over) await warm(world.scene, world.camera, war); for (const p of world.poses) if (!over) await warm.glance(world.scene, world.camera, p); }).catch(() => undefined);
   let time = 0, cueAt = 0, labelled = '';
   const el = document.getElementById('film')!, title = el.querySelector('h2')!, sub = el.querySelector('p')!, fact = el.querySelector('em')!; const last = new THREE.Vector3(), speed = new THREE.Vector3(); let lastT = -1, seenFlashes = true;
   /** Which way and how fast the camera flies, for the star streaks and motion blur. */
@@ -126,7 +128,7 @@ export function createIntro(renderer: THREE.WebGLRenderer, world: World, env: TH
     ready, crewed: clay, warmed, earth: () => parts.solar?.earth ?? null, get time() { return time; },
     seek(t) { time = t; lastShot = null; post.melt = 0; cueAt = CUES.findIndex(c => c.at >= t); if (cueAt < 0) cueAt = CUES.length; },
     update(dt, flashes, cue) {
-      while (steps.length) next();
+      while (steps.length) next(); while (waiting()) paintNext();
       el.hidden = false; const size = renderer.domElement; cam.aspect = size.width / size.height; time += dt; if (time >= TOTAL) return true;
       while (cueAt < CUES.length && CUES[cueAt].at <= time + AHEAD) { if (time - CUES[cueAt].at < 0.5) cue(CUES[cueAt].cue, CUES[cueAt].at); cueAt++; }
       const l = LABELS.find(o => time >= o.at && time < o.at + o.seconds), key = l ? l.title : ''; if (key !== labelled) { labelled = key; if (l) { title.textContent = l.title; sub.textContent = l.sub; fact.textContent = l.fact ?? ''; } }
@@ -134,8 +136,9 @@ export function createIntro(renderer: THREE.WebGLRenderer, world: World, env: TH
       join(shotAt(time)!.id, dt, flashes); return false;
     },
     finish() {
-      if (over) return; over = true; while (steps.length) next(); el.hidden = true; world.film.white = 0; world.film.arrive = 1; world.scene.remove(entry.city); world.camera.up.set(0, 1, 0); parts.attack!.finish(); post.view(world.scene, world.camera); post.melt = 0; Object.assign(post.fx, { bars: 0, fade: 0, blur: 0, hurt: 0 });
-      for (const s of [parts.solar!.scene, parts.deep!.scene, parts.fleet!.scene, parts.inside!.scene, parts.hole!.scene, parts.abyss!.scene, parts.cloud!.scene]) s.traverse(o => { const m = o as THREE.Mesh; if (!m.geometry) return; m.geometry.dispose(); for (const q of Array.isArray(m.material) ? m.material : [m.material]) { const u = (q as THREE.ShaderMaterial).uniforms; if (u) for (const x of Object.values(u)) if ((x.value as THREE.Texture)?.isTexture) (x.value as THREE.Texture).dispose(); if (q !== undefined) q.dispose(); } });
+      if (over) return; over = true; if (!parts.solar) next(); steps.splice(0, steps.length - 1); while (steps.length) next(); el.hidden = true; world.film.white = 0; world.film.arrive = 1; world.scene.remove(entry.city); world.camera.up.set(0, 1, 0); parts.attack!.finish(); post.view(world.scene, world.camera); post.melt = 0; Object.assign(post.fx, { bars: 0, fade: 0, blur: 0, hurt: 0 });
+      const gone = new Set<THREE.Texture>(); for (const p of [parts.solar, parts.deep, parts.fleet, parts.inside, parts.hole, parts.abyss, parts.cloud]) p?.scene.traverse(o => { const m = o as THREE.Mesh; if (!m.geometry) return; m.geometry.dispose(); for (const q of Array.isArray(m.material) ? m.material : [m.material]) { const u = (q as THREE.ShaderMaterial).uniforms; if (u) for (const x of Object.values(u)) { const t = x.value as THREE.Texture | null; if (t?.isTexture && !t.userData.stays) { gone.add(t); t.dispose(); } } if (q !== undefined) q.dispose(); } });
+      forget(t => gone.has(t));
     },
   };
 }

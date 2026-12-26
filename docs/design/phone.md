@@ -1,6 +1,6 @@
 # Bad Day: on the phone
 
-Status: in progress (26 December 2026).
+Status: built (26 December 2026). Not yet measured on a real phone.
 
 **One feeling:** the game is yours now. It lives on your phone, and it opens its eye while it arrives.
 
@@ -36,6 +36,13 @@ Status: in progress (26 December 2026).
 - `src/pwa/sw.ts` answers every request from the stored version, and falls back to the internet.
 - `src/ui/touch.ts` and `src/sim/assist.ts`: thumbs and the helping hand.
 - Nothing depends on the host. Cloudflare Pages, Vercel or any place that serves plain files with https.
+
+## Light enough for a phone
+
+- The film's pictures are painted one at a time while the menu is open. The longest pause at the start went from 7 seconds to under 1 on the computer that measured it.
+- Phones get smaller pictures (at most 2.1 million points each): 373 MB of graphics memory at the start instead of about 1,000, and 108 MB once the film is over. The computer keeps the large ones.
+- The picture starts at 1.5 points per screen point and gives way in steps while the game is too slow. If giving way does not help, as on a phone that saves its battery, the sharp picture comes back.
+- After a phone call the sound returns with the next touch.
 
 ## Limits
 

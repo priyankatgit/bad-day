@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { fighters } from './aliens';
-import { bake } from './space';
+import { bakeLater } from './bake';
 
 /** A black hole drawn by bending every ray of light around it. The hole is 1 unit in radius, its disc lies flat. */
 export function createBlackHole(r: THREE.WebGLRenderer, env: THREE.Texture) {
-  const scene = new THREE.Scene(), gas = bake(r, 1024, 512, 'void main(){ float a = vUv.x * 6.28318; vec2 c = vec2(cos(a), sin(a)); float x = vUv.y; float n = fbm(vec3(c * 1.6, x * 26.)) * .6 + fbm(vec3(c * 5., x * 60.)) * .4; float f = fbm(vec3(c * 14., x * 34. + 9.)); gl_FragColor = vec4(smoothstep(.3, .7, n), f, 0., 1.); }').texture;
+  const scene = new THREE.Scene(), gas = bakeLater(r, 1024, 512, 'void main(){ float a = vUv.x * 6.28318; vec2 c = vec2(cos(a), sin(a)); float x = vUv.y; float n = fbm(vec3(c * 1.6, x * 26.)) * .6 + fbm(vec3(c * 5., x * 60.)) * .4; float f = fbm(vec3(c * 14., x * 34. + 9.)); gl_FragColor = vec4(smoothstep(.3, .7, n), f, 0., 1.); }').texture;
   const u = { uGas: { value: gas }, uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uTurn: { value: new THREE.Matrix3() }, uTan: { value: new THREE.Vector2(1, 1) } };
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: u, vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `varying vec2 vP; uniform sampler2D uGas; uniform float uTime; uniform vec3 uCam; uniform mat3 uTurn; uniform vec2 uTan;
     float h1(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }

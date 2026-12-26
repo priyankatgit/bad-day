@@ -1,23 +1,22 @@
 import * as THREE from 'three';
 import { NOISE } from '../render/glsl';
-import { bake, DIR, windMap } from './bake';
+import { bakeLater, DIR, later, paint, windMap } from './bake';
 import { CITIES, LAND } from './coast';
+import { fit } from './fit';
+import { cityLights, soften } from './nightlights';
 import { SATURN_UP } from './route';
 
-/** Red: land. Green: city lights, spread along coasts and roads. */
-function earthMask(): THREE.CanvasTexture {
-  const W = 4096, H = 2048, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true })!; x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
-  const px = (lon: number) => (lon + 180) / 360 * W, py = (lat: number) => (90 - lat) / 180 * H, rnd = (() => { let k = 11; return () => (k = (k * 16807) % 2147483647) / 2147483647; })();
-  x.fillStyle = '#f00'; x.filter = 'blur(9px)'; for (const l of LAND) { x.beginPath(); for (let i = 0; i < l.length; i += 2) x.lineTo(px(l[i]), py(l[i + 1])); x.closePath(); x.fill(); }
-  x.fillStyle = '#000'; for (const [lon, lat, rx, ry] of [[-86, 45, 44, 24], [51, 42, 26, 52], [34, 43, 56, 18], [-86, 59, 80, 52]]) { x.beginPath(); x.ellipse(px(lon), py(lat), rx, ry, 0, 0, 7); x.fill(); }
-  x.filter = 'none'; const red = x.getImageData(0, 0, W, H).data, land = (a: number, b: number) => red[((Math.max(0, Math.min(H - 1, b | 0)) * W + ((a | 0) + W) % W)) * 4] > 118; x.globalCompositeOperation = 'lighter';
-  const dot = (a: number, b: number, s: number, l: number) => { if (land(a, b)) { x.fillStyle = `rgba(0,255,0,${l})`; x.fillRect(a, b, s, s); } };
-  const n = CITIES.length / 2, at = (i: number) => [px(CITIES[i * 2]), py(CITIES[i * 2 + 1])], bell = () => (rnd() + rnd() + rnd() - 1.5) / 1.5;
-  for (let i = 0; i < n; i++) { const [a, b] = at(i); for (let k = 0; k < 420; k++) { const q = rnd() * 6.283, r = rnd() ** 3.2 * 46; dot(a + Math.cos(q) * r * 1.2, b + Math.sin(q) * r, rnd() < 0.25 ? 2 : 1.2, 0.75 * (1 - r / 52) * rnd()); }
-    // Roads and small towns towards the neighbours.
-    for (let j = 0; j < n; j++) { const [e, f] = at(j), l = Math.hypot(e - a, f - b); if (j === i || l > 190) continue; const bx = bell() * 26, by = bell() * 26; for (let k = 0; k < l * 0.55; k++) { const t = rnd(), s = Math.sin(t * Math.PI); dot(a + (e - a) * t + bx * s + bell() * 2.4, b + (f - b) * t + by * s + bell() * 2.4, 1.1, 0.4 * rnd() ** 2 + 0.05); } } }
-  for (let k = 0; k < 26000; k++) { const [a, b] = at(rnd() * n | 0), t = rnd() < 0.3 ? 3 : 1; const u = a + bell() * 150, v = b + bell() * 120; for (let q = 0; q < t; q++) dot(u + bell() * 3, v + bell() * 3, 1.1, rnd() ** 3 * 0.55 + 0.04); }
-  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+/** Red: land. Green: city lights, spread along coasts and roads. Empty until its turn to be painted. */
+function earthMask(): THREE.DataTexture {
+  const [W, H] = fit(4096, 2048, paint.most), k = W / 4096, both = new Uint8Array(W * H * 2), t = new THREE.DataTexture(both, W, H, THREE.RGFormat); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
+  later(t, () => {
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true })!, px = (lon: number) => (lon + 180) / 360 * W, py = (lat: number) => (90 - lat) / 180 * H; x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+    x.fillStyle = '#f00'; for (const l of LAND) { x.beginPath(); for (let i = 0; i < l.length; i += 2) x.lineTo(px(l[i]), py(l[i + 1])); x.closePath(); x.fill(); }
+    x.fillStyle = '#000'; for (const [lon, lat, rx, ry] of [[-86, 45, 44, 24], [51, 42, 26, 52], [34, 43, 56, 18], [-86, 59, 80, 52]]) { x.beginPath(); x.ellipse(px(lon), py(lat), rx * k, ry * k, 0, 0, 7); x.fill(); }
+    const seen = x.getImageData(0, 0, W, H).data, sharp = new Uint8Array(W * H); for (let i = 0; i < sharp.length; i++) sharp[i] = seen[i * 4]; c.width = c.height = 0;
+    // The picture is stored from the south pole up.
+    const land = soften(sharp, W, H, 9 * k), lamps = cityLights(land, W, H, CITIES); for (let y = 0; y < H; y++) { const to = (H - 1 - y) * W; for (let i = 0; i < W; i++) { both[(to + i) * 2] = land[y * W + i]; both[(to + i) * 2 + 1] = lamps[y * W + i]; } } t.needsUpdate = true;
+  }); return t;
 }
 
 // Where the gas came from, after the wind has carried it. d1, lon1, lat1 are the older place.
@@ -69,9 +68,9 @@ const PACK = (frag: string) => frag.replace('void main()', 'void surf()') + ' vo
 export type World = 'earth' | 'moon' | 'mercury' | 'venus' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'io' | 'europa';
 
 export function planet(r: THREE.WebGLRenderer, kind: World, radius: number, sun: THREE.Vector3, air: THREE.Color, airPower: number): THREE.Group {
-  const mask = kind === 'earth' ? earthMask() : null, small = kind === 'io' || kind === 'europa', rocky = LIGHT[kind].relief > 0, W = small ? 1024 : rocky || kind === 'uranus' || kind === 'saturn' || kind === 'neptune' ? 3072 : 4096, wind = WIND[kind] ? windMap(r, ...WIND[kind]) : null;
-  const map = bake(r, W, W / 2, PACK(SURFACE[kind]), { ...(mask ? { uMask: { value: mask } } : {}), ...(wind ? { uWind: { value: wind } } : {}) }, rocky ? THREE.HalfFloatType : THREE.UnsignedByteType, true).texture; wind?.dispose(); const dusk = new THREE.Color(...(DUSK[kind] ?? [air.r * 0.35, air.g * 0.35, air.b * 0.35]));
-  let clouds: THREE.Texture = map; if (mask) { const w = windMap(r, ...WIND.clouds); clouds = bake(r, 4096, 2048, `uniform sampler2D uWind; void main(){ ${BLOWN} float n = fbm7(d1 * vec3(3.4, 5.4, 3.4) + 5.), f = fbm7(mix(d1, d, .35) * 13.), wisp = fbm7(mix(d1, d, .6) * vec3(38., 60., 38.)); float band = .07 * cos(lat * 6.) - .035 * smoothstep(.75, 1.2, abs(lat)); float k = n * .52 + f * .3 + wisp * .18; float thick = smoothstep(.49 - band, .64 - band * .5, k), puffs = smoothstep(.5, .66, f * .45 + wisp * .55) * smoothstep(.4, .52, n) * .55; gl_FragColor = vec4(max(thick * (.45 + .85 * wisp), puffs)); }`, { uWind: { value: w } }, THREE.UnsignedByteType, true).texture; w.dispose(); }
+  const mask = kind === 'earth' ? earthMask() : null, small = kind === 'io' || kind === 'europa', rocky = LIGHT[kind].relief > 0, W = small ? 1024 : rocky || kind === 'uranus' || kind === 'saturn' || kind === 'neptune' ? 3072 : 4096; let wind: THREE.WebGLRenderTarget | null = null;
+  const drawn = bakeLater(r, W, W / 2, PACK(SURFACE[kind]), () => { wind = WIND[kind] ? windMap(r, ...WIND[kind]) : null; return { ...(mask ? { uMask: { value: mask } } : {}), ...(wind ? { uWind: { value: wind.texture } } : {}) }; }, rocky ? THREE.HalfFloatType : THREE.UnsignedByteType, true, () => wind?.dispose()), map = drawn.texture; const dusk = new THREE.Color(...(DUSK[kind] ?? [air.r * 0.35, air.g * 0.35, air.b * 0.35]));
+  let clouds: THREE.Texture = map; if (mask) { clouds = bakeLater(r, 4096, 2048, `uniform sampler2D uWind; void main(){ ${BLOWN} float n = fbm7(d1 * vec3(3.4, 5.4, 3.4) + 5.), f = fbm7(mix(d1, d, .35) * 13.), wisp = fbm7(mix(d1, d, .6) * vec3(38., 60., 38.)); float band = .07 * cos(lat * 6.) - .035 * smoothstep(.75, 1.2, abs(lat)); float k = n * .52 + f * .3 + wisp * .18; float thick = smoothstep(.49 - band, .64 - band * .5, k), puffs = smoothstep(.5, .66, f * .45 + wisp * .55) * smoothstep(.4, .52, n) * .55; gl_FragColor = vec4(max(thick * (.45 + .85 * wisp), puffs)); }`, () => ({ uWind: { value: (wind = windMap(r, ...WIND.clouds)).texture } }), THREE.UnsignedByteType, true, () => wind?.dispose()).texture; for (const t of [map, clouds, mask]) t.userData.stays = true; }
   const L = LIGHT[kind], m = new THREE.ShaderMaterial({
     uniforms: { uMap: { value: map }, uClouds: { value: clouds }, uMask: { value: mask ?? map }, uSun: { value: sun }, uAir: { value: air }, uDusk: { value: dusk }, uP: { value: airPower }, uTime: { value: 0 }, uRing: { value: kind === 'saturn' ? SATURN_UP : new THREE.Vector3() }, uAt: { value: new THREE.Vector3() }, uR: { value: radius }, uDim: { value: 1 }, uMoons: { value: [new THREE.Vector4(), new THREE.Vector4()] } },
     defines: { ...(mask ? { EARTH: 1 } : {}), ...(rocky ? { ROCK: 1 } : {}), ...(L.flow ? { GAS: 1 } : {}), ...(kind === 'saturn' ? { RINGED: 1 } : {}), ...(kind === 'jupiter' ? { MOONS: 1 } : {}) },
@@ -90,7 +89,7 @@ export function planet(r: THREE.WebGLRenderer, kind: World, radius: number, sun:
           vec3 t = textureGrad(uMap, uv, ux, uy).rgb; t *= t;
         #endif
         #ifdef ROCK
-          float e = 1. / ${W}.; vec2 hs = vec2(textureGrad(uMap, uv + vec2(e, 0.), ux, uy).a - textureGrad(uMap, uv - vec2(e, 0.), ux, uy).a, textureGrad(uMap, uv + vec2(0., e * 2.), ux, uy).a - textureGrad(uMap, uv - vec2(0., e * 2.), ux, uy).a) / 8. / (vec2(6.28318 * cl, 3.14159 * 2.) * 2. * e);
+          float e = 1. / ${drawn.width}.; vec2 hs = vec2(textureGrad(uMap, uv + vec2(e, 0.), ux, uy).a - textureGrad(uMap, uv - vec2(e, 0.), ux, uy).a, textureGrad(uMap, uv + vec2(0., e * 2.), ux, uy).a - textureGrad(uMap, uv - vec2(0., e * 2.), ux, uy).a) / 8. / (vec2(6.28318 * cl, 3.14159 * 2.) * 2. * e);
           vec3 east = normalize(vT), north = cross(n, east); float grit = vnoise(d * 260.) * .6 + vnoise(d * 610.) * .4; t *= .66 + .68 * grit; float near = length(cameraPosition - vW) / uR; if (near < 1.) t *= 1. + (fbm(d * 95.) + fbm(d * 340.) * .8 - .85) * 1.1 * smoothstep(1., .3, near); hs += (vec2(vnoise(d * 330. + 3.), vnoise(d * 330. + 9.)) - .5) * .3; float close = smoothstep(.75, .2, near); if (close > 0.) { vec3 q = d * 46.${kind === 'mars' ? ' + (vec3(vnoise(d * 120.), vnoise(d * 120. + 5.), vnoise(d * 120. + 9.)) - .5) * .3' : ''}; for (int k = 0; k < 3; k++) { vec3 id = floor(q); for (int i = 0; i < 8; i++) { vec3 o = id + vec3(i & 1, (i >> 1) & 1, (i >> 2) & 1); float pick = hash1(o + 1.7); if (pick > ${kind === 'mars' ? '.13' : '.4'}) continue; vec3 to = q - (o + (vec3(hash1(o + 5.1), hash1(o + 9.4), hash1(o + 13.8)) - .5) * .6); float rad = .1 + .3 * pick / .4 * hash1(o + 3.3), x = length(to) / rad; if (x > 1.7) continue; float slope = x < 1. ? 1.15 * x : -1.5 * (1.7 - x) * smoothstep(1., 1.1, x); hs += slope * vec2(dot(to, normalize(vec3(d.z, 0., -d.x))), dot(to, cross(d, normalize(vec3(d.z, 0., -d.x))))) / rad * close * ${kind === 'mars' ? '.3' : '.55'}; } q = q * 2.7 + 11.; } }
           n = normalize(n - ${L.relief.toFixed(2)} * (hs.x * east + hs.y * north));
           float l = dot(n0, s), day = max(dot(n, s), 0.) * smoothstep(-.03, .1, l); c = t * day * ${L.gain.toFixed(2)} + t * vec3(.004,.006,.012);

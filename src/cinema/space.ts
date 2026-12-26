@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { NOISE } from '../render/glsl';
-import { bake, QUAD } from './bake';
+import { bake, bakeLater, paint, QUAD } from './bake';
 import { planet, type World } from './planets';
 import { BODIES, lightOn, SATURN_UP, solarPose, STOPS, sunward, type Body } from './route';
 import { sunBall } from './sun';
 import { slowed } from './timeline';
 import { createVoyager } from './voyager';
 
-export { bake } from './bake';
+export { bakeLater } from './bake';
 
 export function starfield(count: number, spread: number): THREE.Points {
   const p = new Float32Array(count * 3), c = new Float32Array(count * 3), s = new Float32Array(count), v = new THREE.Vector3(), tilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.9, 0, 0.5));
@@ -21,7 +21,7 @@ export function starfield(count: number, spread: number): THREE.Points {
 }
 /** Our galaxy seen from inside: a faint band of star clouds cut by dust, far behind everything. */
 export function milkyBand(r: THREE.WebGLRenderer, power = 1): THREE.Mesh {
-  const map = bake(r, 2048, 1024, `void main(){ float lon = (vUv.x - .5) * 6.28318, lat = (vUv.y - .5) * 3.14159; vec3 d = vec3(cos(lat) * cos(lon), sin(lat), -cos(lat) * sin(lon)); float w = fbm7(d * 3.) - .5, y = lat + w * .22, core = exp(-pow(lon / .95, 2.)); float band = exp(-pow(y / (.13 + .13 * core), 2.)), wide = exp(-pow(y / .5, 2.)); float cloud = fbm7(d * 7. + 2.), fine = fbm7(d * 26.); float dust = smoothstep(.42, .62, fbm7(d * vec3(5., 9., 5.) + 7.)) * exp(-pow(y / .085, 2.)); vec3 c = mix(vec3(.5,.56,.72), vec3(.95,.72,.5), core) * band * (.2 + 1.5 * cloud * cloud * 1.6) * (.45 + 1.1 * fine) + vec3(.12,.13,.18) * wide * .35; c *= 1. - .88 * dust; c += vec3(.8,.18,.25) * smoothstep(.66, .76, fbm7(d * 13. + 4.)) * band * .35; gl_FragColor = vec4(c, 1.); }`).texture;
+  const map = bakeLater(r, 2048, 1024, `void main(){ float lon = (vUv.x - .5) * 6.28318, lat = (vUv.y - .5) * 3.14159; vec3 d = vec3(cos(lat) * cos(lon), sin(lat), -cos(lat) * sin(lon)); float w = fbm7(d * 3.) - .5, y = lat + w * .22, core = exp(-pow(lon / .95, 2.)); float band = exp(-pow(y / (.13 + .13 * core), 2.)), wide = exp(-pow(y / .5, 2.)); float cloud = fbm7(d * 7. + 2.), fine = fbm7(d * 26.); float dust = smoothstep(.42, .62, fbm7(d * vec3(5., 9., 5.) + 7.)) * exp(-pow(y / .085, 2.)); vec3 c = mix(vec3(.5,.56,.72), vec3(.95,.72,.5), core) * band * (.2 + 1.5 * cloud * cloud * 1.6) * (.45 + 1.1 * fine) + vec3(.12,.13,.18) * wide * .35; c *= 1. - .88 * dust; c += vec3(.8,.18,.25) * smoothstep(.66, .76, fbm7(d * 13. + 4.)) * band * .35; gl_FragColor = vec4(c, 1.); }`).texture;
   const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { uMap: { value: map }, uP: { value: 0.05 * power } }, vertexShader: 'varying vec3 vL; void main(){ vL = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(mat3(modelMatrix) * position, 1.); gl_Position = p.xyww; }', fragmentShader: 'uniform sampler2D uMap; uniform float uP; varying vec3 vL; void main(){ vec3 d = normalize(vL); vec2 uv = vec2(atan(-d.z, d.x) / 6.28318 + .5, asin(clamp(d.y, -1., 1.)) / 3.14159 + .5); gl_FragColor = vec4(textureLod(uMap, uv, 0.).rgb * uP, 1.); }' }));
   m.quaternion.setFromEuler(new THREE.Euler(0.9, 0, 0.5)); m.frustumCulled = false; m.renderOrder = -10; return m;
 }
@@ -107,7 +107,7 @@ const PLANE_VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = proje
 /** One galaxy, 2 units across: a baked disc for haze and dust, plus thousands of stars placed where it is bright. */
 function galaxy(r: THREE.WebGLRenderer, kind: GalaxyKind, stars: number): THREE.Group {
   const shape = `void main(){ vec2 p = (vUv * 2. - 1.); float r = length(p), a = atan(p.y, p.x), n = fbm(vec3(p * 11., 3.)), dust = 0.; vec3 col = vec3(0.); ${GALAXY_SHAPE[kind]} col *= smoothstep(1., .9, r); gl_FragColor = vec4(max(col, 0.), clamp(dust, 0., 1.) * smoothstep(1., .92, r)); }`;
-  const fine = 2048, map = bake(r, fine, fine, shape), probe = bake(r, 256, 256, shape, {}, THREE.UnsignedByteType), px = new Uint8Array(256 * 256 * 4); r.readRenderTargetPixels(probe, 0, 0, 256, 256, px); probe.dispose();
+  const fine = paint.most < 4e6 ? 1024 : 2048, map = bakeLater(r, fine, fine, shape), probe = bake(r, 256, 256, shape, {}, THREE.UnsignedByteType), px = new Uint8Array(256 * 256 * 4); r.readRenderTargetPixels(probe, 0, 0, 256, 256, px); probe.dispose();
   const g = new THREE.Group(), fade = { value: 1 }, haze = { value: 1 }; g.userData = { fade, haze };
   const disc = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uMap: { value: map.texture }, uF: fade, uHaze: haze }, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, vertexShader: PLANE_VERT, fragmentShader: 'uniform sampler2D uMap; uniform float uF, uHaze; varying vec2 vUv; void main(){ vec4 t = texture2D(uMap, vUv); float f = uF * uHaze; gl_FragColor = vec4(t.rgb * (1. - t.a * .85) * .8 * f, t.a * .8 * f); }' }));
   g.add(disc);

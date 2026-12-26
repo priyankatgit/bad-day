@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { bake } from '../cinema/bake';
+import { bakeLater } from '../cinema/bake';
 
 /** Four boiling clouds on one sheet. Red: light from above. Green: how hot each fold is. Alpha: how thick. */
 let sheet: THREE.Texture | null = null;
-export const puffMap = (r: THREE.WebGLRenderer): THREE.Texture => sheet ??= bake(r, 1024, 1024, `float lump(vec2 p, float s){ float w = fbm7(vec3(p * 1.3, s)); float b = 1. - abs(fbm7(vec3(p * 2.1 + w * 1.5, s + 5.)) * 2.13 - 1.); return smoothstep(1., .2, length(p) + (w - .47) * .9) * (.45 + .55 * b * b); }
-  void main(){ vec2 q = vUv * 2., id = floor(q), p = (fract(q) - .5) * 2.1; float s = id.x * 11. + id.y * 23. + 3., h = lump(p, s), lit = clamp(.42 + (h - lump(p + vec2(.03, .07), s)) * 5., 0., 1.), w = fbm7(vec3(p * 1.3, s)), fold = 1. - abs(fbm7(vec3(p * 2.8 + w * 2.2, s + 9.)) * 2.13 - 1.); gl_FragColor = vec4(lit, fold * fold, h, smoothstep(.04, .5, h) * smoothstep(1.04, .8, length(p))); }`, {}, THREE.UnsignedByteType).texture;
+export const puffMap = (r: THREE.WebGLRenderer): THREE.Texture => { if (sheet) return sheet; sheet = bakeLater(r, 1024, 1024, `float lump(vec2 p, float s){ float w = fbm7(vec3(p * 1.3, s)); float b = 1. - abs(fbm7(vec3(p * 2.1 + w * 1.5, s + 5.)) * 2.13 - 1.); return smoothstep(1., .2, length(p) + (w - .47) * .9) * (.45 + .55 * b * b); }
+  void main(){ vec2 q = vUv * 2., id = floor(q), p = (fract(q) - .5) * 2.1; float s = id.x * 11. + id.y * 23. + 3., h = lump(p, s), lit = clamp(.42 + (h - lump(p + vec2(.03, .07), s)) * 5., 0., 1.), w = fbm7(vec3(p * 1.3, s)), fold = 1. - abs(fbm7(vec3(p * 2.8 + w * 2.2, s + 9.)) * 2.13 - 1.); gl_FragColor = vec4(lit, fold * fold, h, smoothstep(.04, .5, h) * smoothstep(1.04, .8, length(p))); }`, undefined, THREE.UnsignedByteType).texture; sheet.userData.stays = true; return sheet; };
 /** Fire that turns into smoke as it ages. */
 export const ORANGE = ['.32,.025,.0', '1.25,.3,.035', '3.,1.45,.42', '.3,.085,.02'], GREEN = ['.01,.16,.02', '.12,1.5,.2', '1.2,4.,.9', '.03,.2,.05'];
 export function createFire(scene: THREE.Object3D, n: number, map: THREE.Texture, hue = ORANGE) {

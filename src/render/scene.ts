@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { paint } from '../cinema/bake';
 import { COVER, ROOF } from '../data/arena';
 import { MOON_DIR, sign, skyline, worn, type Building } from './city';
 import { NOISE, TOOLS } from './glsl';
@@ -52,7 +53,7 @@ function noiseTexture(): [noise: THREE.DataTexture, /** How steep channels G and
 
 /** Paints the sky once into a cube, then shows that. Alpha keeps cloud thickness for the lightning. */
 function bakedSky(renderer: THREE.WebGLRenderer, u: Record<string, THREE.IUniform>): THREE.Mesh {
-  const target = new THREE.WebGLCubeRenderTarget(1024, { type: THREE.HalfFloatType }), cam = new THREE.CubeCamera(0.1, 1000, target), once = new THREE.Scene(); once.add(sky(u)); cam.update(renderer, once);
+  const target = new THREE.WebGLCubeRenderTarget(paint.most < Infinity ? 512 : 1024, { type: THREE.HalfFloatType }), cam = new THREE.CubeCamera(0.1, 1000, target), once = new THREE.Scene(); once.add(sky(u)); cam.update(renderer, once);
   const m = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 20), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms: { ...u, uSky: { value: target.texture } },
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }`,
