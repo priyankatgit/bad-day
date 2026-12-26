@@ -17,6 +17,10 @@ import { createGunView } from './render/gunView';
 import { createKillcam } from './render/killcam';
 import { createPost } from './render/post';
 import { createWorld } from './render/scene';
+import { assist } from './sim/assist';
+import { bossEyes, openEyes } from './sim/boss';
+import { GUN_ORDER } from './data/guns';
+import { phone } from './pwa/phone';
 import { aimDirection, createGame, restartWave, stepGame, type Game, type GameEvent } from './sim/game';
 import { hitCover, hitCreature } from './sim/hit';
 import { EYE } from './sim/player';
@@ -24,6 +28,7 @@ import type { Input } from './sim/types';
 import { createHud } from './ui/hud';
 import { keepBest } from './ui/best';
 import { createMenu, type Chapter, type Screen } from './ui/menu';
+import { createTouch, type Kit } from './ui/touch';
 import { loadSettings, saveSettings } from './ui/settings';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -46,7 +51,23 @@ function start(): void {
   world.poses.push(killcam.pose); const sky = createFlightMode({ renderer, world, env, post, sounds, hud, input, settings }), space = createSpaceMode({ renderer, world, env, post, sky, sounds, hud, input, settings });
   const intro = createIntro(renderer, world, env, post, new THREE.Vector3(game.player.pos.x, EYE, game.player.pos.z)); let seen = false;
   const show = (s: Screen, note = '') => { mode = s; input.enabled = false; input.clear(); $('hud').hidden = true; if (filming || s === 'paused') sounds.film.hold(true); else if (sky.active) sounds.air.stop(); else if (space.active) sounds.space.stop(s === 'won'); hud.marks([]); menu.show(s, game, note, sky.active ? sky.flight : null, space.active ? space.space : null, game.overtime ? keepBest(game.wave + 1) : 0); if (document.pointerLockElement) document.exitPointerLock(); };
-  const capture = async (): Promise<boolean> => { if (bot || document.pointerLockElement) return true; try { await canvas.requestPointerLock(); return true; } catch { return false; } };
+  // Thumbs. A touch screen needs no mouse to be handed over, only the whole glass, kept awake.
+  let thumbs = matchMedia('(pointer: coarse)').matches, sticky = 1, awake = false, lamp: { release(): Promise<void> } | null = null; const buzz = (ms: number) => { if (thumbs && settings.shake) navigator.vibrate?.(ms); };
+  const turnedTo = () => settings.sensitivity * camera.fov / 80 * 2.7 * sticky, touch = createTouch($('touch'), input, { look: (x, y) => { if (mode === 'playing' && !killcam.active) input.look(x, y, turnedTo()); else if (killcam.active && killcam.time > 0.3) skip(); }, pause: () => pause(), skip: () => { if (mode === 'film') endFilm(true); else if (sky.stage === 'pickup') sky.skip(); else if (space.stage === 'ascent') space.skip(); } });
+  const byThumb = (on: boolean) => { thumbs = on; document.body.classList.toggle('touch', on); /* So the silent switch of an iPhone does not silence the game. */ const talk = (navigator as { audioSession?: { type: string } }).audioSession; if (on && talk) talk.type = 'playback'; }; byThumb(thumbs);
+  window.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !thumbs) { byThumb(true); if (mode === 'start' || mode === 'paused') menu.show(mode, game, '', sky.active ? sky.flight : null, space.active ? space.space : null); } }, true);
+  $('hud').addEventListener('pointerdown', e => { const i = [...document.querySelectorAll('.guns span')].indexOf((e.target as Element).closest('.guns span')!); if (i >= 0) { e.preventDefault(); input.pick(GUN_ORDER[i]); buzz(8); } });
+  const wholeScreen = () => { if (!phone.state.installed && !document.fullscreenElement) void document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => (screen.orientation as unknown as { lock?(o: string): Promise<void> }).lock?.('landscape')).catch(() => {}); };
+  /** The film is three minutes without a touch: the phone must not fall asleep. */
+  const stayAwake = (on: boolean) => { if (awake === on) return; awake = on; const drop = () => { void lamp?.release().catch(() => {}); lamp = null; }; if (!on) drop(); else void (navigator as { wakeLock?: { request(t: 'screen'): Promise<{ release(): Promise<void> }> } }).wakeLock?.request('screen').then(l => { lamp = l; if (!awake) drop(); }).catch(() => {}); };
+  /** Puts the right buttons on the glass, and helps a thumb to aim. */
+  const underThumbs = (dt: number) => {
+    const kit: Kit = !thumbs || (mode !== 'playing' && mode !== 'film') ? 'off' : mode === 'film' || sky.stage === 'pickup' || space.stage === 'ascent' ? 'film' : space.active ? 'space' : sky.active ? 'sky' : 'roof'; touch.show(kit, { sniper: kit === 'roof' && game.current === 'sniper', reload: !settings.fullAmmo }); stayAwake(kit !== 'off'); sticky = 1; if (bot || (kit !== 'roof' && kit !== 'sky' && kit !== 'space')) return;
+    const at = kit === 'space' ? space.space.craft.pos : kit === 'sky' ? sky.flight.heli.pos : { x: game.player.pos.x, y: game.player.pos.y + EYE, z: game.player.pos.z };
+    const them = kit === 'space' ? space.space.foes.map(f => f.pos) : kit === 'sky' ? sky.flight.foes.map(f => f.pos) : [...game.creatures.map(c => ({ x: c.pos.x, y: c.pos.y + CREATURES[c.kind].height * 0.55, z: c.pos.z })), ...(game.boss ? openEyes(game.boss).map(i => bossEyes(game.boss!)[i]) : [])];
+    const help = assist(input.yaw, input.pitch, at, them, touch.firing, dt); sticky = help.slow; if (help.yaw || help.pitch) input.aim(input.yaw + help.yaw, input.pitch + help.pitch);
+  };
+  const capture = async (): Promise<boolean> => { if (thumbs) { wholeScreen(); return true; } if (bot || document.pointerLockElement) return true; try { await canvas.requestPointerLock(); return true; } catch { return false; } };
   const play = async () => {
     sounds.unlock();
     // The film needs no mouse, so it always runs, even if the browser will not hand the mouse over yet.
@@ -69,13 +90,15 @@ function start(): void {
     if (c === 'giant') { game.wave = WAVES.length - 1; restartWave(game); } if (c === 'sky' || c === 'space') { world.film.near = true; game.creatures = []; game.queue = []; } if (c === 'sky') fly(); if (c === 'space') { creatures.update(game, NONE, 0, settings); gun.root.visible = false; space.begin({ pos: { x: 14, y: 74, z: -30 }, vel: { x: 0, y: 0, z: -16 }, yaw: 0.3, pitch: 0.05, roll: 0, room: 999, over: false }); } mode = 'start'; void play();
   };
   window.addEventListener('keydown', e => { if (mode === 'playing' && sky.stage === 'pickup' && !e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); sky.skip(); } if (mode === 'playing' && space.stage === 'ascent' && !e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); space.skip(); } if (mode === 'film' && e.code === 'Escape') pause(); if (mode === 'film' && !e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); endFilm(true); } });
-  document.addEventListener('mousedown', () => { if (mode === 'film' && intro.time > 0.4) endFilm(true); });
+  document.addEventListener('mousedown', () => { if (mode === 'film' && !thumbs && intro.time > 0.4) endFilm(true); });
   const menu = createMenu($('menu'), settings, {
-    play: () => void play(), chapter, change: s => saveSettings(s),
+    play: () => void play(), chapter, change: s => saveSettings(s), touch: () => thumbs,
     retry() { if (space.active) { if (mode === 'won') { chapter('roof'); return; } space.retry(); mode = 'start'; void play(); return; } if (sky.active) { if (mode === 'won') { mode = 'start'; fly(); } else sky.retry(); mode = 'start'; void play(); return; } if (mode === 'won') game = createGame(); else restartWave(game); killcam.stop(); held = null; heldIds.clear(); deathTilt = 0; hurt = slow = rush = 0; hud.reset(); input.aim(0, 0); mode = 'start'; void play(); },
   });
   const pause = () => { if (mode === 'film' || (mode === 'playing' && endIn <= 0)) show('paused'); };
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !bot) pause(); });
+  // Leaving the full screen with the phone's own back button is a pause too.
+  document.addEventListener('fullscreenchange', () => { if (thumbs && !document.fullscreenElement) pause(); });
   document.addEventListener('pointerlockerror', () => { if (mode === 'playing') show('paused', 'Click Resume to capture the mouse.'); });
   window.addEventListener('blur', () => { if (!bot) pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && !bot) pause(); });
   document.addEventListener('mousemove', e => { if (mode === 'playing' && document.pointerLockElement) input.look(e.movementX, e.movementY, settings.sensitivity * camera.fov / 80); });
@@ -92,12 +115,12 @@ function start(): void {
       if (e.type === 'fired') { const [s, color, power] = KICK[e.gun]; shake = Math.min(1, shake + s); if (e.gun === 'railgun') rush = 1; if (e.gun === 'lightning' && fireworks.arcing) continue; world.muzzle.pos.copy(muzzleAt); world.muzzle.color.set(color); world.muzzle.power = settings.flashes ? power : 0.6; world.muzzle.fade = 26; }
       else if (e.type === 'blast') {
         const d = Math.hypot(e.pos.x - game.player.pos.x, e.pos.z - game.player.pos.z), k = e.gun === 'plasma' ? 0.05 : e.gun === 'rocket' ? 1.1 : 1.6; shake = Math.min(1, shake + k / (1 + (d / 11) ** 2)); if (e.gun === 'plasma') continue;
-        if (e.kills) freeze = Math.max(freeze, 0.05); if (e.kills >= 4) slow = 1; if (e.gun === 'blackhole' && settings.flashes) flash = Math.max(flash, 0.12);
+        if (e.kills) { freeze = Math.max(freeze, 0.05); buzz(18); } if (e.kills >= 4) slow = 1; if (e.gun === 'blackhole' && settings.flashes) flash = Math.max(flash, 0.12);
       }
       else if (e.type === 'killed') {
         if (e.gun === 'shotgun' || e.gun === 'sniper') freeze = Math.max(freeze, 0.045);
         const d = Math.hypot(e.pos.x - game.player.pos.x, e.pos.z - game.player.pos.z); if (d < 4.5 && !e.fell) { hud.lensBlood(d < 2.5 ? 2.2 : 1, settings); shake = Math.min(1, shake + 0.2); }
-      } else if (e.type === 'playerHit') { hurt = 1; shake = Math.min(1, shake + 0.55); hud.lensBlood(0.8, settings); }
+      } else if (e.type === 'playerHit') { hurt = 1; buzz(35); shake = Math.min(1, shake + 0.55); hud.lensBlood(0.8, settings); }
       else if (e.type === 'bossStep') shake = Math.min(1, shake + 0.25 + e.step * 0.12); else if (e.type === 'claw') shake = Math.min(1, shake + 1.3 / (1 + (Math.hypot(e.pos.x - game.player.pos.x, e.pos.z - game.player.pos.z) / 9) ** 2)); else if (e.type === 'beamFire') shake = Math.min(1, shake + 0.35);
       else if (e.type === 'bossEye') { slow = Math.max(slow, 0.7); shake = Math.min(1, shake + 0.4); hud.lensBlood(1.4, settings); } else if (e.type === 'bossReel' || e.type === 'bossDead') shake = 1;
       else if (e.type === 'waveCleared') effects.wash();
@@ -108,6 +131,7 @@ function start(): void {
   const skip = () => { const e = land(); hud.update(game, e, 0, { yaw: input.yaw, scope: 0, range: 999, cinema: false }); creatures.update(game, e, 0, settings); killcam.stop(); };
 
   function frame(raw: number): void {
+    underThumbs(clampDt(raw));
     hud.name = settings.name; world.blame(settings.name); if (filming) {
       world.film.near = false;
       const dt = mode === 'film' ? (manual ? raw : keepTime(intro.time, sounds.film.heard(intro.time), raw)) : 0, city = startOf('white'); time += dt; gun.root.visible = false; if (mode === 'film') sounds.film.rain(intro.time < city ? 0 : 0.7); sounds.update(game, settings, false);

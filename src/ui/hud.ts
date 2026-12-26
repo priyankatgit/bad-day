@@ -9,6 +9,9 @@ import { escapeHtml, type Settings } from './settings';
 const OVERTIME = ['Nobody asked if you had plans.', 'This could have been an email.', 'They moved the deadline. Again.', 'Quick question before you go.', 'The coffee machine is out of order.', 'Per my last bullet.', 'Somebody booked the roof until midnight.', 'Let us circle back to this.', 'Your weekend has been postponed.', 'Have you tried turning them off?'];
 const WAVE_NAMES = ['MONDAY MORNING', 'INBOX: 46 UNREAD', 'THE LOUD MEETING', "DON'T LOOK AWAY", 'EVERYTHING. AT ONCE.'];
 const WAVE_TIPS = ['Keys 1 to 8 change guns. Every one of them is yours.', 'Press 4. Send them all home at once.', 'Screamers make the rest faster. Snipe them on the bridge.', 'Stalkers only move when you are not looking.', 'Press 8. Let it all out.'];
+/** The same tips for a player with thumbs. */
+const WAVE_THUMBS: Record<number, string> = { 0: 'Tap a number below to take a gun. Every one of them is yours.', 1: 'Take number 4. Send them all home at once.', 4: 'Take number 8. Let it all out.' }, AIR_THUMBS: Record<number, string> = { 0: 'Red button: guns. Above it: six rockets that know the way.', 2: 'The arrows climb and dive. The streets are yours.' }, SPACE_THUMBS: Record<number, string> = { 0: 'Red button: lances. Above it: twelve seekers. Left thumb up is full thrust.' };
+const thumbs = () => document.body.classList.contains('touch');
 /** The giant's three pairs of eyes: what stands on the screen when each opens. */
 const eyesLeft = (n: number) => `${n || 'No'} eye${n === 1 ? '' : 's'} left`;
 const ACT_LINES: [(n: string) => string, string][] = [[n => n, 'It is looking at you. Shoot the eyes that are open.'], [n => `${n} IS NOT DONE`, 'Two more eyes. It is faster now.'], [() => 'THE LAST PAIR', 'End this day.']];
@@ -62,7 +65,7 @@ export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
   const boss = $('.boss'), bossName = $('.boss b'), eyes = [...boss.querySelectorAll<HTMLElement>('i')];
   return {
     announce, /** What ruined the player's day. */ name: 'MONDAY', get combo() { return combo; },
-    wave(n: number, overtime = false) { if (overtime) announce(`OVERTIME ${n + 1}`, OVERTIME[n % OVERTIME.length], 3.4); else if (WAVES[n].boss) big = 0; else announce(WAVE_NAMES[n], WAVE_TIPS[n], 3.4); },
+    wave(n: number, overtime = false) { if (overtime) announce(`OVERTIME ${n + 1}`, OVERTIME[n % OVERTIME.length], 3.4); else if (WAVES[n].boss) big = 0; else announce(WAVE_NAMES[n], (thumbs() && WAVE_THUMBS[n]) || WAVE_TIPS[n], 3.4); },
     longShot(distance: number) { put(el.line, `${Math.round(distance)} METRES<small>Straight to the point.</small>`); line = 1.5; },
     lensBlood(power: number, set: Settings) { if (set.blood !== 'full') return; for (let i = 0; i < 5 * power; i++) spots.push({ x: Math.random(), y: Math.random() * 0.85, r: (0.004 + Math.random() ** 3 * 0.034) * (0.7 + power * 0.3), life: 1 + Math.random() * 1.2, run: Math.random() * 0.05, turn: Math.random() * 7, kind: Math.floor(Math.random() * drops.length) }); },
     reset() { combo = comboLeft = big = line = 0; boss.hidden = true; spots = []; for (const a of arrows) a.el.remove(); arrows = []; },
@@ -91,8 +94,8 @@ export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
       el.ammoBox.classList.toggle('full', full); el.ammoBox.classList.toggle('low', !full && (w.ammo <= s.magazine * 0.2 || w.overheated)); el.heatBox.style.visibility = s.heatPerShot && !full && !view.cinema ? 'visible' : 'hidden'; el.heat.style.width = `${w.heat * 100}%`;
       guns.forEach((n, i) => n.classList.toggle('on', GUN_ORDER[i] === g.current)); fade(dt, view, g.player.pos);
     },
-    airWave(n: number) { announce(AIR_NAMES[n], AIR_TIPS[n], 3.6); },
-    spacePart(n: number) { announce(SPACE_NAMES[n], SPACE_TIPS[n], 4); },
+    airWave(n: number) { announce(AIR_NAMES[n], (thumbs() && AIR_THUMBS[n]) || AIR_TIPS[n], 3.6); },
+    spacePart(n: number) { announce(SPACE_NAMES[n], (thumbs() && SPACE_THUMBS[n]) || SPACE_TIPS[n], 4); },
     space(s: Space, events: SpaceEvent[], dt: number, view: { yaw: number; cinema: boolean }) {
       for (const e of events) {
         if (e.type === 'shot') { gap = Math.min(10, gap + 1.5); if (e.hit) { mark = Math.max(mark, 0.6); el.mark.style.color = '#fff'; } }

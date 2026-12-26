@@ -6,6 +6,7 @@ import { BOSS, createBoss } from '../src/sim/boss';
 import { WAVES } from '../src/data/waves';
 import { createInput } from '../src/input';
 import { createMenu } from '../src/ui/menu';
+import { phone } from '../src/pwa/phone';
 import { createGame } from '../src/sim/game';
 import { keepBest, loadBest } from '../src/ui/best';
 
@@ -93,6 +94,15 @@ test('its name and how much of it is left are on the screen, and only while it i
 test('an arrow shows where it is while you look the other way, and only then', () => {
   const { g, hud, root } = giantHud('MONDAY'), step = { type: 'bossStep', pos: { x: 0, y: 0, z: -200 }, step: 1 } as const, look = (yaw: number) => { hud.update(g, [step], 0.016, { yaw, scope: 0, range: 999, cinema: false }); return root.querySelectorAll('.look').length; };
   expect(look(0)).toBe(0); expect(look(0.5)).toBe(0); expect(look(Math.PI)).toBe(1);
+});
+test('the menu says when a new version is ready, how to keep the game, and stays quiet otherwise', () => {
+  const root = document.createElement('div'), g = createGame(() => 0.5), menu = createMenu(root, { ...DEFAULTS }, { play() {}, retry() {}, change() {} }), foot = () => root.querySelector('footer')?.textContent ?? '', button = () => root.querySelector<HTMLButtonElement>('footer button'); let installed = 0, restarted = 0;
+  const install = phone.install, restart = phone.restart; phone.install = () => { installed++; }; phone.restart = () => { restarted++; };
+  phone.set({ version: '1.2.3', offline: false, update: false, canInstall: false, installed: false, apple: false }); menu.show('start', g); expect(foot()).toContain('1.2.3'); expect(button()).toBeNull();
+  phone.set({ offline: true }); expect(foot()).toContain('without internet'); phone.set({ canInstall: true }); expect(button()!.textContent).toMatch(/install/i); button()!.click(); expect(installed).toBe(1);
+  phone.set({ canInstall: false, apple: true }); expect(foot()).toContain('Add to Home Screen'); phone.set({ installed: true }); expect(foot()).not.toContain('Add to Home Screen');
+  phone.set({ update: true }); expect(foot()).toMatch(/new version/i); button()!.click(); expect(restarted).toBe(1); expect(root.querySelector('button')!.textContent).toBe('Play');
+  menu.hide(); phone.set({ update: false }); expect(root.innerHTML).toBe(''); phone.install = install; phone.restart = restart;
 });
 test('the eyes that are left are counted in good English', () => {
   const { g, show, root } = giantHud('MONDAY'); g.boss!.phase = 'fight'; show(); expect(root.textContent).toContain('6 eyes left');
