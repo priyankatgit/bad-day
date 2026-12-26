@@ -27,3 +27,9 @@ test('the stolen ship: its lance cracks at once and is gone, breath is soft air,
   const b = render('breath', 0); expect(peak(b.subarray(0, RATE * 0.02))).toBeLessThan(0.2); expect(bass(b)).toBeLessThan(0.05); expect(loud(b, 0.3, 0.6)).toBeGreaterThan(loud(b, 0, 0.1));
   expect(render('creak', 0)).not.toEqual(render('creak', 1));
 });
+test('the giant: steps you feel more than hear, a voice lower than any other, a stare that climbs, a strike you hear coming', () => {
+  const t = render('tread', 0); expect(bass(t)).toBeGreaterThan(0.6); expect(loud(t, 1.5, 2.5)).toBeGreaterThan(0.01);
+  const v = render('titan', 0); expect(v.length / RATE).toBeGreaterThan(4); expect(bass(v)).toBeGreaterThan(bass(render('roar', 0))); expect(loud(v, 1, 2.5)).toBeGreaterThan(loud(v, 4.4, 5) * 1.5); expect(render('titan', 0)).not.toEqual(render('titan', 1));
+  const s = render('stare', 0); expect(s.length / RATE).toBeCloseTo(1.15, 1); expect(loud(s, 0.9, 1.05)).toBeGreaterThan(loud(s, 0.05, 0.3) * 3);
+  const w = render('swing', 0); expect(loud(w, 0.75, 0.95)).toBeGreaterThan(loud(w, 0, 0.3) * 3); const b = render('burst', 0); expect(peak(b.subarray(0, RATE * 0.05))).toBeGreaterThan(0.5); expect(loud(render('sear', 0), 0.2, 0.9)).toBeGreaterThan(0.08);
+});

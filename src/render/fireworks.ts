@@ -145,6 +145,24 @@ export function createFireworks(renderer: THREE.WebGLRenderer, world: World, env
       wave.t += dt; const w = wave.t / 0.42; if (w < 1) spot(wave.p, post.shock, wave.size * (wave.power < 0 ? 1 - w : Math.sqrt(w)), wave.power * (1 - w) ** 1.5); else post.shock.set(0, 0, 0, 0);
     },
     get arcing() { return arcing < 0.16; },
+    /** For the giant: dust from fallen walls, a light where something opens, the roof struck, the roof burnt by its stare. */
+    dust(p: THREE.Vector3, vel: THREE.Vector3, size: number, life: number) { fire.add(p, vel, size, life, -1, 0.3); },
+    flare(p: THREE.Vector3, size: number, set: Settings) { if (set.flashes) flash(p, size, HOT, 0.16, 0.5); flash(p, size * 0.6, AMBER, 0.6, 0.2); },
+    /** Something bursts inside it. */
+    rupture(p: THREE.Vector3, size: number, set: Settings) { for (let i = 0; i < 5; i++) { d.set(rand(-1, 1), rand(-0.3, 1), rand(0.1, 1)).normalize(); fire.add(a.copy(p).addScaledVector(d, size * rand(0.1, 0.5)), b.copy(d).multiplyScalar(size * rand(0.8, 2.4)), size * rand(0.6, 1.1), rand(0.7, 1.5), rand(0.8, 1.15), 5); } if (set.flashes) flash(p, size * 2.6, HOT, 0.12, 0.6); flash(p, size * 1.8, AMBER, 0.5, 0.25); },
+    /** Where it came down: a fire you see over the roofs. */
+    pyre(p: THREE.Vector3, set: Settings) {
+      for (let i = 0; i < 46; i++) { const k = Math.random(), wide = 95 * (1 - k * 0.75); fire.add(a.set(p.x + rand(-wide, wide), p.y + k * 60, p.z + rand(-20, 60)), b.set(rand(-26, 26) * (1 + k), 60 + k * 250, rand(-6, 20)), rand(34, 58) * (1 + k * 0.5), rand(1.8, 3.4) + k, rand(0.75, 1.2), 9); }
+      if (set.flashes) flash(d.set(p.x, p.y + 70, p.z), 560, HOT, 0.3, 0.5); flash(d.set(p.x, p.y + 80, p.z), 520, AMBER, 3.6, 0.36);
+    },
+    slam(p: THREE.Vector3, set: Settings) {
+      for (let i = 0; i < 20; i++) { const t = i / 20 * 6.28 + rand(0, 0.3), v = rand(7, 15); fire.add(a.set(p.x + Math.cos(t) * 1.6, 0.4, p.z + Math.sin(t) * 1.6), b.set(Math.cos(t) * v, rand(0.4, 2.4), Math.sin(t) * v), rand(1.1, 2.3), rand(0.8, 1.7), -1, 0.5); }
+      for (let i = 0; i < 40; i++) { const t = rand(0, 6.28), v = rand(2, 11); chunks.add(a.set(p.x + Math.cos(t), 0.2, p.z + Math.sin(t)), b.set(Math.cos(t) * v, rand(4, 15), Math.sin(t) * v), rand(0.04, 0.24), rand(1, 2.4)); }
+      for (let i = 0; i < 26; i++) embers.add(a.set(p.x, 0.2, p.z), b.set(rand(-9, 9), rand(2, 12), rand(-9, 9)), rand(0.012, 0.03), rand(0.3, 0.9)); mark(p, 6.5, 0); shine(p, 0xffa060, 7, 9, set); wave.p.set(p.x, 0.6, p.z); wave.t = 0; wave.size = 9; wave.power = 1.1;
+    },
+    scorch(p: THREE.Vector3, set: Settings) {
+      for (let i = 0; i < 5; i++) embers.add(a.set(p.x + rand(-0.4, 0.4), 0.1, p.z + rand(-0.4, 0.4)), b.set(rand(-7, 7), rand(3, 13), rand(-7, 7)), rand(0.012, 0.035), rand(0.3, 1)); fire.add(a.set(p.x + rand(-0.6, 0.6), 0.35, p.z + rand(-0.6, 0.6)), b.set(rand(-1.5, 1.5), rand(2, 5), rand(-1.5, 1.5)), rand(0.9, 1.7), rand(0.5, 0.9), 1, 2.4); if (Math.random() < 0.28) mark(p, 3.4, 0); shine(p, 0xff6a24, 4.5, 7, set);
+    },
   };
 }
 const AHEAD = new THREE.Vector3(), q3 = new THREE.Vector3(), s3b = new THREE.Vector3(), tint = new THREE.Color();

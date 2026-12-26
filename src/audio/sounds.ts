@@ -2,6 +2,7 @@ import { HOLE, type GunId } from '../data/guns';
 import { ASCENT, type AscentShot } from '../cinema/ascent';
 import type { FlightEvent } from '../sim/flight';
 import type { SpaceEvent } from '../sim/space';
+import type { Boss } from '../sim/boss';
 import type { Game, GameEvent } from '../sim/game';
 import type { Vec3 } from '../sim/types';
 import type { Settings } from '../ui/settings';
@@ -26,7 +27,7 @@ const SHOTS = { shotgun: 4, minigun: 4, sniper: 4 };
 /** Real gun recordings on top of sounds built in the foundry. */
 export function createSounds() {
   let ac: AudioContext | null = null, master: GainNode, world: GainNode, dull: BiquadFilterNode, music: GainNode, echo: ConvolverNode, noise: AudioBuffer, crush: WaveShaperNode;
-  let voices = 0, spinOsc: OscillatorNode, spinGain: GainNode, holeGain: GainNode, holeTone: OscillatorNode, holeAir: BiquadFilterNode, nextBeat = 0, step = 0, beat = 0, slow = false, sky: { all: GainNode; tone: BiquadFilterNode; saw: OscillatorNode; whine: GainNode; hum: OscillatorNode; wind: GainNode } | null = null, skyHeat = -1, turn = 0, alarmAt = 0, passAt = 0, ship: { all: GainNode; low: OscillatorNode; high: OscillatorNode; air: GainNode; tone: BiquadFilterNode } | null = null, hull: BiquadFilterNode, orbit = false, bars = 0, climbed = 99, breathAt = 0, ended = 0, felled = 0;
+  let voices = 0, spinOsc: OscillatorNode, spinGain: GainNode, holeGain: GainNode, holeTone: OscillatorNode, holeAir: BiquadFilterNode, nextBeat = 0, step = 0, beat = 0, slow = false, sky: { all: GainNode; tone: BiquadFilterNode; saw: OscillatorNode; whine: GainNode; hum: OscillatorNode; wind: GainNode } | null = null, skyHeat = -1, turn = 0, alarmAt = 0, passAt = 0, ship: { all: GainNode; low: OscillatorNode; high: OscillatorNode; air: GainNode; tone: BiquadFilterNode } | null = null, hull: BiquadFilterNode, orbit = false, bars = 0, climbed = 99, breathAt = 0, ended = 0, felled = 0, giant: Boss | null = null;
 
   const bank = new Map<string, AudioBuffer[]>(), last = new Map<string, number>(), add = (id: string, b: AudioBuffer) => { const l = bank.get(id); if (l) l.push(b); else bank.set(id, [b]); };
   let ambient: GainNode, filmGain: GainNode, score: ReturnType<typeof createScore> | null = null, rainLevel = 1;
@@ -108,10 +109,10 @@ export function createSounds() {
   };
 
   const seq = (game: Game, on: boolean) => {
-    const c = ac!; if (!on) { nextBeat = 0; return; } if (nextBeat < c.currentTime) nextBeat = c.currentTime + 0.05;
-    const heat = skyHeat >= 0 ? skyHeat : Math.min(1, game.creatures.length / 16), tick = 60 / 132 / 4;
+    const c = ac!, foe = game.boss; if (!on || (foe && foe.phase !== 'fight')) { nextBeat = 0; return; } if (nextBeat < c.currentTime) nextBeat = c.currentTime + 0.05;
+    const heat = skyHeat >= 0 ? skyHeat : foe ? 0.4 + foe.act * 0.25 : Math.min(1, game.creatures.length / 16), tick = 60 / 132 / 4;
     while (nextBeat < c.currentTime + 0.12) {
-      const t = nextBeat, s = step % 16, bar = Math.floor(step / 16) % 4; if (orbit && s === 0 && heat > 0.25) score?.cue('gallop', t, bars++); const root = [41.2, 41.2, 49, 36.7][bar];
+      const t = nextBeat, s = step % 16, bar = Math.floor(step / 16) % 4; if (orbit && s === 0 && heat > 0.25) score?.cue('gallop', t, bars++); if (foe && s === 0) score?.cue('hunted', t, bars++ + foe.act * 1000); const root = [41.2, 41.2, 49, 36.7][bar];
       if (s % 4 === 0) { sample('drum', music, t, { gain: s % 8 ? 0.55 : 0.8 }); hiss(music, t, 'highpass', 3000, 5000, 0.5, 0.1, 0.012); }
       if (heat > 0.12 && (s === 4 || s === 12)) hiss(music, t, 'bandpass', 1700, 1100, 0.7, 0.42, 0.12);
       if (heat > 0.05 && s % 2 === 0) hiss(music, t, 'highpass', 8000, 9000, 0.7, s % 4 === 2 ? 0.13 : 0.06, 0.03);
@@ -211,8 +212,21 @@ export function createSounds() {
       for (const e of events) {
         if (e.type === 'fired') { guns[e.gun](t); continue; }
         if (e.type === 'playerHit') { sample('hurt', world, t, { gain: 0.95 }); continue; }
+        // The giant.
+        if (e.type === 'bossStep') { const k = 0.35 + e.step * 0.17; sample('tread', world, t, { gain: k }); sample('tread', echo, t + 0.05, { gain: k * 0.4 }); sample('creak', world, t + 0.25, { gain: 0.05 + 0.03 * e.step, rate: 0.6, pan: Math.random() - 0.5 }); continue; }
+        if (e.type === 'bossAct') { sample('titan', world, t, { gain: 1 }); sample('titan', echo, t + 0.04, { gain: 0.35 }); sample('impact', world, t, { gain: 0.6 }); bars = 0; step = 0; continue; }
+        if (e.type === 'bossEye') { const p = place(e.pos, ear, 90, 0.35); sample('burst', p, t, { gain: 1.3 }); sample('gore', p, t + 0.03, { gain: 0.8, rate: 0.7 }); sample('titan', p, t + 0.12, { gain: 0.6, rate: 1.7 }); continue; }
+        if (e.type === 'bossReel') { score?.end(0.5); sample('titan', world, t + 0.35, { gain: 1.15, rate: 0.92 }); sample('titan', echo, t + 0.4, { gain: 0.5, rate: 0.92 }); sample('shriek', echo, t + 0.6, { gain: 0.35, rate: 0.45 }); continue; }
+        if (e.type === 'bossDead') { score?.end(0.4); score?.cue('timber', t + 0.05, 0); sample('titan', world, t + 0.1, { gain: 1.1, rate: 0.72 }); for (let i = 0; i < 9; i++) sample('explosion', place({ x: Math.random() * 90 - 45, y: 60, z: -110 }, ear, 90, 0.6), t + 0.3 + i * 0.55 + Math.random() * 0.4, { gain: 0.5 + Math.random() * 0.3, rate: 0.6 + Math.random() * 0.25 }); for (const k of [2.6, 3.5, 4.4]) sample('creak', world, t + k, { gain: 0.5, rate: 0.3 }); continue; }
+        if (e.type === 'bossFell') { sample('tread', master, t, { gain: 1.4, rate: 0.72 }); sample('explosion', world, t, { gain: 1, rate: 0.5 }); sample('collapse', world, t + 0.15, { gain: 1.1, rate: 0.55 }); sample('collapse', echo, t + 0.5, { gain: 0.6, rate: 0.7 }); hiss(world, t + 0.7, 'bandpass', 180, 620, 0.5, 0.6, 2.6, 0.9); score?.end(0.15); score?.cue('fallen', t + 0.25, 0); continue; }
+        if (e.type === 'beamFire') { sample('sear', world, t, { gain: 0.95 }); sample('sear', echo, t, { gain: 0.25 }); continue; }
+        if (e.type === 'claw') { const p = place(e.pos, ear, 16, 0.4); sample('tread', p, t, { gain: 1.3, rate: 1.45 }); sample('collapse', p, t + 0.03, { gain: 0.6, rate: 1.2 }); sample('armor', p, t, { gain: 0.8, rate: 0.35 }); continue; }
+        if (e.type === 'beamWarn') { sample('stare', place(e.pos, ear, 90, 0.3), t, { gain: 0.9 }); continue; }
+        if (e.type === 'clawWarn') { sample('swing', place(e.pos, ear, 22, 0.3), t + 0.24, { gain: 1.1 }); continue; }
         if (voices > MAX_VOICES) continue;
-        if (e.type === 'hit' && hits++ < 2) { const p = place(e.pos, ear, 14, 0.08); sample('flesh', p, t + 0.01, { gain: e.weak ? 0.9 : 0.6, rate: 0.9 + Math.random() * 0.25 }); if (e.weak) sample('armor', p, t, { gain: 0.35 }); }
+        if (e.type === 'bossSpit') { const p = place(e.pos, ear, 60, 0.4); sample('growl', p, t, { gain: 0.9, rate: 0.5 }); sample('gore', p, t + 0.1, { gain: 0.6, rate: 0.8 }); }
+        else if (e.type === 'bossHit' && hits++ < 2) { const p = place(e.pos, ear, 60, 0.15); if (e.eye >= 0) sample('flesh', p, t + 0.02, { gain: 0.9, rate: 0.7 }); else sample('armor', p, t + 0.02, { gain: 0.35, rate: 0.6 }); }
+        else if (e.type === 'hit' && hits++ < 2) { const p = place(e.pos, ear, 14, 0.08); sample('flesh', p, t + 0.01, { gain: e.weak ? 0.9 : 0.6, rate: 0.9 + Math.random() * 0.25 }); if (e.weak) sample('armor', p, t, { gain: 0.35 }); }
         else if (e.type === 'killed') { const p = place(e.pos, ear, 18, 0.25), small = e.kind === 'splitterling'; if (e.fell) { sample('squeal', p, t, { gain: 0.8, rate: 0.8 }); continue; } sample('gore', p, t, { gain: small ? 0.6 : 1, rate: small ? 1.35 : 1 }); sample(e.kind === 'stalker' ? 'growl' : 'squeal', p, t, { gain: 0.55, rate: small ? 1.5 : e.kind === 'screamer' ? 0.8 : 1 }); }
         else if (e.type === 'blast') {
           if (e.gun === 'plasma') { sample('sizzle', place(e.pos, ear, 16, 0.2), t, { gain: 0.65 }); continue; }
@@ -223,16 +237,18 @@ export function createSounds() {
         else if (e.type === 'reloadEnd') sample('magIn', world, t, { gain: 0.65 });
         else if (e.type === 'switched') sample('draw', world, t, { gain: 0.5 });
         else if (e.type === 'overheated') hiss(world, t, 'highpass', 2500, 5200, 1, 0.35, 0.9, 0.05);
-        else if (e.type === 'waveStart') { sample('roar', world, t, { gain: 0.6, rate: 0.7 }); sample('impact', world, t, { gain: 0.6 }); for (const [k, f] of [55, 82.4, 110].entries()) tone(crush, t + k * 0.02, 'sawtooth', f, f * 0.97, 0.22, 1.5, 0.12); }
+        else if (e.type === 'waveStart' && !giant) { sample('roar', world, t, { gain: 0.6, rate: 0.7 }); sample('impact', world, t, { gain: 0.6 }); for (const [k, f] of [55, 82.4, 110].entries()) tone(crush, t + k * 0.02, 'sawtooth', f, f * 0.97, 0.22, 1.5, 0.12); }
         else if (e.type === 'waveCleared') [220, 277, 330, 440].forEach((f, i) => tone(world, t + i * 0.09, 'triangle', f, f, 0.22, 0.6, 0.01));
-        else if (e.type === 'playerDied') { sample('impact', world, t, { gain: 1 }); sample('heart', world, t + 0.7, { gain: 0.9, rate: 0.8 }); }
+        else if (e.type === 'playerDied') { if (giant) score?.end(1.2); sample('impact', world, t, { gain: 1 }); sample('heart', world, t + 0.7, { gain: 0.9, rate: 0.8 }); }
       }
     },
     update(game: Game, set: Settings, playing: boolean) {
       if (!ac) return; const t = ac.currentTime; master.gain.setTargetAtTime(set.volume, t, 0.05); filmGain.gain.setTargetAtTime(0.75 * Math.min(1.4, set.music / 0.6), t, 0.1); music.gain.setTargetAtTime(playing && !slow ? set.music * 0.5 : 0, t, playing ? 0.15 : 0.4);
       const w = game.guns.minigun, rail = game.current === 'railgun', spin = !playing ? 0 : rail ? game.guns.railgun.spin : game.current === 'minigun' ? w.spin : 0; spinOsc.frequency.setTargetAtTime(rail ? 120 + spin * spin * 1500 : 40 + spin * 210, t, 0.04); spinGain.gain.setTargetAtTime(spin * 0.16, t, 0.05);
       const h = game.holes[0], k = h ? Math.min(1, h.age / 0.5) : 0, end = h ? (h.age / HOLE.seconds) ** 3 : 0; holeGain.gain.setTargetAtTime(playing && h ? 0.5 * k / (1 + (Math.hypot(h.pos.x - game.player.pos.x, h.pos.z - game.player.pos.z) / 34) ** 2) : 0, t, h ? 0.08 : 0.02); holeTone.frequency.setTargetAtTime(33 + end * 40, t, 0.05); holeAir.frequency.setTargetAtTime(280 + end * 1900 + 90 * Math.sin(t * 9), t, 0.05);
-      seq(game, playing && set.music > 0);
+      // Its music begins the moment it is there, and stops with it.
+      if (game.boss !== giant) { if (giant && !game.boss && game.phase !== 'won') score?.end(0.6); giant = game.boss; bars = 0; if (giant && playing) { score?.end(0.6); if (!giant.short) score?.cue('looming', t + 0.05, 0); } }
+      if (giant || game.phase === 'won') score?.turn(); seq(game, playing && set.music > 0);
       if (slow && t >= beat) { beat = t + 0.68; sample('heart', master, t, { gain: 1 }); }
     },
   };

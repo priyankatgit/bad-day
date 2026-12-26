@@ -37,7 +37,7 @@ export type GameEvent =
   /** eye is -1 for armour. */
   | { type: 'bossHit'; eye: number; pos: Vec3; dir: Vec3; gun: GunId } | { type: 'bossEye'; eye: number; pos: Vec3; dir: Vec3 } | { type: 'bossStep'; pos: Vec3; step: number }
   /** A pair is lost and it rears up; the next pair opens. */
-  | { type: 'bossReel'; act: number; pos: Vec3 } | { type: 'bossAct'; act: number } | { type: 'bossDead' | 'bossSpit' | 'beamWarn' | 'beamFire' | 'clawWarn' | 'claw'; pos: Vec3 }
+  | { type: 'bossReel'; act: number; pos: Vec3 } | { type: 'bossAct'; act: number } | { type: 'bossDead' | 'bossFell' | 'bossSpit' | 'beamWarn' | 'beamFire' | 'clawWarn' | 'claw'; pos: Vec3 }
   | { type: 'playerHit'; from: Vec3; amount: number } | { type: 'playerDied' }
   | { type: 'blast'; gun: GunId; pos: Vec3; radius: number; kills: number } | { type: 'opened'; id: number; pos: Vec3 }
   /** links: the bodies it runs through, in order, or the one place it ends. */

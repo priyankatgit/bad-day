@@ -3,11 +3,15 @@ import { WAVES } from '../data/waves';
 import type { Game, GameEvent } from '../sim/game';
 import { AIR_WAVES, HELI, SALVO, type Flight, type FlightEvent } from '../sim/flight';
 import { CRAFT, SEEKERS, type Space, type SpaceEvent } from '../sim/space';
-import type { Settings } from './settings';
+import { ACTS, BOSS } from '../sim/boss';
+import { escapeHtml, type Settings } from './settings';
 
 const OVERTIME = ['Nobody asked if you had plans.', 'This could have been an email.', 'They moved the deadline. Again.', 'Quick question before you go.', 'The coffee machine is out of order.', 'Per my last bullet.', 'Somebody booked the roof until midnight.', 'Let us circle back to this.', 'Your weekend has been postponed.', 'Have you tried turning them off?'];
 const WAVE_NAMES = ['MONDAY MORNING', 'INBOX: 46 UNREAD', 'THE LOUD MEETING', "DON'T LOOK AWAY", 'EVERYTHING. AT ONCE.'];
 const WAVE_TIPS = ['Keys 1 to 8 change guns. Every one of them is yours.', 'Press 4. Send them all home at once.', 'Screamers make the rest faster. Snipe them on the bridge.', 'Stalkers only move when you are not looking.', 'Press 8. Let it all out.'];
+/** The giant's three pairs of eyes: what stands on the screen when each opens. */
+const eyesLeft = (n: number) => `${n || 'No'} eye${n === 1 ? '' : 's'} left`;
+const ACT_LINES: [(n: string) => string, string][] = [[n => n, 'It is looking at you. Shoot the eyes that are open.'], [n => `${n} IS NOT DONE`, 'Two more eyes. It is faster now.'], [() => 'THE LAST PAIR', 'End this day.']];
 const SPACE_NAMES = ['THE COMMUTE', 'THE DOOR', 'THE EXIT INTERVIEW'], SPACE_TIPS = ['Left mouse: lances. Right mouse: twelve seekers. W is full thrust.', 'Anchors on its rim hold it open. Break them all.', 'Burning hearts along its hull. Fly close and put them out.'];
 const AIR_NAMES = ['RUSH HOUR', 'MIDDLE MANAGEMENT', 'THE BOARD MEETING'], AIR_TIPS = ['Left mouse: guns. Right mouse: six rockets that know the way.', 'The big ones keep sending more. Break them first.', 'Space climbs, Shift dives. The streets are yours.'];
 const PRAISE = ['', '', '', 'NICE', 'BRUTAL', 'BRUTAL', 'SAVAGE', 'SAVAGE', 'UNHINGED', 'UNHINGED', 'THERAPEUTIC'];
@@ -24,7 +28,7 @@ function lensDrops(): HTMLCanvasElement[] {
 
 export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
   root.innerHTML = `<div class="scope" hidden><i></i><span></span></div><div class="cross"><i></i><i></i><i></i><i></i></div><div class="mark"></div><div class="from"></div>
-    <div class="wave"></div><div class="combo"></div><div class="big"></div><div class="shotline"></div>
+    <div class="wave"></div><div class="boss" hidden><b></b><p><span><i></i></span><span><i></i></span><span><i></i></span></p></div><div class="combo"></div><div class="big"></div><div class="shotline"></div>
     <div class="health"><b></b><div class="bar"><i></i></div></div><div class="guns">${GUN_ORDER.map((g, i) => `<span>${i + 1}<em> ${GUNS[g].name}</em></span>`).join('')}</div>
     <div class="ammo"><b></b><span></span><p></p><small></small><div class="heat"><i></i></div></div>`;
   const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
@@ -33,9 +37,10 @@ export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
   const text = new Map<HTMLElement, string>(), put = (e: HTMLElement, s: string) => { if (text.get(e) !== s) { text.set(e, s); e.innerHTML = s; } };
   const pen = lens.getContext('2d')!, drops = lensDrops(); let spots: { x: number; y: number; r: number; life: number; run: number; turn: number; kind: number }[] = [], drawn = false, boxes: { x: number; y: number; r: number; big: boolean; out: number }[] = [];
   let mark = 0, big = 0, line = 0, gap = 0, combo = 0, comboLeft = 0, pop = 0, arrows: { x: number; z: number; t: number; el: HTMLElement }[] = [];
-  const announce = (title: string, sub: string, secs = 2.8) => { put(el.big, `${title}<small>${sub}</small>`); big = secs; };
+  /** low: under the middle, where it does not cover a face. */
+  const announce = (title: string, sub: string, secs = 2.8, low = false) => { put(el.big, `${title}<small>${sub}</small>`); el.big.classList.toggle('low', low); big = secs; };
 
-  const hitFrom = (p: { x: number; z: number }) => { const d = document.createElement('div'); d.innerHTML = '<i></i>'; el.from.append(d); arrows.push({ x: p.x, z: p.z, t: 1, el: d }); };
+  const hitFrom = (p: { x: number; z: number }, kind = '') => { const d = document.createElement('div'); d.className = kind; d.innerHTML = '<i></i>'; el.from.append(d); arrows.push({ x: p.x, z: p.z, t: 1, el: d }); };
   /** What the roof and the helicopter share: fading marks, praise, arrows toward whoever hit you, and the glass in front of the eye. */
   const fade = (dt: number, view: { yaw: number; cinema: boolean }, me: { x: number; z: number }) => {
     for (const name of ['cross', 'wave', 'health', 'ammoBox'] as const) el[name].style.visibility = view.cinema ? 'hidden' : '';
@@ -54,18 +59,24 @@ export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
       if (!view.cinema) for (const b of boxes) { const x = b.x * lens.width, y = b.y * lens.height, r = b.r * lens.height, c = Math.min(10, r * 0.5); pen.strokeStyle = b.big ? '#ffb020' : '#ff3d6e'; pen.lineWidth = b.big ? 2.5 : 1.6; pen.globalAlpha = 0.25 + 0.6 * b.out; pen.beginPath(); for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pen.moveTo(x + u * r, y + v * (r - c)); pen.lineTo(x + u * r, y + v * r); pen.lineTo(x + u * (r - c), y + v * r); } pen.stroke(); } pen.globalAlpha = 1;
     }
   };
+  const boss = $('.boss'), bossName = $('.boss b'), eyes = [...boss.querySelectorAll<HTMLElement>('i')];
   return {
-    announce, get combo() { return combo; },
-    wave(n: number, overtime = false) { if (overtime) announce(`OVERTIME ${n + 1}`, OVERTIME[n % OVERTIME.length], 3.4); else announce(WAVE_NAMES[n], WAVE_TIPS[n], 3.4); },
+    announce, /** What ruined the player's day. */ name: 'MONDAY', get combo() { return combo; },
+    wave(n: number, overtime = false) { if (overtime) announce(`OVERTIME ${n + 1}`, OVERTIME[n % OVERTIME.length], 3.4); else if (WAVES[n].boss) big = 0; else announce(WAVE_NAMES[n], WAVE_TIPS[n], 3.4); },
     longShot(distance: number) { put(el.line, `${Math.round(distance)} METRES<small>Straight to the point.</small>`); line = 1.5; },
     lensBlood(power: number, set: Settings) { if (set.blood !== 'full') return; for (let i = 0; i < 5 * power; i++) spots.push({ x: Math.random(), y: Math.random() * 0.85, r: (0.004 + Math.random() ** 3 * 0.034) * (0.7 + power * 0.3), life: 1 + Math.random() * 1.2, run: Math.random() * 0.05, turn: Math.random() * 7, kind: Math.floor(Math.random() * drops.length) }); },
-    reset() { combo = comboLeft = big = line = 0; spots = []; for (const a of arrows) a.el.remove(); arrows = []; },
+    reset() { combo = comboLeft = big = line = 0; boss.hidden = true; spots = []; for (const a of arrows) a.el.remove(); arrows = []; },
     update(g: Game, events: GameEvent[], dt: number, view: { yaw: number; scope: number; range: number; cinema: boolean }) {
       for (const e of events) {
         if (e.type === 'fired') gap = e.gun === 'shotgun' ? 26 : e.gun === 'sniper' ? 30 : Math.min(17, gap + 3);
         else if (e.type === 'hit') { mark = Math.max(mark, 0.6); el.mark.style.color = e.weak ? '#ffcf4a' : '#fff'; }
         else if (e.type === 'killed') { mark = 1; el.mark.style.color = '#ff2e55'; combo++; comboLeft = 2.6; pop = 1; }
         else if (e.type === 'playerHit') hitFrom(e.from);
+        else if (e.type === 'bossStep') { const off = Math.atan2(-(e.pos.x - g.player.pos.x), -(e.pos.z - g.player.pos.z)) - view.yaw; if (Math.cos(off) < 0.6) hitFrom(e.pos, 'look'); }
+        else if (e.type === 'bossHit') { mark = Math.max(mark, e.eye < 0 ? 0.3 : 0.7); el.mark.style.color = e.eye < 0 ? '#8f8799' : '#ffcf4a'; }
+        else if (e.type === 'bossEye') { mark = 1; el.mark.style.color = '#ff2e55'; }
+        else if (e.type === 'bossAct') { const [title, sub] = ACT_LINES[e.act]; announce(escapeHtml(title(this.name)), sub, 3.6, true); }
+        else if (e.type === 'bossDead') announce(`${escapeHtml(this.name)} IS OVER`, 'Listen. It is quiet.', 4.5);
         else if (e.type === 'waveCleared' && g.phase !== 'won') announce('BREATHE', 'Next wave in a moment', 2.6);
         else if (e.type === 'waveStart') this.wave(e.wave, g.overtime);
       }
@@ -73,7 +84,8 @@ export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
       const w = g.guns[g.current], s = GUNS[g.current];
       gap *= Math.exp(-dt * 9); el.cross.style.setProperty('--gap', `${(g.current === 'shotgun' ? 13 : 5) + gap}px`); el.cross.style.opacity = view.scope > 0.5 ? '0' : '0.9';
       el.scope.hidden = view.scope < 0.85 || view.cinema; put(el.range, view.range < 200 ? `${Math.round(view.range)} m` : '');
-      put(el.wave, `${g.overtime ? `OVERTIME ${g.wave + 1}` : `WAVE ${g.wave + 1} / ${WAVES.length}`}<small>${g.queue.length + g.creatures.length} left</small>`);
+      put(el.wave, `${g.overtime ? `OVERTIME ${g.wave + 1}` : `WAVE ${g.wave + 1} / ${WAVES.length}`}<small>${!g.boss ? (g.queue.length + g.creatures.length ? `${g.queue.length + g.creatures.length} left` : '') : g.boss.phase === 'arrive' ? 'Something is coming' : eyesLeft(g.boss.eyes.filter(x => x > 0).length)}</small>`);
+      const there = !!g.boss && g.boss.phase !== 'arrive' && g.boss.phase !== 'dying'; boss.hidden = !there; boss.style.visibility = view.cinema ? 'hidden' : ''; if (g.boss && there) { put(bossName, escapeHtml(this.name)); eyes.forEach((e, i) => { e.style.width = `${ACTS[i].reduce((sum, x) => sum + g.boss!.eyes[x], 0) / (ACTS[i].length * BOSS.eyeHp) * 100}%`; }); }
       put(el.hp, String(Math.ceil(g.player.hp))); el.bar.style.width = `${g.player.hp}%`; el.health.classList.toggle('hurt', g.player.hp < 35);
       const full = g.fullAmmo; put(el.ammo, full ? '∞' : w.reloadLeft > 0 ? '··' : String(w.ammo)); put(el.mag, full ? '' : `/ ${s.magazine}`); put(el.gun, s.name); put(el.kind, w.reloadLeft > 0 ? 'RELOADING' : w.overheated ? 'OVERHEATED' : s.ammoName);
       el.ammoBox.classList.toggle('full', full); el.ammoBox.classList.toggle('low', !full && (w.ammo <= s.magazine * 0.2 || w.overheated)); el.heatBox.style.visibility = s.heatPerShot && !full && !view.cinema ? 'visible' : 'hidden'; el.heat.style.width = `${w.heat * 100}%`;

@@ -22,12 +22,12 @@ export function sculpt(f: Shape, min: number[], max: number[], cell: number): Sk
   return { position: new Float32Array(p), normal: new Float32Array(n), index: new Uint32Array(idx) };
 }
 
-type P = [number, number, number];
+export type P = [number, number, number];
 /** A muscle or bone: a rod that gets thinner. */
-const rod = (a: P, b: P, ra: number, rb: number): Shape => { const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], l = bx * bx + by * by + bz * bz; return (x, y, z) => { const px = x - a[0], py = y - a[1], pz = z - a[2], t = Math.max(0, Math.min(1, (px * bx + py * by + pz * bz) / l)); return Math.hypot(px - bx * t, py - by * t, pz - bz * t) - ra - (rb - ra) * t; }; };
-const egg = (c: P, r: P): Shape => (x, y, z) => { const a = (x - c[0]) / r[0], b = (y - c[1]) / r[1], q = (z - c[2]) / r[2], k = Math.hypot(a, b, q), g = Math.hypot(a / r[0], b / r[1], q / r[2]); return k * (k - 1) / (g || 1e-6); };
-const melt = (a: number, b: number, k: number) => { const h = Math.max(0, k - Math.abs(a - b)) / k; return Math.min(a, b) - h * h * k * 0.25; };
-const carve = (a: number, b: number, k: number) => -melt(-a, b, k);
+export const rod = (a: P, b: P, ra: number, rb: number): Shape => { const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], l = bx * bx + by * by + bz * bz; return (x, y, z) => { const px = x - a[0], py = y - a[1], pz = z - a[2], t = Math.max(0, Math.min(1, (px * bx + py * by + pz * bz) / l)); return Math.hypot(px - bx * t, py - by * t, pz - bz * t) - ra - (rb - ra) * t; }; };
+export const egg = (c: P, r: P): Shape => (x, y, z) => { const a = (x - c[0]) / r[0], b = (y - c[1]) / r[1], q = (z - c[2]) / r[2], k = Math.hypot(a, b, q), g = Math.hypot(a / r[0], b / r[1], q / r[2]); return k * (k - 1) / (g || 1e-6); };
+export const melt = (a: number, b: number, k: number) => { const h = Math.max(0, k - Math.abs(a - b)) / k; return Math.min(a, b) - h * h * k * 0.25; };
+export const carve = (a: number, b: number, k: number) => -melt(-a, b, k);
 const wrinkle = (x: number, y: number, z: number) => Math.sin(x * 31 + Math.sin(y * 17) * 1.7) * Math.sin(y * 37 + Math.sin(z * 19) * 1.9) * Math.sin(z * 29 + Math.sin(x * 23) * 1.5);
 
 const bodyParts: [Shape, number][] = [

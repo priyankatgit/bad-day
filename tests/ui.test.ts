@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, test } from 'vitest';
-import { DEFAULTS, parseSettings } from '../src/ui/settings';
+import { cleanName, DEFAULTS, escapeHtml, parseSettings } from '../src/ui/settings';
+import { createHud } from '../src/ui/hud';
+import { BOSS, createBoss } from '../src/sim/boss';
+import { WAVES } from '../src/data/waves';
 import { createInput } from '../src/input';
 import { createMenu } from '../src/ui/menu';
 import { createGame } from '../src/sim/game';
@@ -63,4 +66,41 @@ test('overtime can be picked from the start and the pause menu, and its death sc
 test('the best overtime wave is remembered, and broken saves count as none', () => {
   localStorage.clear(); expect(loadBest()).toBe(0); expect(keepBest(7)).toBe(7); expect(keepBest(3)).toBe(7); expect(loadBest()).toBe(7);
   for (const bad of ['x', '-4', '1.5', 'NaN', '{}']) { localStorage.setItem('bad-day-best', bad); expect(loadBest()).toBe(0); } localStorage.clear();
+});
+
+test('what ruined your day is kept short, loud and never empty', () => {
+  expect(cleanName('  my   boss  ')).toBe('MY BOSS'); expect(cleanName('')).toBe('MONDAY'); expect(cleanName('   ')).toBe('MONDAY'); expect(cleanName('the printer on the third floor')).toHaveLength(18);
+  expect(parseSettings('{"name":7}').name).toBe('MONDAY'); expect(parseSettings('{"name":" traffic "}').name).toBe('TRAFFIC'); expect(DEFAULTS.name).toBe('MONDAY');
+});
+test('a name can never run as code', () => { expect(escapeHtml('<img src=x onerror="a&b">')).toBe('&lt;img src=x onerror=&quot;a&amp;b&quot;&gt;'); });
+test('the menu asks what ruined your day, before you play and while paused', () => {
+  const root = document.body.appendChild(document.createElement('div')), settings = { ...DEFAULTS, name: 'TRAFFIC' }; let saved = '';
+  const menu = createMenu(root, settings, { play() {}, retry() {}, change(s) { saved = s.name; } });
+  for (const screen of ['start', 'paused'] as const) { menu.show(screen, createGame()); const field = root.querySelector<HTMLInputElement>('input[name=name]')!; expect(field.value).toBe(settings.name); field.value = ' the  printer '; field.dispatchEvent(new Event('input')); expect(saved).toBe('THE PRINTER'); field.dispatchEvent(new Event('change')); expect(field.value).toBe('THE PRINTER'); }
+});
+test('the giant can be picked as a chapter', () => {
+  const root = document.body.appendChild(document.createElement('div')); let went = ''; createMenu(root, { ...DEFAULTS }, { play() {}, retry() {}, change() {}, chapter(c) { went = c; } }).show('start', createGame()); root.querySelector<HTMLElement>('[data-chapter=giant]')!.click(); expect(went).toBe('giant');
+});
+const giantHud = (name: string) => {
+  const root = document.body.appendChild(document.createElement('div')), hud = createHud(root, document.createElement('canvas')), g = createGame(); g.wave = WAVES.length - 1; g.queue = []; g.boss = createBoss(); hud.name = name;
+  return { root, g, hud, show: (events: Parameters<typeof hud.update>[1] = []) => { hud.update(g, events, 0.016, { yaw: 0, scope: 0, range: 999, cinema: false }); return root.querySelector<HTMLElement>('.boss')!; } };
+};
+test('its name and how much of it is left are on the screen, and only while it is there', () => {
+  const { g, show } = giantHud('MONDAY'); expect(show().hidden).toBe(true);
+  g.boss!.phase = 'fight'; const bar = show(); expect(bar.hidden).toBe(false); expect(bar.textContent).toContain('MONDAY'); const wide = () => [...bar.querySelectorAll<HTMLElement>('i')].map(i => i.style.width); expect(wide()).toEqual(['100%', '100%', '100%']);
+  g.boss!.eyes[0] = 0; g.boss!.eyes[1] = BOSS.eyeHp / 2; show(); expect(wide()).toEqual(['25%', '100%', '100%']); g.boss = null; expect(show().hidden).toBe(true);
+});
+test('an arrow shows where it is while you look the other way, and only then', () => {
+  const { g, hud, root } = giantHud('MONDAY'), step = { type: 'bossStep', pos: { x: 0, y: 0, z: -200 }, step: 1 } as const, look = (yaw: number) => { hud.update(g, [step], 0.016, { yaw, scope: 0, range: 999, cinema: false }); return root.querySelectorAll('.look').length; };
+  expect(look(0)).toBe(0); expect(look(0.5)).toBe(0); expect(look(Math.PI)).toBe(1);
+});
+test('the eyes that are left are counted in good English', () => {
+  const { g, show, root } = giantHud('MONDAY'); g.boss!.phase = 'fight'; show(); expect(root.textContent).toContain('6 eyes left');
+  for (let i = 0; i < 5; i++) g.boss!.eyes[i] = 0; show(); expect(root.textContent).toContain('1 eye left'); g.boss!.eyes[5] = 0; show(); expect(root.textContent).toContain('No eyes left');
+});
+test('it says its name when it first looks at you, as plain text', () => {
+  const { root, g, show } = giantHud('<B>BOSS</B>'); g.boss!.phase = 'fight'; show([{ type: 'bossAct', act: 0 }]); expect(root.querySelector('.big')!.textContent).toContain('<B>BOSS</B>'); expect(root.querySelector('.big b')).toBeNull(); expect(root.querySelector('.boss b b')).toBeNull();
+});
+test('the last wave starts in silence: no name before the giant is there', () => {
+  const { root, g, show } = giantHud('MONDAY'); show([{ type: 'waveStart', wave: g.wave }]); expect(root.querySelector('.big')!.textContent).not.toContain('MONDAY'); expect(root.querySelector('.wave')!.textContent).not.toContain('0 left');
 });

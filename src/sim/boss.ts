@@ -8,7 +8,7 @@ import type { Vec3 } from './types';
 
 export const BOSS = {
   /** Seconds: the long walk in, the short one when you try again, rearing up between acts, falling. */
-  arrive: 12, again: 4, reel: 6.5, dying: 9, walk: 0.7, steps: 5,
+  arrive: 12, again: 4, reel: 6.5, dying: 9.6, /** Seconds after its last eye: it starts to topple, it hits the ground. */ topples: 2.8, lands: 6.4, walk: 0.7, steps: 5,
   eyeHp: 2300, /** Half the head. */ width: 20, height: 14,
   warn: 1.15, sweep: 1.1, beamRadius: 1.5, beamLength: 16, beamDamage: 28,
   clawWarn: 1.35, clawStay: 1.2, clawLift: 0.8, clawRadius: 4, clawDamage: 38, clawWidth: 1.5, clawHeight: 60, /** Every gun reaches this far when it is the giant you shoot at. */ reach: 110,
@@ -32,7 +32,7 @@ const HABITS: { rest: number; moves: Plan[][] }[] = [
 export interface Attack { id: number; kind: Kind; t: number; from: Vec3; to: Vec3; hit: boolean; landed: boolean; /** Which of its four claws. */ limb: number }
 export interface Boss {
   phase: 'arrive' | 'fight' | 'reel' | 'dying'; t: number; age: number; act: number; eyes: number[]; short: boolean;
-  /** Where its legs stand. bend 0 upright, 1 with its face over the roof. fall 0 to 1 as it goes down. */
+  /** Where its legs stand. bend 0 upright, 1 with its face over the roof. fall 0 to 1 as it goes over backwards. */
   root: { x: number; z: number }; bend: number; fall: number; stride: number;
   /** The head: its middle, and where it looks. */
   pos: Vec3; yaw: number; pitch: number;
@@ -40,8 +40,10 @@ export interface Boss {
 }
 
 const ease = (k: number) => { const x = Math.max(0, Math.min(1, k)); return x * x * (3 - 2 * x); };
-const FROM = { x: 40, z: -390 }, STAND = { x: 0, z: -128 };
-export const UPRIGHT = { y: 118, z: 30 };
+export const FROM = { x: 40, z: -390 }, STAND = { x: 0, z: -128 };
+export const UPRIGHT = { y: 118, z: 30 }, STREET = -130;
+/** How far it has gone over, as an angle. It turns round its feet, like a felled tree. */
+export const leaning = (fall: number): number => fall * 1.5;
 
 export function createBoss(short = false): Boss {
   const b: Boss = { phase: 'arrive', t: 0, age: 0, act: 0, eyes: Array(6).fill(BOSS.eyeHp), short, root: short ? { ...STAND } : { ...FROM }, bend: 0, fall: 0, stride: 0, pos: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, attacks: [], plan: [], move: 0, nextIn: 1.6, spitIn: 2.5, swarm: 0, angle: 0 };
@@ -50,7 +52,8 @@ export function createBoss(short = false): Boss {
 /** The head follows from where it stands and how far it bends. */
 function pose(b: Boss): void {
   const k = ease(b.bend), down = { x: Math.sin(b.age * 0.42) * 8, y: 15 + Math.sin(b.age * 0.75) * 1.6, z: -57 + Math.sin(b.age * 0.31) * 5 };
-  b.pos = { x: b.root.x + (down.x - b.root.x) * k, y: UPRIGHT.y + (down.y - UPRIGHT.y) * k - b.fall * 150, z: b.root.z + UPRIGHT.z + (down.z - b.root.z - UPRIGHT.z) * k - b.fall * 60 };
+  const y = UPRIGHT.y + (down.y - UPRIGHT.y) * k - STREET, z = UPRIGHT.z + (down.z - b.root.z - UPRIGHT.z) * k, a = leaning(b.fall), c = Math.cos(a), s = Math.sin(a);
+  b.pos = { x: b.root.x + (down.x - b.root.x) * k, y: STREET + y * c + z * s, z: b.root.z + z * c - y * s };
 }
 
 export const openEyes = (b: Boss): number[] => (b.phase === 'fight' ? ACTS[b.act].filter(i => b.eyes[i] > 0) : []);
@@ -142,7 +145,8 @@ export function stepBoss(g: Game, dt: number, events: GameEvent[], rng: () => nu
     b.bend = b.t < 1.3 ? 1 - 0.55 * ease(b.t / 1.3) : 0.45 + 0.55 * ease((b.t - (BOSS.reel - 1.8)) / 1.8);
     if (b.t >= BOSS.reel) { b.phase = 'fight'; b.t = 0; b.bend = 1; b.act++; b.move = 0; b.nextIn = 1.2; b.spitIn = 3; events.push({ type: 'bossAct', act: b.act }); }
   } else if (b.phase === 'dying') {
-    b.bend = 1 - 0.75 * ease(b.t / 3); b.fall = Math.max(0, Math.min(1, (b.t - 3) / 4)) ** 2;
+    b.bend = 1 - 0.75 * ease(b.t / 3); const was = b.fall; b.fall = Math.max(0, Math.min(1, (b.t - BOSS.topples) / (BOSS.lands - BOSS.topples))) ** 2.4;
+    if (b.fall === 1 && was < 1) events.push({ type: 'bossFell', pos: { x: b.root.x, y: STREET, z: b.root.z - 240 } });
     if (b.t >= BOSS.dying) { g.boss = null; return; }
   }
   pose(b); const d = Math.hypot(p.x - b.pos.x, p.z - b.pos.z), turn = Math.min(1, dt * 2.5), yaw = Math.max(-0.5, Math.min(0.5, Math.atan2(p.x - b.pos.x, p.z - b.pos.z))), pitch = Math.max(0, Math.min(0.45, Math.atan2(b.pos.y - EYE, d) * 0.7));

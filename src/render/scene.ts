@@ -20,7 +20,15 @@ export interface World {
   update(dt: number, worldDt: number, slow: number): void;
   lightning(): boolean;
   /** For the film. white: how much the sky lights up. arrive: how far the giant and the gate have come, 0 to 1. */
-  film: { white: number; arrive: number };
+  film: { white: number; arrive: number; /** The giant has left the horizon: giantView draws it. */ near: boolean };
+  /** Where the far giant stands, left to right. */
+  giantX(): number;
+  /** Lightning, now. */
+  strike(): void;
+  /** Puts what ruined the player's day on the sign behind them. */
+  blame(name: string): void;
+  /** What every material of this place shares: time, lightning, fog, gun light, noise. */
+  uniforms: Record<string, THREE.IUniform>;
   buildings: Building[];
   /** Up in the air: the roof's mirror rests, which saves half the work. */
   air: boolean;
@@ -34,11 +42,12 @@ export interface World {
 export type { Building };
 
 /** Repeating noise, so big surfaces need one lookup instead of heavy maths. Channels hold rising detail. */
-function noiseTexture(): THREE.DataTexture {
-  const n = 256, data = new Uint8Array(n * n * 4), rnd = seeded(5), grid = Array.from({ length: 64 * 64 }, () => rnd());
+function noiseTexture(): [noise: THREE.DataTexture, /** How steep channels G and B are, each left to right and down. */ slope: THREE.DataTexture] {
+  const n = 256, data = new Uint8Array(n * n * 4), height = [new Float32Array(n * n), new Float32Array(n * n)], rnd = seeded(5), grid = Array.from({ length: 64 * 64 }, () => rnd());
   const at = (x: number, y: number, p: number) => { const i = Math.floor(x), j = Math.floor(y), s = (t: number) => t * t * (3 - 2 * t), fx = s(x - i), fy = s(y - j), g = (a: number, b: number) => grid[((b % p) * 64 + (a % p)) % 4096]; return (g(i, j) * (1 - fx) + g(i + 1, j) * fx) * (1 - fy) + (g(i, j + 1) * (1 - fx) + g(i + 1, j + 1) * fx) * fy; };
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) for (let c = 0; c < 4; c++) { let s = 0, a = 0.5, p = [4, 8, 16, 4][c]; for (let o = 0; o < 4 && p <= 64; o++) { s += a * at(x / n * p, y / n * p, p); a *= 0.5; p *= 2; } data[(y * n + x) * 4 + c] = Math.min(255, s / (1 - a * 2) * 255 * (c === 3 ? 1 : 1)); }
-  const t = new THREE.DataTexture(data, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) for (let c = 0; c < 4; c++) { let s = 0, a = 0.5, p = [4, 8, 16, 4][c]; for (let o = 0; o < 4 && p <= 64; o++) { s += a * at(x / n * p, y / n * p, p); a *= 0.5; p *= 2; } if (c === 1 || c === 2) height[c - 1][y * n + x] = s; data[(y * n + x) * 4 + c] = Math.min(255, s / (1 - a * 2) * 255 * (c === 3 ? 1 : 1)); }
+  const steep = new Uint8Array(n * n * 4), w = n - 1; height.forEach((h, k) => { const at2 = (x: number, y: number) => h[(y & w) * n + (x & w)]; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const o = (y * n + x) * 4 + k * 2, level = (d: number) => Math.max(0, Math.min(255, Math.round(127.5 + d * 127.5 * 9))); steep[o] = level(at2(x + 1, y) - at2(x - 1, y)); steep[o + 1] = level(at2(x, y + 1) - at2(x, y - 1)); } });
+  const made = (d: Uint8Array) => { const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; }; return [made(data), made(steep)];
 }
 
 /** Paints the sky once into a cube, then shows that. Alpha keeps cloud thickness for the lightning. */
@@ -203,7 +212,8 @@ function colossus(): { group: THREE.Group; update(t: number): void } {
   };
 }
 
-function furniture(scene: THREE.Scene, noise: THREE.Texture): void {
+/** Returns the sign that names what is coming. */
+function furniture(scene: THREE.Scene, noise: THREE.Texture): THREE.Group {
   const dark = worn(noise, 0x34343c, 0.6, 0.45);
   const metal = worn(noise, 0x57565e, 0.42, 0.8);
   const box = (w: number, h: number, d: number, x: number, y: number, z: number) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g; };
@@ -237,7 +247,7 @@ function furniture(scene: THREE.Scene, noise: THREE.Texture): void {
   put(sign(['UNPAID', 'OVERTIME'], '#28d7ff', 15, 11, 210), 40, 12, -22, -0.95);
   put(sign(['YOUR CALL IS', 'IMPORTANT TO US'], '#ffb020', 24, 9, 130), 46, 10, 18, -1.9);
   put(sign(['PER MY', 'LAST EMAIL'], '#a06bff', 15, 12, 190), -46, 12, 20, 1.9);
-  put(sign(['MONDAY IS COMING'], '#ff4530', 30, 5, 130), 0, 9, 52, Math.PI);
+  const omen = sign(['MONDAY IS COMING'], '#ff4530', 30, 5, 130); put(omen, 0, 9, 52, Math.PI); return omen;
 }
 
 export function createWorld(renderer: THREE.WebGLRenderer): World {
@@ -245,15 +255,15 @@ export function createWorld(renderer: THREE.WebGLRenderer): World {
   camera.layers.enable(NO_REFLECT); scene.add(camera);
   scene.fog = new THREE.FogExp2(FOG, 0.0085);
   const muzzle = { pos: new THREE.Vector3(), color: new THREE.Color(1, 0.6, 0.25), power: 0, fade: 26 };
-  const u = {
+  const [noise, slope] = noiseTexture(), u = {
     uTime: { value: 0 }, uBolt: { value: 0 }, uBoltDir: { value: new THREE.Vector3(0, 0.2, -1).normalize() }, uSlow: { value: 0 }, uFog: { value: FOG },
-    uMuzzlePos: { value: muzzle.pos }, uMuzzleColor: { value: muzzle.color }, uMuzzlePower: { value: 0 }, uNoise: { value: noiseTexture() }, uWhite: { value: 0 },
+    uMuzzlePos: { value: muzzle.pos }, uMuzzleColor: { value: muzzle.color }, uMuzzlePower: { value: 0 }, uNoise: { value: noise }, uSlope: { value: slope }, uWhite: { value: 0 },
   };
-  const city = skyline(u), gate = portal(u), film = { white: 0, arrive: 1 };
+  const city = skyline(u), gate = portal(u), film = { white: 0, arrive: 1, near: false };
   const wet = floor(u); scene.add(bakedSky(renderer, u), city.group, wet, rain(u), gate);
   const drop = drops(u); scene.add(drop);
   const giant = colossus(); scene.add(giant.group);
-  furniture(scene, u.uNoise.value);
+  const omen = furniture(scene, u.uNoise.value); let blamed = 'MONDAY';
 
   const hemi = new THREE.HemisphereLight(0x6a70c8, 0x2a1030, 1.5), moon = new THREE.DirectionalLight(0xff9c8c, 1.1); moon.position.set(0.42, 0.55, -1);
   const neon = new THREE.Group(); scene.add(neon);
@@ -263,7 +273,7 @@ export function createWorld(renderer: THREE.WebGLRenderer): World {
 
   let next = 5, bolt = 0, struck = false;
   return {
-    scene, camera, muzzle, film, buildings: city.list, poses: [], neon,
+    scene, camera, muzzle, film, uniforms: u, giantX: () => giant.group.position.x, strike() { next = 0; bolt = 0; }, blame(name) { if (name === blamed) return; blamed = name; (omen.userData.write as (l: string[]) => void)([`${name} IS COMING`]); }, buildings: city.list, poses: [], neon,
     collapse: city.stand,
     get air() { return !!wet.userData.rest; }, set air(on: boolean) { wet.userData.rest = on; },
     lightning() { const s = struck; struck = false; return s; },
@@ -276,7 +286,7 @@ export function createWorld(renderer: THREE.WebGLRenderer): World {
         if (next > 1) u.uBoltDir.value.set((Math.random() - 0.3) * 0.9, 0.15, -1).normalize();
       }
       u.uBolt.value = bolt; u.uWhite.value = film.white; hemi.intensity = 1.5 + bolt * 2.2 + film.white * 9; scene.environmentIntensity = 0.55 + film.white * 2.5;
-      gate.scale.setScalar(Math.max(0.001, film.arrive)); giant.group.visible = film.arrive > 0.01; giant.group.position.y = -40 - (1 - film.arrive) * 190;
+      gate.scale.setScalar(Math.max(0.001, film.arrive)); giant.group.visible = film.arrive > 0.01 && !film.near; giant.group.position.y = -40 - (1 - film.arrive) * 190;
       giant.update(u.uTime.value);
       muzzle.power *= Math.exp(-dt * muzzle.fade); u.uMuzzlePower.value = muzzle.power;
       flash.position.copy(muzzle.pos); flash.color.copy(muzzle.color); flash.intensity = muzzle.power * 14;

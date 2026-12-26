@@ -129,6 +129,15 @@ export function createEffects(scene: THREE.Scene) {
 
   return {
     spray, splat, tear,
+    /** Blood by the bucket, for a thing as big as a house. soft: how gently it pours. */
+    gush(pos: THREE.Vector3, dir: THREE.Vector3, k: number, set: Settings, soft = 1) {
+      if (set.blood === 'off') { for (let i = 0; i < 10 * k; i++) sparks.add(pos, tv.copy(dir).multiplyScalar(rand(2, 12)).add(tv2.set(rand(-6, 6), rand(-3, 7), rand(-6, 6))), rand(0.04, 0.1), rand(0.4, 1), ICE); return; }
+      const much = set.blood === 'reduced' ? 0.25 : 1, wide = 0.5 + k * 0.3; for (let i = 0; i < Math.ceil(12 * k * much); i++) { const b = blood.add(tv2.copy(pos).add(tv.set(rand(-wide, wide), rand(-wide, wide), 0)), tv.copy(dir).multiplyScalar(rand(3, 15) / soft), 0.035 + 0.13 * Math.random() ** 2.5, rand(1.4, 2.8), RED); b.vel.x += rand(-4, 4) / soft; b.vel.y += rand(-1, 6) / soft; b.vel.z += rand(-3, 3) / soft; }
+      for (let i = 0; i < Math.ceil(2 * k * much); i++) { const v = new THREE.Vector3().copy(dir).multiplyScalar(rand(5, 14) / soft).add(tv.set(rand(-4, 4), rand(0, 6), rand(-3, 3)).divideScalar(soft)), fast = v.length(), w = rand(0.07, 0.15), life = rand(1.4, 2.4); for (let j = 0; j < 9; j++) { const b = blood.add(pos, tv.copy(v).multiplyScalar(1 - 0.6 * j / 9), w * (0.5 + 0.8 * Math.sin(Math.PI * (0.15 + 0.8 * j / 9))), life, RED); b.rope = fast * 0.6 / 9; b.spin.copy(v).divideScalar(fast); } }
+      for (let i = 0; i < (much < 1 ? 1 : 2); i++) puff(tv2.copy(pos).addScaledVector(dir, 0.6 + i), tv.copy(dir).multiplyScalar(rand(1, 4)), 1.3 + k * 0.7, 0.45 + k * 0.08, 0.5 * much + 0.1, 0.15, 0.003, 0.006);
+    },
+    /** A shot that only scars its armour. */
+    chip(pos: THREE.Vector3, dir: THREE.Vector3) { for (let i = 0; i < 7; i++) sparks.add(pos, tv.copy(dir).multiplyScalar(rand(3, 14)).add(tv2.set(rand(-7, 7), rand(-3, 8), rand(-5, 5))), rand(0.03, 0.075), rand(0.25, 0.7), SPARK); puff(pos, tv.copy(dir).multiplyScalar(2), 1.5, 0.7, 0.3, 0.09, 0.08, 0.1); },
     burst(pos: THREE.Vector3, dir: THREE.Vector3, kind: CreatureKind, power: number, set: Settings) {
       spray(pos, dir, power, set);
       if (set.blood === 'off') return;

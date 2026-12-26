@@ -1,18 +1,18 @@
 import type { Game } from '../sim/game';
-import type { Settings } from './settings';
+import { cleanName, type Settings } from './settings';
 
 import type { Flight } from '../sim/flight';
 import type { Space } from '../sim/space';
 
 export type Screen = 'start' | 'paused' | 'dead' | 'won';
-export type Chapter = 'roof' | 'sky' | 'space' | 'overtime';
-const CHAPTERS: [Chapter, string][] = [['roof', 'The roof'], ['sky', 'The helicopter'], ['space', 'The stolen ship'], ['overtime', 'Overtime: it never ends']];
+export type Chapter = 'roof' | 'giant' | 'sky' | 'space' | 'overtime';
+const CHAPTERS: [Chapter, string][] = [['roof', 'The roof'], ['giant', 'The giant'], ['sky', 'The helicopter'], ['space', 'The stolen ship'], ['overtime', 'Overtime: it never ends']];
 const FLYING = [['Mouse', 'Look and steer'], ['Left mouse', 'Guns'], ['Right mouse', 'Six rockets'], ['W A S D', 'Fly'], ['Space / Shift', 'Climb / dive'], ['Esc', 'Pause']];
 const PILOTING = [['Mouse', 'Look and steer'], ['Left mouse', 'Plasma lances'], ['Right mouse', 'Twelve seekers'], ['W / S', 'Full thrust / brake'], ['A D, Space / Shift', 'Slide, up / down'], ['Esc', 'Pause']];
 const CONTROLS = [['Mouse', 'Aim and shoot'], ['Right mouse', 'Scope (sniper)'], ['W A S D', 'Move'], ['Shift / Space', 'Sprint / jump'], ['1 to 8 or wheel', 'Change gun'], ['R', 'Reload'], ['Esc', 'Pause']];
 
 export function createMenu(root: HTMLElement, settings: Settings, on: { play(): void; chapter?(c: Chapter): void; retry(): void; change(s: Settings): void }) {
-  const options = `<fieldset>
+  const name = '<label class="name">What ruined your day?<input type="text" name="name" maxlength="18" autocomplete="off" spellcheck="false"></label>', options = `<fieldset>${name}
     <label>Volume<input type="range" name="volume" min="0" max="1" step="0.05"></label><label>Music<input type="range" name="music" min="0" max="1" step="0.05"></label>
     <label>Mouse speed<input type="range" name="sensitivity" min="0.2" max="3" step="0.05"></label>
     <label>Blood<select name="blood"><option value="full">Full</option><option value="reduced">Reduced</option><option value="off">Off (sparks)</option></select></label>
@@ -22,6 +22,7 @@ export function createMenu(root: HTMLElement, settings: Settings, on: { play(): 
   const airStats = (f: Flight | Space, where = 'Time in the air') => list([['Ships brought down', String(f.stats.downed)], [where, `${Math.floor(f.stats.time / 60)}:${String(Math.floor(f.stats.time % 60)).padStart(2, '0')}`]], 'stats');
   const chapters = `<nav><span>Or go straight to</span>${CHAPTERS.map(([c, name]) => `<button class="chapter" data-chapter="${c}">${name}</button>`).join('')}</nav>`;
   const bind = () => root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[name]').forEach(i => {
+    if (i.name === 'name') { i.value = settings.name; i.addEventListener('input', () => { settings.name = cleanName(i.value); on.change(settings); }); i.addEventListener('change', () => { i.value = settings.name; }); return; }
     const k = i.name as keyof Settings, box = i instanceof HTMLInputElement && i.type === 'checkbox';
     if (box) (i as HTMLInputElement).checked = settings[k] as boolean; else i.value = String(settings[k]);
     i.addEventListener('input', () => { Object.assign(settings, { [k]: box ? (i as HTMLInputElement).checked : i.type === 'range' ? Number(i.value) : i.value }); on.change(settings); });
@@ -29,7 +30,7 @@ export function createMenu(root: HTMLElement, settings: Settings, on: { play(): 
   return {
     show(screen: Screen, g: Game, note = '', air: Flight | null = null, space: Space | null = null, best = 0) {
       const body: Record<Screen, string> = {
-        start: `<h1>BAD<br>DAY</h1><p>Something ugly is coming over the bridge. Take it out on them.</p><button>Play</button>${chapters}${list(CONTROLS.filter(([k]) => k !== 'R' || !settings.fullAmmo))}`,
+        start: `<h1>BAD<br>DAY</h1><p>Something ugly is coming over the bridge. Take it out on them.</p>${name}<button>Play</button>${chapters}${list(CONTROLS.filter(([k]) => k !== 'R' || !settings.fullAmmo))}`,
         paused: `<h1>PAUSED</h1><p>${note || 'They will wait. Probably.'}</p><button>Resume</button>${space ? list(PILOTING) : air ? list(FLYING) : ''}${options}${chapters}`,
         dead: g.overtime ? `<h1>OVERTIME<br>DENIED</h1><p>You made it to wave ${g.wave + 1}.${best > g.wave + 1 ? ` Your best is ${best}.` : ' Nobody here has gone further.'} You start again from this wave.</p><button>Try again</button>${chapters}${stats(g)}` : `<h1>ROUGH<br>DAY</h1><p>Wave ${g.wave + 1} got you. You start again from this wave.</p><button>Try again</button>${stats(g)}`,
         won: `<h1>FEEL<br>BETTER?</h1><p>The roof is yours. Listen to the rain for a second.</p><button>Play again</button>${stats(g)}`,

@@ -1,5 +1,6 @@
 import { STRIKES, STRIKE_SIDE, startOf, type Cue, type ShotId } from '../cinema/timeline';
 import { finale, type Story } from './finale';
+import { hunt, type Hunt } from './hunt';
 import type { SoundId } from './foundry';
 import { hall, type Voice } from './orchestra';
 
@@ -23,8 +24,9 @@ const ANSWER: Points = [[67, 0], [76, 1.5], [74, 3], [71, 4], [72, 5], [79, 6.5]
 const STOLEN: Points = [[64, 0], [70, 1.5], [69, 3], [65, 4], [66, 5.5], [73, 7], [70, 8.5]];
 
 /** How loud each part is: music, then sound effects. Quiet places stay quiet, so the great ones can be great. */
-const LEVEL: Partial<Record<Cue | Story, [number, number]>> = {
+const LEVEL: Partial<Record<Cue | Story | Hunt, [number, number]>> = {
   awe: [0.5, 1], moonrise: [1.05, 1], sunfire: [1.25, 1], giant: [1.7, 1], far: [0.62, 0.7], abyss: [1.35, 1.1], swell: [2, 1.2], journey: [1.05, 1], eye: [1.9, 1.3], rush: [1.7, 1.1], enter: [1.3, 1], drums: [1.25, 1],
+  looming: [0.9, 1], hunted: [0.72, 1], timber: [1.5, 1], fallen: [0.8, 1],
   silence: [0.6, 0.8], drop: [1.5, 1.2], war: [1.25, 1], strike: [1, 1.1], lone: [0.55, 0.8], rise: [1.35, 1], hit: [1.4, 1.1],
 };
 
@@ -73,8 +75,8 @@ export function createScore(c: AudioContext, music: AudioNode, effects: AudioNod
   /** Running notes, four to a chord. */
   const flow = (v: Voice, out: AudioNode, ch: number[], at: number, until: number, step: number, peak: (s: number) => number, cut?: number, up = 0) => { for (let i = 0; at + i * step < until - 0.01; i++) play(v, out, ch[[0, 1, 2, 3, 2, 1, 2, 3][i % 8] % ch.length] + up, at + i * step, held(step * 1.7, peak(i * step) * (i % 4 ? 0.82 : 1), 0.012, step * 1.1), cut ? { cut: [[0, cut]] } : {}); };
 
-  const play_: Record<Cue | Story, (b: Bus, t: number, at: number) => void> = {
-    ...finale({ play, all, sing, key, air, braam, flow, hit, held, grow, CALL, ANSWER, STOLEN }),
+  const play_: Record<Cue | Story | Hunt, (b: Bus, t: number, at: number) => void> = {
+    ...finale({ play, all, sing, key, air, braam, flow, hit, held, grow, CALL, ANSWER, STOLEN }), ...hunt({ play, all, sing, key, air, braam, flow, hit, held, grow, CALL, ANSWER, STOLEN }),
     /** One breath, one far star, and somebody alone at a piano. */
     awe(b, t) {
       air(b.far, t, 'bandpass', [[0, 260], [9, 420]], held(9.5, 0.05, 5, 3)); all('strings', b.hall, [40, 47], t, held(9.9, 0.17, 6, 1.6), [[0, 300], [9.9, 1000]]); play('flute', b.far, 83, t + 0.5, held(8.6, 0.07, 4, 3)); all('choir', b.far, [59, 64], t + 4.5, held(5, 0.09, 3.5, 1.4));
@@ -197,7 +199,7 @@ export function createScore(c: AudioContext, music: AudioNode, effects: AudioNod
   };
   return {
     /** Plays one part. `t` is its exact moment on the sound card's clock, `at` its place in the film. */
-    cue(q: Cue | Story, t: number, at: number) {
+    cue(q: Cue | Story | Hunt, t: number, at: number) {
       if (!bus) bus = open(); const b = bus, [m, e] = LEVEL[q] ?? [1, 1], sub = (to: AudioNode, k: number) => { const g = c.createGain(); g.gain.value = k; g.connect(to); return g; };
       part = b; play_[q]({ ...b, dry: sub(b.dry, m), hall: sub(b.hall, m), far: sub(b.far, m), fx: sub(b.fx, e), deep: sub(b.deep, e) }, t, at); part = null;
     },

@@ -75,14 +75,17 @@ export function skyline(u: Record<string, THREE.IUniform>): { group: THREE.Group
   return { group, list, stand };
 }
 
-/** A billboard drawn the way neon is made: bent glass tubes on a dark board, held up by steel. */
-export function sign(lines: string[], color: string, w: number, h: number, font = 150): THREE.Group {
+function board(lines: string[], color: string, w: number, h: number, font: number): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const x = c.getContext('2d')!; x.fillStyle = '#040308'; x.fillRect(0, 0, c.width, c.height); x.lineJoin = 'round'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `900 ${font}px Impact, "Arial Black", sans-serif`;
   for (let i = 0; i < 46; i++) { x.fillStyle = `rgba(255,255,255,${(Math.random() * 0.022).toFixed(3)})`; x.fillRect(Math.random() * 1024, Math.random() * c.height, 2 + Math.random() * 5, 40 + Math.random() * 260); }
   const tube = (draw: () => void) => { x.strokeStyle = color; x.shadowColor = color; for (const [width, blur, alpha] of [[16, 60, 0.3], [9, 24, 0.9], [6, 8, 1]]) { x.lineWidth = width; x.shadowBlur = blur; x.globalAlpha = alpha; draw(); } x.shadowBlur = 0; x.strokeStyle = '#fff'; x.globalAlpha = 0.72; x.lineWidth = 2.4; draw(); x.globalAlpha = 1; };
   tube(() => x.strokeRect(26, 26, c.width - 52, c.height - 52)); lines.forEach((l, i) => { const y = c.height * (i + 1) / (lines.length + 1); x.globalAlpha = 0.1; x.fillStyle = color; x.fillText(l, 512, y, 900); x.globalAlpha = 1; tube(() => x.strokeText(l, 512, y, 900)); });
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const g = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0x1c1b22, roughness: 0.6, metalness: 0.7 }), bar = (bw: number, bh: number, bd: number, bx: number, by: number, bz: number) => { const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), steel); m.position.set(bx, by, bz); g.add(m); };
-  g.add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.9, 1.9, 1.9), fog: false }))); bar(w + 0.7, h + 0.7, 0.5, 0, 0, -0.3); for (const s of [-0.32, 0.32]) bar(0.45, 26, 0.45, w * s, -h / 2 - 10, -0.8); return g;
+  return c;
+}
+/** A billboard drawn the way neon is made: bent glass tubes on a dark board, held up by steel. */
+export function sign(lines: string[], color: string, w: number, h: number, font = 150): THREE.Group {
+  const t = new THREE.CanvasTexture(board(lines, color, w, h, font)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const g = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0x1c1b22, roughness: 0.6, metalness: 0.7 }), bar = (bw: number, bh: number, bd: number, bx: number, by: number, bz: number) => { const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), steel); m.position.set(bx, by, bz); g.add(m); };
+  g.add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.9, 1.9, 1.9), fog: false }))); bar(w + 0.7, h + 0.7, 0.5, 0, 0, -0.3); for (const s of [-0.32, 0.32]) bar(0.45, 26, 0.45, w * s, -h / 2 - 10, -0.8); g.userData.write = (to: string[]) => { t.image = board(to, color, w, h, font); t.needsUpdate = true; }; return g;
 }
 
 /** Old steel and concrete on the roof: stains, scratches and seams, so no surface is one flat colour. */

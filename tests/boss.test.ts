@@ -84,6 +84,11 @@ test('the last eye ends it once: slow motion, everything drops dead, and the cha
   const ev = blind(); expect(of(ev, 'bossDead')).toHaveLength(1); expect(of(ev, 'longKill')).toMatchObject([{ boss: true }]); expect(g.creatures).toHaveLength(0); expect(g.phase).toBe('fighting');
   const end = run(BOSS.dying + 0.3, () => ({ fire: true })); expect(g.phase).toBe('won'); expect(of(end, 'won')).toHaveLength(1); expect(of(end, 'bossDead')).toHaveLength(0);
 });
+test('it goes over backwards, away from the roof, and is heard to land once, with time left to look at it', () => {
+  arrive(); const b = g.boss!; b.act = 2; b.eyes = b.eyes.map((h, i) => (ACTS[2].includes(i) ? h : 0)); blind(); let at = 0, landed = 0; const high: number[] = [], ev: GameEvent[] = [];
+  while (g.boss) { const e = run(0.05); at += 0.05; ev.push(...e); if (of(e, 'bossFell').length) landed = at; if (g.boss) high.push(g.boss.pos.y); }
+  expect(of(ev, 'bossFell')).toHaveLength(1); expect(of(ev, 'bossFell')[0].pos.z).toBeLessThan(-250); expect(landed).toBeGreaterThan(5); expect(at - landed).toBeGreaterThan(2.5); expect(Math.max(...high)).toBeGreaterThan(60); expect(high[high.length - 1]).toBeLessThan(-60);
+});
 test('nothing can kill you while it falls', () => {
   arrive(); const b = g.boss!; b.act = 2; b.eyes = b.eyes.map((h, i) => (ACTS[2].includes(i) ? h : 0)); g.player.hp = 1; b.plan = [{ in: 0.05, kind: 'beam' }, { in: 0.1, kind: 'claw' }]; blind(); run(BOSS.dying + 0.3); expect(g.phase).toBe('won');
 });
