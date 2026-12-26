@@ -8,6 +8,10 @@ Fly past Saturn and a black hole. Land on a neon rooftop. Take your bad day out 
 <p align="center"><b>Free. Every gun, unlimited ammo, from the first second.</b><br>
 No shop, no adverts, no sign-up, nothing locked.</p>
 
+<h2 align="center"><a href="https://bad-day-game.pages.dev">▶ Play now</a></h2>
+
+<p align="center">On a computer or a phone. About 3 MB, once. After that it plays without internet.</p>
+
 ---
 
 Type what ruined your day. The city's neon signs will announce it, and then it will come over the bridge: taller than the towers, six burning eyes, and carrying the name you gave it.
@@ -44,7 +48,18 @@ One story, from the first shot to the last, with no loading screens between the 
 - **It can be installed** like an app, on a computer or a phone, with thumb controls for touch screens.
 - **It plays itself in the tests.** Test pilots play every chapter from start to end to prove that it can be won.
 
-## Play it on your computer
+## Keep it on your phone
+
+Open [bad-day-game.pages.dev](https://bad-day-game.pages.dev) and let the eye open to 100%.
+
+- **iPhone:** in Safari, tap Share, then Add to Home Screen.
+- **Android:** tap "Install the game" in the menu.
+
+Then open it once from its new icon while you still have internet. From there on it needs none.
+
+Hold the phone sideways. New versions arrive by themselves while you play.
+
+## Run the code yourself
 
 You need [Node.js](https://nodejs.org) 24.15 or newer, and Chrome or Edge.
 

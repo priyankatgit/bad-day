@@ -47,4 +47,5 @@ Status: built (26 December 2026). Not yet measured on a real phone.
 ## Limits
 
 - Screens, thumbs, download, offline play and updates are tested in a desktop browser that acts as a phone. Only a real phone shows real speed and heat.
+- An iPhone may keep a separate copy for the icon on the home screen, so the bar can run a second time when it is first opened from there.
 - iPhones clear sites that are not on the home screen after about a week without a visit. The bar then runs once more.
