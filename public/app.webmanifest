@@ -1,0 +1,6 @@
+{
+  "name": "BAD DAY", "short_name": "Bad Day", "id": "./", "start_url": "./", "scope": "./",
+  "description": "A film you can play. Free, every gun, unlimited ammo.",
+  "display": "fullscreen", "display_override": ["fullscreen", "standalone"], "orientation": "landscape", "background_color": "#06040c", "theme_color": "#06040c", "categories": ["games"],
+  "icons": [{ "src": "icons/192.png", "sizes": "192x192", "type": "image/png" }, { "src": "icons/512.png", "sizes": "512x512", "type": "image/png" }, { "src": "icons/round.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }]
+}
