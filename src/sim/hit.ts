@@ -6,7 +6,7 @@ import type { Vec3 } from './types';
 export interface Target { pos: Vec3; facing: number; kind: CreatureKind }
 
 /** Distance along the ray to an ellipsoid, or null. dir must be unit length. */
-function rayEllipsoid(o: Vec3, d: Vec3, c: Vec3, rx: number, ry: number): number | null {
+export function rayEllipsoid(o: Vec3, d: Vec3, c: Vec3, rx: number, ry: number): number | null {
   const ox = (o.x - c.x) / rx, oy = (o.y - c.y) / ry, oz = (o.z - c.z) / rx;
   const dx = d.x / rx, dy = d.y / ry, dz = d.z / rx;
   const a = dx * dx + dy * dy + dz * dz, b = ox * dx + oy * dy + oz * dz, k = ox * ox + oy * oy + oz * oz - 1;

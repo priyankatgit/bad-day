@@ -32,6 +32,6 @@ export interface ShellSpec { speed: number; seconds: number; /** Reach of the bl
 export const SHELLS: Partial<Record<GunId, ShellSpec>> = {
   rocket: { speed: 46, seconds: 3, blast: 5.5, burn: 0 }, plasma: { speed: 42, seconds: 1.9, blast: 1.8, burn: 3 }, blackhole: { speed: 19, seconds: 1.5, blast: 7.5, burn: 0 },
 };
-export const HOLE = { seconds: 3.4, reach: 13, core: 1.1, crush: 900, height: 2.2, /** Never opens closer to the player than this. */ clear: 6.5 };
+export const HOLE = { seconds: 3.4, reach: 13, core: 1.1, crush: 900, /** What it tears out of something too big to swallow, per second. */ tear: 110, height: 2.2, /** Never opens closer to the player than this. */ clear: 6.5 };
 export const ARC = { cone: Math.cos(13 * Math.PI / 180), jump: 7, jumps: 6, fade: 0.8 };
 export const BURN_DAMAGE = 14;

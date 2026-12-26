@@ -2,6 +2,7 @@ import { BRIDGE, ROOF } from '../data/arena';
 import { BRIDGE_SPEED, CREATURES, KILL_HEAL, SCREAM_INTERVAL, SCREAM_SPEED, STALKER_VIEW, type CreatureKind } from '../data/creatures';
 import { GUNS, GUN_ORDER, SWITCH_TIME, type GunId } from '../data/guns';
 import { BREAK_SECONDS, LONG_KILL, overtimeWave, WAVES } from '../data/waves';
+import { BOSS, createBoss, hitBoss, hurtBoss, stepBoss, type Boss } from './boss';
 import { hitCover, hitCreature } from './hit';
 import { avoidCover, createPlayer, damagePlayer, EYE, stepPlayer } from './player';
 import { launch, stepBurning, stepHoles, stepShells, zap, type Hole, type Shell } from './ordnance';
@@ -18,6 +19,8 @@ export interface Stats { shots: number; kills: number; damage: number; weakHits:
 export interface Game {
   phase: 'fighting' | 'break' | 'dead' | 'won'; phaseLeft: number; wave: number; queue: CreatureKind[]; spawnIn: number;
   player: Player; guns: Record<GunId, Weapon>; current: GunId; switchLeft: number; creatures: Creature[];
+  /** The giant, while its chapter lasts. */
+  boss: Boss | null;
   shells: Shell[]; holes: Hole[]; nextId: number; sinceLongKill: number; stats: Stats;
   /** Guns never stop to reload. On unless the player asks for reloading. */
   fullAmmo: boolean;
@@ -30,7 +33,11 @@ export type GameEvent =
   | { type: 'reloadStart' | 'reloadEnd' | 'overheated' | 'switched'; gun: GunId }
   | { type: 'hit'; id: number; kind: CreatureKind; pos: Vec3; dir: Vec3; weak: boolean; gun: GunId }
   | { type: 'killed'; id: number; kind: CreatureKind; pos: Vec3; dir: Vec3; gun: GunId | null; weak: boolean; fell: boolean }
-  | { type: 'longKill'; id: number; kind: CreatureKind; from: Vec3; pos: Vec3; dir: Vec3; distance: number }
+  | { type: 'longKill'; id: number; kind: CreatureKind; from: Vec3; pos: Vec3; dir: Vec3; distance: number; boss?: boolean }
+  /** eye is -1 for armour. */
+  | { type: 'bossHit'; eye: number; pos: Vec3; dir: Vec3; gun: GunId } | { type: 'bossEye'; eye: number; pos: Vec3; dir: Vec3 } | { type: 'bossStep'; pos: Vec3; step: number }
+  /** A pair is lost and it rears up; the next pair opens. */
+  | { type: 'bossReel'; act: number; pos: Vec3 } | { type: 'bossAct'; act: number } | { type: 'bossDead' | 'bossSpit' | 'beamWarn' | 'beamFire' | 'clawWarn' | 'claw'; pos: Vec3 }
   | { type: 'playerHit'; from: Vec3; amount: number } | { type: 'playerDied' }
   | { type: 'blast'; gun: GunId; pos: Vec3; radius: number; kills: number } | { type: 'opened'; id: number; pos: Vec3 }
   /** links: the bodies it runs through, in order, or the one place it ends. */
@@ -41,8 +48,8 @@ export type GameEvent =
 type Rng = () => number;
 
 const specOf = (g: Game) => (g.overtime ? overtimeWave(g.wave) : WAVES[g.wave]);
-function fillQueue(g: Game, rng: Rng): void {
-  const w = specOf(g);
+function fillQueue(g: Game, rng: Rng, again = false): void {
+  const w = specOf(g); g.boss = w.boss ? createBoss(again) : null;
   const q: CreatureKind[] = [...Array(w.splitters).fill('splitter'), ...Array(w.stalkers).fill('stalker'), ...Array(w.screamers).fill('screamer')];
   for (let i = q.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [q[i], q[j]] = [q[j], q[i]]; }
   // The first screamer always comes early, so its effect is noticed.
@@ -56,7 +63,7 @@ const freshGuns = (): Record<GunId, Weapon> => Object.fromEntries(GUN_ORDER.map(
 export function createGame(rng: Rng = Math.random, overtime = false): Game {
   const g: Game = {
     phase: 'fighting', phaseLeft: 0, wave: 0, queue: [], spawnIn: 0, player: createPlayer(), guns: freshGuns(), current: 'shotgun',
-    switchLeft: 0, creatures: [], shells: [], holes: [], nextId: 1, sinceLongKill: Infinity, fullAmmo: true, overtime,
+    switchLeft: 0, creatures: [], boss: null, shells: [], holes: [], nextId: 1, sinceLongKill: Infinity, fullAmmo: true, overtime,
     stats: { shots: 0, kills: 0, damage: 0, weakHits: 0, thrown: 0, longest: 0, time: 0 },
   };
   fillQueue(g, rng);
@@ -64,8 +71,8 @@ export function createGame(rng: Rng = Math.random, overtime = false): Game {
 }
 
 export function restartWave(g: Game, rng: Rng = Math.random): void {
-  g.phase = 'fighting'; g.creatures = []; g.shells = []; g.holes = []; g.player = createPlayer(); g.guns = freshGuns(); g.switchLeft = 0;
-  fillQueue(g, rng);
+  const met = !!g.boss && g.boss.phase !== 'arrive'; g.phase = 'fighting'; g.creatures = []; g.shells = []; g.holes = []; g.player = createPlayer(); g.guns = freshGuns(); g.switchLeft = 0;
+  fillQueue(g, rng, met);
 }
 
 export const aimDirection = (yaw: number, pitch: number): Vec3 =>
@@ -74,7 +81,7 @@ export const aimDirection = (yaw: number, pitch: number): Vec3 =>
 export const isSupported = (x: number, z: number): boolean =>
   (Math.abs(x) <= ROOF && Math.abs(z) <= ROOF) || (Math.abs(x) <= BRIDGE.halfWidth && z <= -ROOF && z >= BRIDGE.end);
 
-function makeCreature(g: Game, kind: CreatureKind, pos: Vec3, rng: Rng): Creature {
+export function makeCreature(g: Game, kind: CreatureKind, pos: Vec3, rng: Rng): Creature {
   return { id: g.nextId++, kind, pos, facing: Math.PI, push: { x: 0, y: 0, z: 0 }, velY: 0, hp: CREATURES[kind].hp, attackIn: 0.25,
     falling: false, frozen: false, holdZ: -62 - rng() * 45, screamIn: 1 + rng() * 2 };
 }
@@ -125,7 +132,7 @@ function shoot(g: Game, input: Input, events: GameEvent[], rng: Rng): void {
     const cover = spec.through ? Infinity : hitCover(from, dir);
     const floor = dir.y < 0 ? -from.y / dir.y : Infinity;
     const floorHit = floor < Infinity && isSupported(from.x + dir.x * floor, from.z + dir.z * floor) ? floor : Infinity;
-    const wall = Math.min(spec.range, cover, floorHit);
+    const giant = g.boss && hitBoss(from, dir, g.boss, spec.girth), wall = Math.min(giant && giant.distance < BOSS.reach ? Math.max(spec.range, giant.distance) : spec.range, cover, floorHit, giant?.distance ?? Infinity);
     const hits = g.creatures.flatMap(c => { const h = hitCreature(from, dir, c, spec.girth); return h && h.distance < wall ? [{ c, ...h }] : []; })
       .sort((a, b) => a.distance - b.distance).slice(0, spec.pierce);
     for (const h of hits) {
@@ -139,15 +146,17 @@ function shoot(g: Game, input: Input, events: GameEvent[], rng: Rng): void {
       if (seen) { seen.count++; seen.weak ||= h.weak; } else hurt.set(h.c, { count: 1, dir, weak: h.weak, pos });
     }
     const stopped = hits.length === spec.pierce;
-    const d = stopped ? hits[hits.length - 1].distance : wall;
+    const d = stopped ? hits[hits.length - 1].distance : wall, struck = !stopped && !!giant && wall === giant.distance;
+    if (struck) hurtBoss(g, giant.eye, spec.damage, { x: from.x + dir.x * d, y: from.y + dir.y * d, z: from.z + dir.z * d }, dir, id, events, rng);
     fired.ends.push({
       pos: { x: from.x + dir.x * d, y: from.y + dir.y * d, z: from.z + dir.z * d },
-      surface: stopped ? 'flesh' : wall === cover ? 'cover' : wall === floorHit ? 'floor' : 'air',
+      surface: stopped || struck ? 'flesh' : wall === cover ? 'cover' : wall === floorHit ? 'floor' : 'air',
     });
   }
 
   let far: Extract<GameEvent, { type: 'longKill' }> | null = null;
   for (const [c, h] of hurt) {
+    if (!g.creatures.includes(c)) continue;
     const power = spec.knockback * Math.sqrt(h.count / spec.pellets);
     c.push.x += h.dir.x * power; c.push.z += h.dir.z * power;
     if (c.hp > 0) continue;
@@ -249,11 +258,12 @@ export function stepGame(g: Game, input: Input, dt: number, rng: Rng): GameEvent
   }
 
   stepShells(g, dt, events, rng); stepHoles(g, dt, events, rng); stepBurning(g, dt, events, rng);
+  stepBoss(g, dt, events, rng);
   if (g.phase === 'fighting') spawn(g, dt, rng);
   moveCreatures(g, input, dt, events, rng);
 
   if (g.player.hp <= 0) { g.phase = 'dead'; events.push({ type: 'playerDied' }); return events; }
-  if (g.phase === 'fighting' && !g.queue.length && !g.creatures.length) {
+  if (g.phase === 'fighting' && !g.queue.length && !g.creatures.length && !g.boss) {
     events.push({ type: 'waveCleared', wave: g.wave });
     if (!g.overtime && g.wave === WAVES.length - 1) { g.phase = 'won'; events.push({ type: 'won' }); }
     else { g.phase = 'break'; g.phaseLeft = BREAK_SECONDS; }
