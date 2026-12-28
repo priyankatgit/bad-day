@@ -3,7 +3,8 @@
 <h1 align="center">BAD DAY</h1>
 
 <p align="center"><b>A film you can play, in your browser.</b><br>
-Fly past Saturn and a black hole. Land on a neon rooftop. Take your bad day out on what followed you home.</p>
+Fly past Saturn and a black hole. Land on a neon rooftop. Take your bad day out on what followed you home.<br>
+Or <a href="#the-space-tour">leave the Earth</a>, and stand on 21 worlds.</p>
 
 <p align="center"><b>Free. Every gun, unlimited ammo, endless life, from the first second.</b><br>
 No shop, no adverts, no sign-up, nothing locked.</p>
@@ -30,18 +31,39 @@ One story, from the first shot to the last, with no loading screens between the 
 
 ## The space tour
 
-Some days you do not want to fight. You want to leave.
+<p align="center"><img src="docs/media/tour-saturn-wide.webp" width="100%" alt="A white spacecraft glides in over the rings of Saturn"></p>
+
+<h3 align="center">Leave the Earth. Go anywhere.</h3>
+
+<p align="center">Some days you do not want to fight. You want to leave.<br>
+One rocket, 21 worlds, four other galaxies, and nobody to tell you where to go.</p>
 
 Press **The space tour** in the first menu. The rocket stands on the pad before sunrise, and you are in it.
+
+**First, home gets small.** The push in your back, the boosters falling away behind you, the sky turning from blue to black. Then silence.
 
 | | |
 |---|---|
 | ![A rocket with two white boosters lifts off before sunrise](docs/media/tour-launch.webp) | ![An astronaut beside the golden Apollo 11 landing stage, the Earth above the hills](docs/media/tour-moon.webp) |
-| **Launch.** The push, the boosters falling back to Earth, then silence | **The Moon.** Walk up to what Apollo 11 left there. Jump, and wait to come down |
-| ![An astronaut and the rover Opportunity in front of pale cliffs on Mars](docs/media/tour-mars.webp) | ![Saturn as a thin crescent with its rings, over ice fountains on Enceladus](docs/media/tour-enceladus.webp) |
-| **Mars.** Opportunity was planned for 90 days and drove for almost 15 years | **Enceladus.** Fountains of ice, Saturn, and one small bright dot: home |
-| ![A spacecraft lands on a deck that hangs among the cloud towers of Jupiter](docs/media/tour-jupiter.webp) | ![A spacecraft in front of a black hole and its bent, glowing disc](docs/media/tour-black-hole.webp) |
-| **Jupiter.** There is no ground, so your deck hangs under a balloon. Then sink, to where the last probe fell silent | **The black hole.** Go round it. Or go in |
+| **Launch.** Off the pad, through the clouds, and out | **The Moon.** Walk up to what Apollo 11 left there. Jump, and wait to come down |
+| ![An astronaut and the rover Opportunity in front of pale cliffs on Mars](docs/media/tour-mars.webp) | ![The spacecraft in front of the boiling, looping surface of the Sun](docs/media/tour-sun.webp) |
+| **Mars.** Opportunity was planned for 90 days and worked for almost 15 years | **The Sun.** As close as you like. The arches of fire at its edge can be many times bigger than the Earth |
+| ![A spacecraft lands on a deck that hangs among the cloud towers of Jupiter](docs/media/tour-jupiter.webp) | ![Saturn as a thin crescent with its rings, over ice fountains on Enceladus](docs/media/tour-enceladus.webp) |
+| **Jupiter.** There is no ground, so your deck hangs under a balloon. Then sink, to where the last probe fell silent | **Enceladus.** Fountains of ice, Saturn, and one small bright dot: home |
+
+**Then the Sun is only one more star.** 7,000 light-years out stand towers of gas and dust, each almost as tall as the way from our Sun to the next star. New suns are being born inside them. Fly in.
+
+<p align="center"><img src="docs/media/tour-pillars-wide.webp" width="100%" alt="The spacecraft flies towards the Pillars of Creation, brown towers of dust in blue and orange gas"></p>
+
+**Beyond Neptune there is a door.** Behind it wait four real galaxies, each with a world to land on. Nobody knows what is there, so these four worlds are imagined.
+
+<p align="center"><img src="docs/media/tour-galaxy.webp" width="100%" alt="The spacecraft over a dark blue ocean world, with the glowing disc of another galaxy behind it"></p>
+
+**And then there is the place where time itself runs slowly.** Go round it. Or go in.
+
+<p align="center"><img src="docs/media/tour-black-hole-wide.webp" width="100%" alt="The spacecraft in front of a black hole and its glowing disc, bent over the top by gravity"></p>
+
+### What waits for you
 
 - **21 worlds to stand on**, each with its own gravity, sky, weather and trouble on the way down, taken from what real probes met.
 - **The Sun, the Pillars of Creation, a black hole, and a wormhole** to four other galaxies.
