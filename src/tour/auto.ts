@@ -1,10 +1,11 @@
 import type { PlaceId } from './map';
+import { TALES, talesTake } from './tales';
 import type { Hands, Phase } from './visit';
 
 /** Where a real machine waits, a short walk away. */
 const WAITS: PlaceId[] = ['moon', 'mars', 'venus', 'titan'];
 /** The whole tour in one order: outwards from the Sun, then other suns, the wonders, the other galaxies, and home. */
-export const ROUTE: PlaceId[] = ['moon', 'sun', 'mercury', 'venus', 'mars', 'jupiter', 'io', 'europa', 'saturn', 'titan', 'enceladus', 'uranus', 'neptune', 'pluto', 'trappist', 'cancri', 'wasp', 'pillars', 'hole', 'amber', 'coral', 'mirror', 'ember', 'earth'];
+export const ROUTE: PlaceId[] = ['station', 'moon', 'webb', 'sun', 'mercury', 'venus', 'comet', 'mars', 'belt', 'jupiter', 'io', 'europa', 'saturn', 'titan', 'enceladus', 'uranus', 'neptune', 'pluto', 'voyager', 'trappist', 'cancri', 'wasp', 'pillars', 'hole', 'amber', 'coral', 'mirror', 'ember', 'earth'];
 export interface Seen { stage: 'space' | 'visit' | 'pillars' | 'hole' | 'other'; /** Where the ship is now. */ place: PlaceId | null; phase: Phase | null; /** Seconds since this began. */ t: number; arrived: boolean; /** Something is going on that has to finish by itself. */ busy: boolean }
 export interface Wish { hands: Partial<Hands>; go: boolean; travel?: PlaceId; view: boolean; over: boolean }
 /** Flies the tour while you lean back. It only says what hands would do; the ship does the rest. */
@@ -27,6 +28,7 @@ export function createAuto(route: PlaceId[] = ROUTE) {
       if (s.stage === 'hole') { /* The fall takes a while. It is over when the ship is home. */ if (s.t > 27 && once('fall')) w.go = true; return w; }
       if (id === 'hole' && did === 'fall') { leave(); return w; }
       if (sent !== id) { if (s.t > 2.5) { sent = id; did = ''; w.travel = id; } return w; }
+      if (TALES[id]) { /* Nothing to land on: it circles, listens, and goes on. */ if (s.arrived && s.t > talesTake(id) + 1) leave(); else if (!s.arrived && s.t > 80) { sent = null; did = ''; } return w; }
       if (s.arrived && s.t > 6 && (s.place === id || s.place === null)) { if (id === 'sun') { if (once('dive')) w.go = true; else if (s.t > 8) leave(); } else if (once('land')) w.go = true; }
       // Past the Sun the ship is beside nothing: a moment to breathe, then on. And if something turned it away, it is sent again.
       else if (!s.arrived && did === 'dive') { if (s.t > 3) leave(); } else if (!s.arrived && s.t > 80) { sent = null; did = ''; }

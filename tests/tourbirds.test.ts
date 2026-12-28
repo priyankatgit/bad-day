@@ -30,7 +30,7 @@ describe('where the other suns and galaxies really are', () => {
 });
 describe('one map from the ship to the last galaxy', () => {
   test('squeezed, but farther is always farther out', () => { let was = 0; for (const ly of [4.2, 41, 1300, 1560, 7000, 26000, 2.5e6, 28e6, 31e6, 500e6]) { const r = outThere(ly); expect(r).toBeGreaterThan(was); was = r; } expect(outThere(4.2)).toBeGreaterThan(900); });
-  test('no other place stands inside our solar system', () => { for (const p of PLACES) { const s = spotOf(p.id, day); if (p.region !== 'home') expect(len(s), p.id).toBeGreaterThan(900); else expect(len(s), p.id).toBeLessThan(300); } });
+  test('no other place stands inside our solar system', () => { for (const p of PLACES) { const s = spotOf(p.id, day); if (p.region !== 'home') expect(len(s), p.id).toBeGreaterThan(900); else expect(len(s), p.id).toBeLessThan(p.id === 'voyager' ? 600 : 300); } });
   test('five steps outwards, and each has its name', () => { expect(LEVELS.length).toBe(5); LEVELS.forEach((l, i) => { expect(levelAt(l.far)).toBe(i); if (i) expect(l.far).toBeGreaterThan(LEVELS[i - 1].far * 3); }); });
   test('close by the ship is the middle, from far away its star is, and from very far our own Sun', () => {
     const ship: V3 = [40, 2, -30], far = spotOf('amber', day), at: V3 = [far[0] + ship[0], far[1] + ship[1], far[2] + ship[2]]; expect(len(centreFor(ship, [0, 0, 0], 40).map((v, i) => v - ship[i]))).toBeLessThan(1); expect(len(centreFor(ship, [0, 0, 0], 700))).toBeLessThan(6);
