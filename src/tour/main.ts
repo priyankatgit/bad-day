@@ -10,6 +10,7 @@ import { createHands } from './hands';
 import { createHud } from './hud';
 import { createJourney, type Press } from './journey';
 import type { PlaceId } from './map';
+import { shadows } from './shade';
 import { createShip } from './ship';
 import { createSound } from './sound';
 import { createSuit } from './suit';
@@ -22,11 +23,11 @@ const home = () => { history.replaceState(null, '', location.pathname + location
 /** The space tour has the whole page, and the whole memory of a phone, for itself. */
 function start(): void {
   document.title = 'BAD DAY: THE SPACE TOUR'; for (const id of ['hud', 'film', 'touch', 'menu', 'lens']) $(id).hidden = true;
-  const canvas = $<HTMLCanvasElement>('view'), r = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false, stencil: false }), gl = r.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'), chip = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), weak = /intel|swiftshader|basic render/i.test(chip), pocket = matchMedia('(pointer: coarse)').matches; fitPaint(r, pocket);
+  const canvas = $<HTMLCanvasElement>('view'), r = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false, stencil: false }), gl = r.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'), chip = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), weak = /intel|swiftshader|basic render/i.test(chip), pocket = matchMedia('(pointer: coarse)').matches; fitPaint(r, pocket); shadows(r);
   const settings = loadSettings(), sound = createSound(settings), post = createPost(r, new THREE.Scene(), new THREE.PerspectiveCamera(), weak ? 0 : 2), layer = (name: string) => { const d = document.createElement('div'); d.id = name; document.body.append(d); return d; };
   const hudRoot = layer('tour'), chartRoot = layer('chart'), board = layer('board'); board.className = 'board'; hudRoot.classList.add('idle');
   let mode: 'title' | 'play' | 'map' | 'paused' = 'title', thumbs = pocket, thumbsWere = false, ready = false, awake = false, lamp: { release(): Promise<void> } | null = null, manual = false, settled = false, most = 1, free = true, hush = 0;
-  const kit = { ship: createShip(), suit: createSuit(), bodies: createBodies(r), small: pocket, shake: () => (settings.shake ? 1 : 0), flashes: () => settings.flashes }, hud = createHud(hudRoot, 9);
+  const kit = { ship: createShip(r, pocket), suit: createSuit(), bodies: createBodies(r), small: pocket, shake: () => (settings.shake ? 1 : 0), flashes: () => settings.flashes }, hud = createHud(hudRoot, 9);
   const journey = createJourney(r, post, kit, { title: (a, b) => hud.title(a, b), map: t => openMap(t) }), hands = createHands(hud.glass, { map: () => openMap(), auto: () => journey.auto(!journey.leaning), pause: () => pause(), sensitivity: () => settings.sensitivity });
   hudRoot.className = 'tour idle'; const chart = createChart(chartRoot, { go: id => { shut(); if (journey.leaning) journey.auto(false); journey.travel(id); }, close: () => shut(), way: id => journey.pick(id) });
 

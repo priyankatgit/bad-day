@@ -5,7 +5,7 @@ import { createClouds } from './clouds';
 import { createGround } from './ground';
 import { SplitLens } from './lens';
 import { createRocks } from './rocks';
-import { createShade } from './shade';
+import { cast, createShade, throwing } from './shade';
 import { createSky } from './sky';
 import { createWeather } from './weather';
 import type { World } from './worlds';
@@ -15,7 +15,7 @@ export interface Eye { x: number; y: number; z: number }
 export function createLand(r: THREE.WebGLRenderer, w: World, bodies: Bodies, small: boolean) {
   const scene = new THREE.Scene(), cam = new SplitLens(60, 1.78, 0.1, 1600), air = airUniforms(w), sky = createSky(r, w, air, bodies, small), ground = w.ground ? createGround(w, air, small) : null, clouds = w.cloud ? createClouds(w, air, small) : null, shade = createShade(small ? 1024 : 2048), at = (x: number, z: number) => ground?.at(x, z) ?? -1e6, rocks = w.ground ? createRocks(w, air, at, small, ground!) : null, weather = createWeather(w, small);
   scene.add(sky.group, weather.group); if (ground) scene.add(ground.group); if (clouds) scene.add(clouds.show); if (rocks) scene.add(rocks.group);
-  const sun = new THREE.DirectionalLight(0xffffff, 1), fill = new THREE.HemisphereLight(0xffffff, 0x888888, 1), bounce = new THREE.Color(...w.skin.a), light = new THREE.Color(); scene.add(sun, sun.target, fill); sun.position.copy(air.uSun.value).multiplyScalar(100);
+  const sun = throwing(new THREE.DirectionalLight(0xffffff, 1), small), fill = new THREE.HemisphereLight(0xffffff, 0x888888, 1), bounce = new THREE.Color(...w.skin.a), light = new THREE.Color(); scene.add(sun, sun.target, fill); sun.position.copy(air.uSun.value).multiplyScalar(100);
   const ahead = new THREE.Vector3(); let used = 1;
   const middle = new THREE.Vector3(), things: { o: THREE.Object3D; at: Eye }[] = []; let mirror: THREE.WebGLRenderTarget | null = null; const back = new SplitLens(), sea = w.skin.sea;
   if (sea?.kind === 'mirror') mirror = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
@@ -26,9 +26,9 @@ export function createLand(r: THREE.WebGLRenderer, w: World, bodies: Bodies, sma
     /** The Sun climbs. lift: how much of the long shadows is gone, 0 to 1. Only for a world of your own copy. */
     turnSun(up: number, lift: number) { w.light.up = up; air.uSun.value.copy(direction(up, w.light.round)); sun.position.copy(air.uSun.value).multiplyScalar(100); if (ground) ground.u.uLift.value = lift; },
     /** Moves everything round the eye and draws what the picture needs beforehand. */
-    update(eye: Eye, time: number, dt: number, height: number, opt: { focus?: { x: number; z: number; still?: boolean }; shade?: Eye; half?: number; flashes?: boolean; weather?: number; now?: boolean } = {}) {
+    update(eye: Eye, time: number, dt: number, height: number, opt: { focus?: { x: number; z: number; still?: boolean }; shade?: Eye; half?: number; flashes?: boolean; weather?: number; now?: boolean; /** The middle of what throws shadows on itself, and how far to each side. */ cast?: { at: Eye; half: number } } = {}) {
       cam.position.set(0, 0, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); for (const t of things) t.o.position.set(t.at.x - eye.x, t.at.y - eye.y, t.at.z - eye.z);
-      air.uAlt.value = Math.max(eye.y, w.ground ? 0.2 : -1e5); if (w.air && w.ground) { /* From above, the light that wanders about inside the air no longer wraps the eye: the world below gets its deep colours back. */ const t = Math.min(1, Math.max(0, (eye.y / w.air.h - 3) / 11)), k = 1 - 0.62 * t * t * (3 - 2 * t); air.uSoft.value.set(w.air.soft[0] * k, w.air.soft[1] * k, w.air.soft[2] * k); if (w.air.clear) { const c = 1 - w.air.clear * t * t * (3 - 2 * t); air.uMie.value.set(w.air.mie[0] * c, w.air.mie[1] * c, w.air.mie[2] * c); air.uEat.value.set(w.air.eat[0] * c, w.air.eat[1] * c, w.air.eat[2] * c); } }
+      { const c = opt.cast; middle.set(0, 0, 0); if (c) middle.set(c.at.x - eye.x, c.at.y - eye.y, c.at.z - eye.z); cast(r, sun, air.uSun.value, middle, c?.half ?? 9.5); } air.uAlt.value = Math.max(eye.y, w.ground ? 0.2 : -1e5); if (w.air && w.ground) { /* From above, the light that wanders about inside the air no longer wraps the eye: the world below gets its deep colours back. */ const t = Math.min(1, Math.max(0, (eye.y / w.air.h - 3) / 11)), k = 1 - 0.62 * t * t * (3 - 2 * t); air.uSoft.value.set(w.air.soft[0] * k, w.air.soft[1] * k, w.air.soft[2] * k); if (w.air.clear) { const c = 1 - w.air.clear * t * t * (3 - 2 * t); air.uMie.value.set(w.air.mie[0] * c, w.air.mie[1] * c, w.air.mie[2] * c); air.uEat.value.set(w.air.eat[0] * c, w.air.eat[1] * c, w.air.eat[2] * c); } }
       air.uSunCol.value.set(...sunColor(w, air.uAlt.value)).multiplyScalar(3.4);
       // The eye gets used to the light: looking into a bright sky makes everything else darker.
       ahead.set(0, 0, -1).applyQuaternion(cam.quaternion); { const b = w.air ? bright(skyColor(w, air.uAlt.value, { x: ahead.x, y: air.uAlt.value > w.air.h * 3 ? Math.min(ahead.y, -Math.acos(1 / (1 + air.uAlt.value / (w.radius * 1000))) - 0.04) : Math.max(ahead.y, 0.02), z: ahead.z }, 6)) : 0, off = ahead.angleTo(air.uSun.value), glare = w.light.size ? bright(sunThrough(w, air.uAlt.value, air.uSun.value.y)) * Math.exp(-off * 2.6) * (w.air ? 0.8 : 0.25) : 0, want = 1 / (1 + 1.1 * Math.max(0, b * w.light.expo - 0.42) + glare); used += (want - used) * (opt.now ? 1 : 1 - Math.exp(-dt * 2.2)); air.uExpo.value = w.light.expo * used; } ground?.update(eye, time, opt.focus); rocks?.update(eye); sky.update(cam, air.uAlt.value, time, eye.x, eye.z);
