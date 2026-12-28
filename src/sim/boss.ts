@@ -112,7 +112,7 @@ function strike(g: Game, b: Boss, s: Plan, events: GameEvent[], rng: () => numbe
 }
 
 function stepAttack(g: Game, b: Boss, a: Attack, dt: number, events: GameEvent[], rng: () => number): boolean {
-  const p = g.player, sting = (amount: number, from: Vec3) => { a.hit = true; damagePlayer(p, amount); events.push({ type: 'playerHit', from: { ...from }, amount }); }; a.t += dt;
+  const p = g.player, sting = (amount: number, from: Vec3) => { a.hit = true; damagePlayer(p, amount, g.hurts); events.push({ type: 'playerHit', from: { ...from }, amount }); }; a.t += dt;
   if (a.kind === 'beam') {
     if (a.t < BOSS.warn) return true; if (!a.landed) { a.landed = true; events.push({ type: 'beamFire', pos: { ...a.from } }); }
     const at = beamPoint(a); if (!a.hit && p.pos.y < 0.9 && Math.hypot(at.x - p.pos.x, at.z - p.pos.z) < BOSS.beamRadius) sting(BOSS.beamDamage, b.pos); return a.t < BOSS.warn + BOSS.sweep;

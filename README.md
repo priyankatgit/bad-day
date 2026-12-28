@@ -5,7 +5,7 @@
 <p align="center"><b>A film you can play, in your browser.</b><br>
 Fly past Saturn and a black hole. Land on a neon rooftop. Take your bad day out on what followed you home.</p>
 
-<p align="center"><b>Free. Every gun, unlimited ammo, from the first second.</b><br>
+<p align="center"><b>Free. Every gun, unlimited ammo, endless life, from the first second.</b><br>
 No shop, no adverts, no sign-up, nothing locked.</p>
 
 <h2 align="center"><a href="https://bad-day-game.pages.dev">▶ Play now</a></h2>
@@ -87,7 +87,9 @@ Slow on a laptop with two graphics cards? Windows Settings, System, Display, Gra
 | 1 to 8, or the wheel | Change gun | |
 | Esc | Pause and settings | Pause and settings |
 
-On a touch screen: the left thumb moves, the right thumb looks, and the buttons do the rest.
+On a touch screen: the left thumb moves, the right thumb looks, and the buttons do the rest. The bent arrow turns you right round.
+
+You cannot die: god mode is on, so everyone can see the whole game. Want a fight you can lose? Turn it off on the pause screen.
 
 You can start any chapter from the first menu. **Overtime** is the roof without a last wave: it only gets bigger, and it remembers how far you came.
 

@@ -46,7 +46,7 @@ All are clearly non-human, with glowing weak spots that take double damage.
 4. Stalkers join
 5. Everything together, in large numbers
 
-There is a short break between waves. If you die, you restart the current wave.
+There is a short break between waves. God mode is on from the first start: every hit is felt, none takes life, on the roof, in the helicopter and in the ship. It can be turned off on the pause screen; then each hit takes about a third of its full number, and if you die, you restart the current wave.
 
 ## Long-range slow-motion kill
 

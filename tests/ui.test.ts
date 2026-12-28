@@ -114,3 +114,12 @@ test('it says its name when it first looks at you, as plain text', () => {
 test('the last wave starts in silence: no name before the giant is there', () => {
   const { root, g, show } = giantHud('MONDAY'); show([{ type: 'waveStart', wave: g.wave }]); expect(root.querySelector('.big')!.textContent).not.toContain('MONDAY'); expect(root.querySelector('.wave')!.textContent).not.toContain('0 left');
 });
+test('god mode shows endless life, and the number and bar come back without it', () => {
+  const { g, root, show } = giantHud('MONDAY'), life = () => root.querySelector('.health b')!.textContent, bar = () => root.querySelector<HTMLElement>('.health .bar i')!.style.width;
+  g.hurts = 0; g.player.hp = 20; show(); expect(life()).toBe('∞'); expect(bar()).toBe('100%'); expect(root.querySelector('.health')!.classList.contains('hurt')).toBe(false);
+  g.hurts = 0.32; show(); expect(life()).toBe('20'); expect(bar()).toBe('20%'); expect(root.querySelector('.health')!.classList.contains('hurt')).toBe(true);
+});
+test('the pause screen has a switch for god mode, and it is on', () => {
+  const root = document.body.appendChild(document.createElement('div')), settings = { ...DEFAULTS }; let saved: boolean | null = null; const menu = createMenu(root, settings, { play() {}, retry() {}, change(s) { saved = s.god; } });
+  menu.show('paused', createGame()); const box = root.querySelector<HTMLInputElement>('[name=god]')!; expect(box.checked).toBe(true); box.click(); expect(saved).toBe(false);
+});

@@ -40,6 +40,8 @@ export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
   const text = new Map<HTMLElement, string>(), put = (e: HTMLElement, s: string) => { if (text.get(e) !== s) { text.set(e, s); e.innerHTML = s; } };
   const pen = lens.getContext('2d')!, drops = lensDrops(); let spots: { x: number; y: number; r: number; life: number; run: number; turn: number; kind: number }[] = [], drawn = false, boxes: { x: number; y: number; r: number; big: boolean; out: number }[] = [];
   let mark = 0, big = 0, line = 0, gap = 0, combo = 0, comboLeft = 0, pop = 0, arrows: { x: number; z: number; t: number; el: HTMLElement }[] = [];
+  /** Life as a number and a bar. In god mode it has no end. */
+  const life = (hp: number, most: number, hurts: number) => { const god = !hurts; put(el.hp, god ? '∞' : String(Math.ceil(hp))); el.bar.style.width = god ? '100%' : `${hp / most * 100}%`; el.health.classList.toggle('hurt', !god && hp < 35); };
   /** low: under the middle, where it does not cover a face. */
   const announce = (title: string, sub: string, secs = 2.8, low = false) => { put(el.big, `${title}<small>${sub}</small>`); el.big.classList.toggle('low', low); big = secs; };
 
@@ -89,7 +91,7 @@ export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
       el.scope.hidden = view.scope < 0.85 || view.cinema; put(el.range, view.range < 200 ? `${Math.round(view.range)} m` : '');
       put(el.wave, `${g.overtime ? `OVERTIME ${g.wave + 1}` : `WAVE ${g.wave + 1} / ${WAVES.length}`}<small>${!g.boss ? (g.queue.length + g.creatures.length ? `${g.queue.length + g.creatures.length} left` : '') : g.boss.phase === 'arrive' ? 'Something is coming' : eyesLeft(g.boss.eyes.filter(x => x > 0).length)}</small>`);
       const there = !!g.boss && g.boss.phase !== 'arrive' && g.boss.phase !== 'dying'; boss.hidden = !there; boss.style.visibility = view.cinema ? 'hidden' : ''; if (g.boss && there) { put(bossName, escapeHtml(this.name)); eyes.forEach((e, i) => { e.style.width = `${ACTS[i].reduce((sum, x) => sum + g.boss!.eyes[x], 0) / (ACTS[i].length * BOSS.eyeHp) * 100}%`; }); }
-      put(el.hp, String(Math.ceil(g.player.hp))); el.bar.style.width = `${g.player.hp}%`; el.health.classList.toggle('hurt', g.player.hp < 35);
+      life(g.player.hp, 100, g.hurts);
       const full = g.fullAmmo; put(el.ammo, full ? '∞' : w.reloadLeft > 0 ? '··' : String(w.ammo)); put(el.mag, full ? '' : `/ ${s.magazine}`); put(el.gun, s.name); put(el.kind, w.reloadLeft > 0 ? 'RELOADING' : w.overheated ? 'OVERHEATED' : s.ammoName);
       el.ammoBox.classList.toggle('full', full); el.ammoBox.classList.toggle('low', !full && (w.ammo <= s.magazine * 0.2 || w.overheated)); el.heatBox.style.visibility = s.heatPerShot && !full && !view.cinema ? 'visible' : 'hidden'; el.heat.style.width = `${w.heat * 100}%`;
       guns.forEach((n, i) => n.classList.toggle('on', GUN_ORDER[i] === g.current)); fade(dt, view, g.player.pos);
@@ -104,7 +106,7 @@ export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
         else if (e.type === 'clear') announce(s.part ? 'THE DOOR IS LOOSE' : 'BREATHE', s.part ? 'Something very big did not like that.' : 'What holds that door open?', 3.6); else if (e.type === 'part') this.spacePart(e.part);
       }
       const h = s.craft, ready = 1 - h.salvoIn / SEEKERS.every, darters = s.foes.filter(c => c.kind === 'darter').length, big = s.foes.length - darters; root.querySelector<HTMLElement>('.guns')!.style.visibility = 'hidden'; el.scope.hidden = true; gap *= Math.exp(-dt * 9); el.cross.style.setProperty('--gap', `${7 + gap}px`); el.cross.style.opacity = '0.9';
-      put(el.wave, `${SPACE_NAMES[s.part]}<small>${s.part === 0 ? `${s.queue + darters} left` : s.phase !== 'flying' ? '' : s.part === 1 ? `${big} ${big === 1 ? 'anchor' : 'anchors'} left` : `${big} ${big === 1 ? 'heart' : 'hearts'} left`}</small>`); put(el.hp, String(Math.ceil(h.hp))); el.bar.style.width = `${h.hp / CRAFT.hp * 100}%`; el.health.classList.toggle('hurt', h.hp < 35);
+      put(el.wave, `${SPACE_NAMES[s.part]}<small>${s.part === 0 ? `${s.queue + darters} left` : s.phase !== 'flying' ? '' : s.part === 1 ? `${big} ${big === 1 ? 'anchor' : 'anchors'} left` : `${big} ${big === 1 ? 'heart' : 'hearts'} left`}</small>`); life(h.hp, CRAFT.hp, s.hurts);
       put(el.ammo, '∞'); put(el.mag, ''); put(el.gun, ready >= 1 ? 'SEEKERS READY' : 'GROWING SEEKERS'); put(el.kind, 'PLASMA LANCES'); el.ammoBox.classList.add('full'); el.ammoBox.classList.remove('low'); el.heatBox.style.visibility = view.cinema ? 'hidden' : 'visible'; el.heat.style.width = `${ready * 100}%`; fade(dt, view, h.pos);
     },
     /** Where the enemy ships are on the screen, in parts of it. */
@@ -117,7 +119,7 @@ export function createHud(root: HTMLElement, lens: HTMLCanvasElement) {
         else if (e.type === 'airClear') announce('BREATHE', 'More on the way', 2.6); else if (e.type === 'airWave') this.airWave(e.wave); else if (e.type === 'won') announce('THE SKY IS OPEN', 'One of them is still up there.', 5);
       }
       root.querySelector<HTMLElement>('.guns')!.style.visibility = 'hidden'; el.scope.hidden = true; gap *= Math.exp(-dt * 9); el.cross.style.setProperty('--gap', `${7 + gap}px`); el.cross.style.opacity = '0.9'; const h = f.heli, ready = 1 - h.salvoIn / SALVO.every;
-      put(el.wave, `SKY ${f.wave + 1} / ${AIR_WAVES.length}<small>${f.queue.length + f.foes.length} left</small>`); put(el.hp, String(Math.ceil(h.hp))); el.bar.style.width = `${h.hp / HELI.hp * 100}%`; el.health.classList.toggle('hurt', h.hp < 35);
+      put(el.wave, `SKY ${f.wave + 1} / ${AIR_WAVES.length}<small>${f.queue.length + f.foes.length} left</small>`); life(h.hp, HELI.hp, f.hurts);
       put(el.ammo, '∞'); put(el.mag, ''); put(el.gun, ready >= 1 ? 'ROCKETS READY' : 'LOADING ROCKETS'); put(el.kind, 'TWIN MINIGUNS'); el.ammoBox.classList.add('full'); el.ammoBox.classList.remove('low'); el.heatBox.style.visibility = view.cinema ? 'hidden' : 'visible'; el.heat.style.width = `${ready * 100}%`; fade(dt, view, h.pos);
     },
   };

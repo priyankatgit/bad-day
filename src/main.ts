@@ -25,12 +25,12 @@ import { GUN_ORDER } from './data/guns';
 import { phone } from './pwa/phone';
 import { aimDirection, createGame, restartWave, stepGame, type Game, type GameEvent } from './sim/game';
 import { hitCover, hitCreature } from './sim/hit';
-import { EYE } from './sim/player';
+import { EYE, shareOf } from './sim/player';
 import type { Input } from './sim/types';
 import { createHud } from './ui/hud';
 import { keepBest } from './ui/best';
 import { createMenu, type Chapter, type Screen } from './ui/menu';
-import { createTouch, type Kit } from './ui/touch';
+import { createTouch, flick, type Kit } from './ui/touch';
 import { loadSettings, saveSettings } from './ui/settings';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -56,8 +56,8 @@ function start(): void {
   const intro = createIntro(renderer, world, env, post, new THREE.Vector3(game.player.pos.x, EYE, game.player.pos.z)); let seen = false;
   const show = (s: Screen, note = '') => { mode = s; input.enabled = false; input.clear(); $('hud').hidden = true; if (filming || s === 'paused') sounds.film.hold(true); else if (sky.active) sounds.air.stop(); else if (space.active) sounds.space.stop(s === 'won'); hud.marks([]); menu.show(s, game, note, sky.active ? sky.flight : null, space.active ? space.space : null, game.overtime ? keepBest(game.wave + 1) : 0); if (document.pointerLockElement) document.exitPointerLock(); };
   // Thumbs. A touch screen needs no mouse to be handed over, only the whole glass, kept awake.
-  let thumbs = matchMedia('(pointer: coarse)').matches, sticky = 1, awake = false, lamp: { release(): Promise<void> } | null = null; const buzz = (ms: number) => { if (thumbs && settings.shake) navigator.vibrate?.(ms); };
-  const turnedTo = () => settings.sensitivity * camera.fov / 80 * 2.7 * sticky, touch = createTouch($('touch'), input, { look: (x, y) => { if (mode === 'playing' && !killcam.active) input.look(x, y, turnedTo()); else if (killcam.active && killcam.time > 0.3) skip(); }, pause: () => pause(), skip: () => { if (mode === 'film') endFilm(true); else if (sky.stage === 'pickup') sky.skip(); else if (space.stage === 'ascent') space.skip(); } });
+  let thumbs = matchMedia('(pointer: coarse)').matches, sticky = 1, swing = 0, awake = false, lamp: { release(): Promise<void> } | null = null; const buzz = (ms: number) => { if (thumbs && settings.shake) navigator.vibrate?.(ms); };
+  const turnedTo = () => settings.sensitivity * camera.fov / 80 * 2.7 * sticky, touch = createTouch($('touch'), input, { about: () => { if (mode === 'playing' && !killcam.active && swing <= 0) { swing = Math.PI; buzz(8); } }, look: (x, y, ms) => { if (mode === 'playing' && !killcam.active) input.look(x, y, turnedTo() * flick(Math.hypot(x, y), ms)); else if (killcam.active && killcam.time > 0.3) skip(); }, pause: () => pause(), skip: () => { if (mode === 'film') endFilm(true); else if (sky.stage === 'pickup') sky.skip(); else if (space.stage === 'ascent') space.skip(); } });
   const byThumb = (on: boolean) => { thumbs = on; document.body.classList.toggle('touch', on); /* So the silent switch of an iPhone does not silence the game. */ const talk = (navigator as { audioSession?: { type: string } }).audioSession; if (on && talk) talk.type = 'playback'; }; byThumb(thumbs);
   // Two fingers must not blow up the page, and after a phone call the sound comes back with the next touch.
   document.addEventListener('gesturestart', e => e.preventDefault()); window.addEventListener('pointerup', e => { if (e.pointerType === 'touch' && (mode === 'playing' || mode === 'film')) sounds.unlock(); });
@@ -68,7 +68,7 @@ function start(): void {
   const stayAwake = (on: boolean) => { if (awake === on) return; awake = on; const drop = () => { void lamp?.release().catch(() => {}); lamp = null; }; if (!on) drop(); else void (navigator as { wakeLock?: { request(t: 'screen'): Promise<{ release(): Promise<void> }> } }).wakeLock?.request('screen').then(l => { lamp = l; if (!awake) drop(); }).catch(() => {}); };
   /** Puts the right buttons on the glass, and helps a thumb to aim. */
   const underThumbs = (dt: number) => {
-    const kit: Kit = !thumbs || (mode !== 'playing' && mode !== 'film') ? 'off' : mode === 'film' || sky.stage === 'pickup' || space.stage === 'ascent' ? 'film' : space.active ? 'space' : sky.active ? 'sky' : 'roof'; touch.show(kit, { sniper: kit === 'roof' && game.current === 'sniper', reload: !settings.fullAmmo }); stayAwake(kit !== 'off'); sticky = 1; if (bot || (kit !== 'roof' && kit !== 'sky' && kit !== 'space')) return;
+    const kit: Kit = !thumbs || (mode !== 'playing' && mode !== 'film') ? 'off' : mode === 'film' || sky.stage === 'pickup' || space.stage === 'ascent' ? 'film' : space.active ? 'space' : sky.active ? 'sky' : 'roof'; touch.show(kit, { sniper: kit === 'roof' && game.current === 'sniper', reload: !settings.fullAmmo }); stayAwake(kit !== 'off'); sticky = 1; if (kit !== 'roof') swing = 0; if (swing > 0) { const a = Math.min(swing, dt * Math.PI / 0.3); swing -= a; input.aim(input.yaw + a, input.pitch * Math.exp(-dt * 6)); } if (bot || (kit !== 'roof' && kit !== 'sky' && kit !== 'space')) return;
     const at = kit === 'space' ? space.space.craft.pos : kit === 'sky' ? sky.flight.heli.pos : { x: game.player.pos.x, y: game.player.pos.y + EYE, z: game.player.pos.z };
     const them = kit === 'space' ? space.space.foes.map(f => f.pos) : kit === 'sky' ? sky.flight.foes.map(f => f.pos) : [...game.creatures.map(c => ({ x: c.pos.x, y: c.pos.y + CREATURES[c.kind].height * 0.55, z: c.pos.z })), ...(game.boss ? openEyes(game.boss).map(i => bossEyes(game.boss!)[i]) : [])];
     const help = assist(input.yaw, input.pitch, at, them, touch.firing, dt); sticky = help.slow; if (help.yaw || help.pitch) input.aim(input.yaw + help.yaw, input.pitch + help.pitch);
@@ -127,7 +127,7 @@ function start(): void {
       else if (e.type === 'killed') {
         if (e.gun === 'shotgun' || e.gun === 'sniper') freeze = Math.max(freeze, 0.045);
         const d = Math.hypot(e.pos.x - game.player.pos.x, e.pos.z - game.player.pos.z); if (d < 4.5 && !e.fell) { hud.lensBlood(d < 2.5 ? 2.2 : 1, settings); shake = Math.min(1, shake + 0.2); }
-      } else if (e.type === 'playerHit') { hurt = 1; buzz(35); shake = Math.min(1, shake + 0.55); hud.lensBlood(0.8, settings); }
+      } else if (e.type === 'playerHit') { /* In god mode a whole crowd may be beating on you for minutes: felt, but never blinding. */ const k = settings.god ? 0.45 : 1; hurt = Math.max(hurt, k); buzz(settings.god ? 12 : 35); shake = Math.min(1, shake + 0.55 * k); hud.lensBlood(0.8 * k, settings); }
       else if (e.type === 'bossStep') shake = Math.min(1, shake + 0.25 + e.step * 0.12); else if (e.type === 'claw') shake = Math.min(1, shake + 1.3 / (1 + (Math.hypot(e.pos.x - game.player.pos.x, e.pos.z - game.player.pos.z) / 9) ** 2)); else if (e.type === 'beamFire') shake = Math.min(1, shake + 0.35);
       else if (e.type === 'bossEye') { slow = Math.max(slow, 0.7); shake = Math.min(1, shake + 0.4); hud.lensBlood(1.4, settings); } else if (e.type === 'bossReel' || e.type === 'bossDead') shake = 1;
       else if (e.type === 'waveCleared') effects.wash();
@@ -165,7 +165,7 @@ function start(): void {
       if (freeze > 0) { freeze -= dt; worldDt = 0; }
       else {
         worldDt = dt * rate; cine.shift = slow * 0.35; const b = bot?.(game, dt); if (b) input.aim(b.yaw, b.pitch); const i = b ?? input.read(game.current); wantScope = b ? b.scope : input.scope;
-        game.fullAmmo = settings.fullAmmo; const got = endIn > 0 ? NONE : stepGame(game, i, worldDt, Math.random), long = got.find(e => e.type === 'longKill');
+        game.fullAmmo = settings.fullAmmo; game.hurts = shareOf(settings.god); const got = endIn > 0 ? NONE : stepGame(game, i, worldDt, Math.random), long = got.find(e => e.type === 'longKill');
         if (long?.type === 'longKill') {
           const now = got.filter(e => e.type === 'fired'); held = got.filter(e => e.type !== 'fired'); heldIds = new Set(held.flatMap(e => (e.type === 'killed' ? [e.id] : [])));
           sounds.play(now, { pos: game.player.pos, yaw: input.yaw }); killcam.start(long); events = NONE; scope = 0;

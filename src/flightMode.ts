@@ -8,6 +8,7 @@ import type { Post } from './render/post';
 import type { World } from './render/scene';
 import { createFlight, HELI, hitBoxes, restartFlight, stepFlight, type Flight, type FlightEvent, type FlightInput } from './sim/flight';
 import type { createHud } from './ui/hud';
+import { shareOf } from './sim/player';
 import type { Settings } from './ui/settings';
 
 interface Parts { renderer: THREE.WebGLRenderer; world: World; env: THREE.Texture; post: Post; sounds: ReturnType<typeof createSounds>; hud: ReturnType<typeof createHud>; input: ReturnType<typeof createInput>; settings: Settings }
@@ -55,9 +56,9 @@ export function createFlightMode({ renderer, world, env, post, sounds, hud, inpu
       }
       slow = Math.max(0, slow - dt / 1.7); worldDt = dt * (1 - 0.78 * Math.min(1, slow * 2.4)); sounds.slowMotion(slow > 0.2);
       let i: FlightInput = REST; if (pilot) { i = pilot(f, dt); input.aim(i.yaw, i.pitch); } else { const r = input.read(), p = Math.max(-1.15, Math.min(1.15, input.pitch)); if (p !== input.pitch) input.aim(input.yaw, p); i = { moveX: r.moveX, moveZ: r.moveZ, lift: (r.jump ? 1 : 0) - (r.sprint ? 1 : 0), yaw: input.yaw, pitch: p, guns: r.fire, rockets: input.scope }; }
-      if (end <= 0 || f.phase === 'won') events = stepFlight(f, i, worldDt, Math.random);
+      if (end <= 0 || f.phase === 'won') { f.hurts = shareOf(settings.god); events = stepFlight(f, i, worldDt, Math.random); }
       for (const e of events) {
-        if (e.type === 'shot') shake = Math.max(shake, 0.3); else if (e.type === 'salvo') shake = Math.min(1, shake + 0.45); else if (e.type === 'heliHit') { hurt = 1; shake = Math.min(1, shake + 0.55); } else if (e.type === 'scrape') shake = 1;
+        if (e.type === 'shot') shake = Math.max(shake, 0.3); else if (e.type === 'salvo') shake = Math.min(1, shake + 0.45); else if (e.type === 'heliHit') { const k = settings.god ? 0.5 : 1; hurt = Math.max(hurt, k); shake = Math.min(1, shake + 0.55 * k); } else if (e.type === 'scrape') shake = 1;
         else if (e.type === 'down') { const far = v.set(e.pos.x, e.pos.y, e.pos.z).distanceTo(camera.position); shake = Math.min(1, shake + (e.kind === 'carrier' ? 1 : 0.5) / (1 + (far / 40) ** 2)); if (e.kind === 'carrier') { slow = 1; flash = settings.flashes ? 0.22 : 0; } else if (far < 26) slow = Math.max(slow, 0.4); }
         else if (e.type === 'boom') shake = Math.min(1, shake + 0.4 / (1 + (v.set(e.pos.x, e.pos.y, e.pos.z).distanceTo(camera.position) / 30) ** 2)); else if (e.type === 'crashed') { end = 2.4; flash = settings.flashes ? 0.5 : 0; slow = 0; } else if (e.type === 'won') end = 2.4;
       }

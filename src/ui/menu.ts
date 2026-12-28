@@ -10,7 +10,7 @@ export type Chapter = 'roof' | 'giant' | 'sky' | 'space' | 'overtime';
 const CHAPTERS: [Chapter, string][] = [['roof', 'The roof'], ['giant', 'The giant'], ['sky', 'The helicopter'], ['space', 'The stolen ship'], ['overtime', 'Overtime: it never ends']];
 const FLYING = [['Mouse', 'Look and steer'], ['Left mouse', 'Guns'], ['Right mouse', 'Six rockets'], ['W A S D', 'Fly'], ['Space / Shift', 'Climb / dive'], ['Esc', 'Pause']];
 const PILOTING = [['Mouse', 'Look and steer'], ['Left mouse', 'Plasma lances'], ['Right mouse', 'Twelve seekers'], ['W / S', 'Full thrust / brake'], ['A D, Space / Shift', 'Slide, up / down'], ['Esc', 'Pause']];
-const THUMBS = { roof: [['Left thumb', 'Move. Push it far to sprint'], ['Right thumb', 'Look'], ['Red button', 'Shoot, and look while you do'], ['Tap a gun', 'Take it']], air: [['Left thumb', 'Fly'], ['Right thumb', 'Look and steer'], ['Red button', 'Guns'], ['Arrows', 'Up / down']] };
+const THUMBS = { roof: [['Left thumb', 'Move. Push it further to run'], ['Right thumb', 'Look'], ['Red button', 'Shoot, and look while you do'], ['Bent arrow', 'Turn right round'], ['Tap a gun', 'Take it']], air: [['Left thumb', 'Fly'], ['Right thumb', 'Look and steer'], ['Red button', 'Guns'], ['Arrows', 'Up / down']] };
 const CONTROLS = [['Mouse', 'Aim and shoot'], ['Right mouse', 'Scope (sniper)'], ['W A S D', 'Move'], ['Shift / Space', 'Sprint / jump'], ['1 to 8 or wheel', 'Change gun'], ['R', 'Reload'], ['Esc', 'Pause']];
 
 export function createMenu(root: HTMLElement, settings: Settings, on: { play(): void; chapter?(c: Chapter): void; retry(): void; change(s: Settings): void; /** Played with thumbs instead of a mouse. */ touch?(): boolean }) {
@@ -18,7 +18,7 @@ export function createMenu(root: HTMLElement, settings: Settings, on: { play(): 
     <label>Volume<input type="range" name="volume" min="0" max="1" step="0.05"></label><label>Music<input type="range" name="music" min="0" max="1" step="0.05"></label>
     <label>${on.touch?.() ? 'Look speed' : 'Mouse speed'}<input type="range" name="sensitivity" min="0.2" max="3" step="0.05"></label>
     <label>Blood<select name="blood"><option value="full">Full</option><option value="reduced">Reduced</option><option value="off">Off (sparks)</option></select></label>
-    <label>Full ammo mode<input type="checkbox" name="fullAmmo"></label><label>Screen shake<input type="checkbox" name="shake"></label><label>Bright flashes<input type="checkbox" name="flashes"></label></fieldset>`;
+    <label>God mode (never die)<input type="checkbox" name="god"></label><label>Full ammo mode<input type="checkbox" name="fullAmmo"></label><label>Screen shake<input type="checkbox" name="shake"></label><label>Bright flashes<input type="checkbox" name="flashes"></label></fieldset>`;
   const list = (rows: string[][], cls = '') => `<dl class="${cls}">${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
   const stats = (g: Game) => list([['Things destroyed', String(g.stats.kills)], ['Thrown off the roof', String(g.stats.thrown)], ['Shots fired', String(g.stats.shots)], ['Damage dealt', Math.round(g.stats.damage).toLocaleString('en')], ['Longest kill', `${Math.round(g.stats.longest)} m`]], 'stats');
   const airStats = (f: Flight | Space, where = 'Time in the air') => list([['Ships brought down', String(f.stats.downed)], [where, `${Math.floor(f.stats.time / 60)}:${String(Math.floor(f.stats.time % 60)).padStart(2, '0')}`]], 'stats');
