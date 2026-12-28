@@ -46,7 +46,7 @@ function rings(planet: Body, up: THREE.Vector3, inner: number, outer: number, de
       float along = dot(vO, uSun), off = length(vO - along * uSun) / ${r.toFixed(2)}; float shade = along < 0. ? smoothstep(.985, 1.03, off) : 1.; vec3 v = normalize(cameraPosition - vW); float across = pow(max(dot(-v, uSun), 0.), 5.) * 1.1; float grain = mix(1., .55 + .9 * vnoise(vec3(vP.xy * 42., 2.)), fine * .7); float side = sign(dot(v, uUp)) * sign(dot(uSun, uUp)); gl_FragColor = vec4(c * (.02 + shade * ((side > 0. ? .62 : .3) + across)) * grain * uDim, a * smoothstep(0., .3, uDim)); }` }));
   m.position.copy(BODIES[planet].at); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), up); return m;
 }
-const SATURN_RINGS = `
+export const SATURN_RINGS = `
       float cR = smoothstep(1.235, 1.26, r) * smoothstep(1.53, 1.5, r), bR = smoothstep(1.52, 1.54, r) * smoothstep(1.952, 1.948, r), gap = smoothstep(1.95, 1.955, r) * smoothstep(2.03, 2.022, r), aR = smoothstep(2.022, 2.03, r) * smoothstep(2.27, 2.265, r); aR *= 1. - .95 * smoothstep(.0045, .003, abs(r - 2.214));
       a = cR * (.1 + .22 * n1 * n2) + bR * (.72 + .28 * smoothstep(.2, .6, n1)) * (.78 + .22 * n2) + gap * .05 * n2 + aR * (.55 + .2 * n1); a *= .82 + .36 * n3 * .9; a = clamp(a, 0., .97); c = mix(vec3(.42,.35,.27), vec3(.96,.83,.65), .45 * n1 + .35 * n2 + .2 * n3); c = mix(c, vec3(.72,.69,.64), aR * .6);`;
 
@@ -83,7 +83,7 @@ export function createSolar(r: THREE.WebGLRenderer, env: THREE.Texture) {
   } };
 }
 
-type GalaxyKind = 'milkyway' | 'andromeda' | 'whirlpool' | 'sombrero' | 'cartwheel';
+export type GalaxyKind = 'milkyway' | 'andromeda' | 'whirlpool' | 'sombrero' | 'cartwheel';
 // Light and dust seen from above. rgb is light, a is how much dust hides what lies behind.
 const GALAXY_SHAPE: Record<GalaxyKind, string> = {
   // Thick central bar, two strong arms from its ends, faint broken ones between, and brown dust along their inner edges.
@@ -105,7 +105,7 @@ const GALAXY_SHAPE: Record<GalaxyKind, string> = {
 };
 const PLANE_VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
 /** One galaxy, 2 units across: a baked disc for haze and dust, plus thousands of stars placed where it is bright. */
-function galaxy(r: THREE.WebGLRenderer, kind: GalaxyKind, stars: number): THREE.Group {
+export function galaxy(r: THREE.WebGLRenderer, kind: GalaxyKind, stars: number): THREE.Group {
   const shape = `void main(){ vec2 p = (vUv * 2. - 1.); float r = length(p), a = atan(p.y, p.x), n = fbm(vec3(p * 11., 3.)), dust = 0.; vec3 col = vec3(0.); ${GALAXY_SHAPE[kind]} col *= smoothstep(1., .9, r); gl_FragColor = vec4(max(col, 0.), clamp(dust, 0., 1.) * smoothstep(1., .92, r)); }`;
   const fine = paint.most < 4e6 ? 1024 : 2048, map = bakeLater(r, fine, fine, shape), probe = bake(r, 256, 256, shape, {}, THREE.UnsignedByteType), px = new Uint8Array(256 * 256 * 4); r.readRenderTargetPixels(probe, 0, 0, 256, 256, px); probe.dispose();
   const g = new THREE.Group(), fade = { value: 1 }, haze = { value: 1 }; g.userData = { fade, haze };

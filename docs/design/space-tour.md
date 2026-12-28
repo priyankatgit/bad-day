@@ -44,3 +44,40 @@ The owner's words: "make them experience, if it is possible by humankind, how it
 - Cinematographer: would this frame hang on a wall?
 - Sound designer: could you tell the world with your eyes shut?
 - First audience: would a child ask for one more planet?
+
+## Phone first
+
+The owner, 28 December 2026: the whole tour should be next level on a phone. So the phone is a main stage, not a cut-down copy:
+
+- Everything that costs time per dot is worked out once on a small map or at the corners: the sky, the haze, the clouds (drawn small and built up over several pictures). The same picture then runs on a phone's chip and on a slow laptop.
+- Thumbs first: every action has a large button near the thumb that needs it, and nothing important hides under a thumb.
+- Files may be fetched ahead of time. The game already stores every file of a new version when it starts, so the whole tour works offline. Worlds are prepared before you reach them: the next one is made while you look out of the window.
+
+## What is true, and where it was checked
+
+All numbers live in `src/tour/worlds.ts`. Checked on 28 December 2026.
+
+| What | Where |
+|---|---|
+| Gravity, pressure, temperature, size, day, gases of the planets, the Moon and Pluto | NASA fact sheets, nssdc.gsfc.nasa.gov/planetary/factsheet |
+| Gravity of Io, Europa, Titan and Enceladus | Worked out from mass and size in the NASA satellite fact sheets |
+| Moon weather, Mercury, Venus (467 °C, acid clouds, 360 km/h winds), Mars (-153 to 20 °C), Jupiter, Saturn, Uranus, Neptune, Pluto, Io, Europa, Titan, Enceladus | The page of each world at science.nasa.gov |
+| Landing on Mars: 19,500 km/h, 1,300 °C, parachute at 1,512 km/h about 11 km up | JPL press kit for Mars 2020 |
+| The fall into Jupiter: 170,590 km/h, 228 times Earth's gravity, 58 minutes, 22.7 bar | NASA, Galileo probe |
+| Landing on Titan: 2 hours 27 minutes on the way down, 72 minutes on the ground | NASA, Huygens probe |
+| Landing on Venus: 457 °C, 89 atmospheres, 127 minutes | The Venera 13 mission |
+| The Sun: 5,500 °C at the surface, corona up to 2 million °C; closest visit 6.2 million km at about 700,000 km/h | NASA, Parker Solar Probe |
+| Blue sunsets on Mars | NASA, Curiosity in Gale crater |
+| TRAPPIST-1e, 55 Cancri e (about 1,540 °C on its day side) | NASA exoplanet catalogue, Webb mission |
+| Launch times: loudest push at 1:12, boosters away at 2:09, core stage away at 8:14, 8.8 million pounds of thrust | NASA, Artemis II launch day, 1 April 2026 |
+| Black holes: Sagittarius A* has 4 million Suns; near the edge, 6 hours in orbit make you 36 minutes younger | NASA black hole pages and visualisation |
+| Andromeda 2.5 million light-years, Whirlpool 31, Sombrero 28, Cartwheel about 500; the Pillars 7,000 light-years | NASA, Hubble and Webb pages |
+
+## What is imagined, and said so on screen
+
+- The ground and sky of TRAPPIST-1e: nobody has seen it, and nobody knows yet if it has air.
+- The exact mountains, dunes and craters. Their kind is right for each world; the places are not real ones.
+- The four worlds in other galaxies, completely.
+- The wormhole. None has ever been found.
+- What is inside a black hole. NASA is clear that a black hole is not a way to somewhere else; the way out is ours.
+- The ship, and how fast it goes.
