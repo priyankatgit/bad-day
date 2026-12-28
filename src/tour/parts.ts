@@ -4,7 +4,7 @@ import { F, made, type Finish } from './detail';
 
 /** The shelf of the model shop: engines, bolts, pipes, rails and wings, all marked with what they are made of. */
 export type Part = THREE.BufferGeometry;
-type P3 = readonly [number, number, number];
+export type P3 = readonly [number, number, number];
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** How thick a piece is: a rail is as thick as its rod, however long it is. A shape made of many pieces is as large as the largest. */
 const sizeOf = (g: Part): number => { if (g.userData.size === undefined) { g.computeBoundingBox(); const b = g.boundingBox!; g.userData.size = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z].sort((p, q) => p - q)[1]; } return g.userData.size as number; };

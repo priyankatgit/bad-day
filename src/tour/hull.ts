@@ -23,7 +23,7 @@ const p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), p2 = new THREE.Vector3
 /** Which way the skin looks there. */
 export function skinNormal(z: number, a: number, side = 1, out = new THREE.Vector3()): THREE.Vector3 { const e = 0.03, l = Math.PI / 2 - 0.012, b = Math.min(l, Math.max(-l, a)), y = Math.max(-HALF + 0.03, Math.min(HALF - 0.031, z)); p1.copy(skinAt(y + e, b, side, p0)).sub(skinAt(y - e, b, side, p2)); const u = p1.clone(); p1.copy(skinAt(y, Math.min(l, b + e), side, p0)).sub(skinAt(y, Math.max(-l, b - e), side, p2)); out.crossVectors(p1, u).multiplyScalar(side).normalize(); if (Math.abs(a) > l) out.x = 0; return out.normalize(); }
 /** The angle on the skin at this height, above the edge (up) or below it. */
-export function angleAtHeight(z: number, y: number): number { let a = -Math.PI / 2, b = Math.PI / 2; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (skinAt(z, m, 1, p0).y < y) a = m; else b = m; } return (a + b) / 2; }
+export function angleAtHeight(z: number, y: number): number { const d = y - middle(z), up = d > 0, k = Math.min(1, Math.abs(d) / (up ? high(z) : low(z))) ** (1 / (up ? square(z) * 0.94 + 0.1 : 0.62)); return Math.sign(d) * Math.asin(k); }
 /** The angle on the back (or the belly) at this distance from the middle line. */
 export function angleAtWidth(z: number, x: number, below = false): number { let a = 0, b = Math.PI / 2; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (skinAt(z, below ? -m : m, 1, p0).x > x) a = m; else b = m; } return (below ? -1 : 1) * (a + b) / 2; }
 const TURNS = 72, ways = new Map<number, Float64Array>();
