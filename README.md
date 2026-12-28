@@ -10,7 +10,8 @@ No shop, no adverts, no sign-up, nothing locked.</p>
 
 <h2 align="center"><a href="https://bad-day-game.pages.dev">▶ Play now</a></h2>
 
-<p align="center">On a computer or a phone. About 3 MB, once. After that it plays without internet.</p>
+<p align="center">On a computer or a phone. About 3 MB, once. After that it plays without internet.<br>
+Does the link not open? Some networks block it. <a href="https://priyankatgit.github.io/bad-day/">Play it here instead</a>.</p>
 
 ---
 
@@ -50,7 +51,7 @@ One story, from the first shot to the last, with no loading screens between the 
 
 ## Keep it on your phone
 
-Open [bad-day-game.pages.dev](https://bad-day-game.pages.dev) and let the eye open to 100%.
+Open [bad-day-game.pages.dev](https://bad-day-game.pages.dev), or [priyankatgit.github.io/bad-day](https://priyankatgit.github.io/bad-day/) if that one does not open, and let the eye open to 100%.
 
 - **iPhone:** in Safari, tap Share, then Add to Home Screen.
 - **Android:** tap "Install the game" in the menu.

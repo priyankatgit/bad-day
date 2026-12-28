@@ -36,6 +36,7 @@ Status: built (26 December 2026). Not yet measured on a real phone.
 - `src/pwa/sw.ts` answers every request from the stored version, and falls back to the internet.
 - `src/ui/touch.ts` and `src/sim/assist.ts`: thumbs and the helping hand.
 - The live game is https://bad-day-game.pages.dev. Cloudflare Pages builds every push to `main` (`npm run build`, folder `dist`, Node from `.node-version`) and puts it live, so tests have to pass before a push.
+- The same push also goes to https://priyankatgit.github.io/bad-day/ through `.github/workflows/pages.yml`, because some networks cut off every `pages.dev` address. A phone keeps the copy, and gets its updates, from the address it was installed from.
 - Nothing depends on the host. Cloudflare Pages, Vercel or any place that serves plain files with https.
 
 ## Light enough for a phone
