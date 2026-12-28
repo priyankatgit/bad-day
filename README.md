@@ -11,7 +11,7 @@ No shop, no adverts, no sign-up, nothing locked.</p>
 
 <h2 align="center"><a href="https://bad-day-game.pages.dev">▶ Play now</a></h2>
 
-<p align="center">On a computer or a phone. About 3.5 MB, once. After that it plays without internet.<br>
+<p align="center">On a computer or a phone. About 3.6 MB, once. After that it plays without internet.<br>
 Does the link not open? Some networks block it. <a href="https://priyankatgit.github.io/bad-day/">Play it here instead</a>.</p>
 
 ---
@@ -62,6 +62,15 @@ Press **The space tour** in the first menu. The rocket stands on the pad before 
 | ![A cratered rock in the asteroid belt, with Jupiter behind it](docs/media/tour-belt.webp) | ![Voyager 1 from behind, the Sun a small light far away](docs/media/tour-voyager.webp) |
 | **The asteroid belt.** A million rocks, and almost nothing but space between them | **Voyager 1.** The farthest thing we ever made, where it really is. That light is home |
 
+**Then open the hatch.** Beside the space station you can step out, with nothing but a suit between you and space. Small jets on your back, a line to your ship, the Earth turning below, and only your own breath to hear. Catch the bag of tools that two astronauts lost in 2023. Roll out a new wing for the station. Look in at the Cupola. Stay until the Sun goes down behind the edge of the world and the cities of India light up. One press brings you home.
+
+<p align="center"><img src="docs/media/tour-spacewalk-wide.webp" width="100%" alt="An astronaut with the ISRO emblem on the back floats above the space station, the blue Earth below"></p>
+
+| | |
+|---|---|
+| ![Your own glove, a lost white tool bag with orange handles, and the edge of the Earth](docs/media/tour-spacewalk-bag.webp) | ![The astronaut above the cities of India at night](docs/media/tour-spacewalk-night.webp) |
+| **The lost tool bag.** The real one was so bright that people saw it from the ground with binoculars | **Night over India.** The sunrise is never far. Up here there are 16 in one day |
+
 **Press W until the stars let go.** At half the speed of light the sky begins to fold forward and turn blue. At the speed of light a wave breaks round the ship. What comes after that nobody has seen, so we painted it.
 
 <p align="center"><img src="docs/media/tour-light-speed.webp" width="100%" alt="The spacecraft in a river of blue and white light, streaming out of one bright point ahead"></p>
@@ -92,24 +101,25 @@ Press **The space tour** in the first menu. The rocket stands on the pad before 
 - **21 worlds to stand on**, each with its own gravity, sky, weather and trouble on the way down, taken from what real probes met.
 - **The Sun, the Pillars of Creation, a black hole, and a wormhole** to four other galaxies.
 - **The space station, the Webb telescope, a comet, the asteroid belt and Voyager 1**, each with its own story, on the way.
+- **A spacewalk** beside the station, on a line, with work to do and seven stories to find.
 - **A compass, a round map and a bird's eye view** from your ship to the farthest galaxy, so you always know where you are and which way to turn.
 - **Nothing to win, nothing locked, and no way to die.** Let go of the controls and the autopilot flies.
 - **Lean back** (T): the ship makes the whole journey by itself while you watch.
 - **Look at something for a moment** and it tells you its story. A logbook in the star map keeps every place and every story.
 - **What is known and what is imagined** are kept apart. The facts were checked against NASA and ESA, and where nobody has ever looked, the screen says so. Where each one comes from: [the design notes](docs/design/space-tour.md).
 
-| | In space | On the way down | On foot |
-|---|---|---|---|
-| Mouse or arrows | Steer | Keep to the ring | Look |
-| W A S D | W faster, S slower | | Walk |
-| Space | | Hold to hurry | Jump, hold for the jet |
-| E | Land | | Take off |
-| M | Star map and logbook | | Star map and logbook |
-| B | Bird's eye view (then drag, wheel, and touch a place) | | |
-| V | Window seat | Window seat | See yourself |
-| H | | | Where is home? |
-| G | | | Sink deeper, on worlds of gas |
-| T | Lean back | Lean back | Lean back |
+| | In space | On the way down | On foot | Outside, at the station |
+|---|---|---|---|---|
+| Mouse or arrows | Steer | Keep to the ring | Look | Look |
+| W A S D | W faster, S slower | | Walk | Float, towards where you look |
+| Space | | Hold to hurry | Jump, hold for the jet | Up |
+| E | Land, or go outside | | Take off | Catch the bag, roll out the wing |
+| M | Star map and logbook | | Star map and logbook | Star map and logbook |
+| B | Bird's eye view (then drag, wheel, and touch a place) | | | |
+| V | Window seat | Window seat | See yourself | See yourself |
+| H | | | Where is home? | Back to the ship |
+| G | | | Sink deeper, on worlds of gas | Back to the ship |
+| T | Lean back | Lean back | Lean back | Lean back |
 
 With thumbs there is a button for each of these.
 
@@ -129,7 +139,7 @@ With thumbs there is a button for each of these.
 ## What makes it unusual
 
 - **Almost nothing in it is a file.** The planets, the ground you walk on, the city, the creatures, the ships, the explosions and the whole orchestra are made by code while the game starts. The only recordings are twelve gunshots.
-- **About 3.5 MB in all**, with every world of the space tour in it. Smaller than one photo from a phone.
+- **About 3.6 MB in all**, with every world of the space tour in it. Smaller than one photo from a phone.
 - **It plays offline.** The first visit downloads it. After that it opens without internet, and it only asks the server one small question: is there a newer version?
 - **It can be installed** like an app, on a computer or a phone, with thumb controls for touch screens.
 - **It plays itself in the tests.** Test pilots play every chapter from start to end to prove that it can be won.

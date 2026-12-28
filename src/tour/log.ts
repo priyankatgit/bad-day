@@ -1,13 +1,14 @@
 import { RELICS } from './finds';
 import { sightsOf } from './home';
 import { PLACE, PLACES, type PlaceId } from './map';
+import { OUTSIDE } from './outing';
 import { TALES } from './tales';
 
 /** Where you have been, and what you were told there. It never leaves this device. */
 export type Log = Partial<Record<PlaceId, { day: string; told: string[] }>>;
 const KEY = 'bad-day-logbook', MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], known: Partial<Record<PlaceId, { id: string; name: string; story: string }[]>> = {};
 /** All that can be found at a place: what hangs in its sky, and what people left on its ground. */
-export function storiesOf(id: PlaceId, day: Date): { id: string; name: string; story: string }[] { const w = PLACE[id].world; return w ? known[id] ??= [...(RELICS[w] ?? []), ...sightsOf(w, day)].map(s => ({ id: s.id, name: s.name, story: s.story })) : TALES[id] ?? []; }
+export function storiesOf(id: PlaceId, day: Date): { id: string; name: string; story: string }[] { const w = PLACE[id].world; return w ? known[id] ??= [...(RELICS[w] ?? []), ...sightsOf(w, day)].map(s => ({ id: s.id, name: s.name, story: s.story })) : id === 'station' ? known[id] ??= [...TALES.station!, ...OUTSIDE].map(({ id, name, story }) => ({ id, name, story })) : TALES[id] ?? []; }
 export const keepVisit = (l: Log, id: PlaceId, day: string): boolean => { if (l[id]) return false; l[id] = { day, told: [] }; return true; };
 export const keepStory = (l: Log, id: PlaceId, story: string, day: string): boolean => { keepVisit(l, id, day); const p = l[id]!; if (p.told.includes(story)) return false; p.told.push(story); return true; };
 export const writeLog = (l: Log): string => JSON.stringify(l);

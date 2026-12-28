@@ -19,8 +19,9 @@ The owner's words: "make them experience, if it is possible by humankind, how it
 7. **Look closer.** Rest your eyes on something in the sky or on the ground, and it tells you what it is. H turns your head to where home is. On the Moon, Mars, Venus and Titan the real machines that people left there stand a short walk away. A logbook in the star map keeps every place and every story.
 8. **Sink.** On the worlds of gas, G lets the deck go down, into the dark and the heat, to where the last probe fell silent, and up again.
 9. **Meet what drifts between the worlds.** The space station, the Webb telescope, a comet, the asteroid belt and Voyager 1. Nothing to land on, so the ship goes round them, lights them with its lamps, and they tell three or four short stories. At full power it curves past them.
-10. **Rise.** B, or a touch on the round map, lifts the lens off the ship. In one unbroken pull you see the planets, the neighbouring suns, the Milky Way, and other galaxies. Touch a place: a course is drawn, with its direction, distance and time. One press, and the ship flies it while you watch from above. The lens sinks back by itself when you arrive.
-11. **Auto tour.** One switch, and the ship does all of it by itself, world after world. Touch the controls at any moment to take over.
+10. **Go outside.** Beside the space station, E opens the hatch. You float out on a line, with small jets on your back, over a turning Earth. There is a lost bag to catch, a wing to roll out, and seven stories. One press brings you home.
+11. **Rise.** B, or a touch on the round map, lifts the lens off the ship. In one unbroken pull you see the planets, the neighbouring suns, the Milky Way, and other galaxies. Touch a place: a course is drawn, with its direction, distance and time. One press, and the ship flies it while you watch from above. The lens sinks back by itself when you arrive.
+12. **Auto tour.** One switch, and the ship does all of it by itself, world after world. Touch the controls at any moment to take over.
 
 ## Decisions
 
@@ -98,6 +99,17 @@ The owner, 28 December 2026: "it doesn't seem anything, it looks more static. Cr
 - **Beyond light** nothing is known. A river of light runs past, and the screen says "Imagined, all of it".
 - No white flash that fills the picture, no smeared picture, no cut. It must be a joy to look at for minutes.
 
+## Outside, on a line
+
+What the crew agreed on before anything was built:
+
+- **One shot.** The lens leaves its place behind the ship, comes round to the hatch, watches you float out, and becomes your eyes. It never cuts. A press makes the film run faster, it does not skip.
+- **You fly as they do.** Small pushes of gas, and what moves keeps moving. A quiet helper in the pack slows you when you let go, so that nobody gets lost. You push off softly from whatever you touch. The line is 90 metres long and hangs as a real rope would.
+- **Only what you could hear.** The air leaves the small room with a sigh, the bolts come through your boots, and after that there is the fan in your suit and your own breath, quicker when you work. The music is almost gone, and comes back with the sunrise.
+- **Day and night.** The Sun goes round in under five minutes instead of 90. At night the lamps on your helmet and on the station come on, the air at the edge of the world glows faintly, and cities, towns, villages and the roads between them shine below.
+- **Something to do, nothing to fail.** Catch the bag, roll out the wing, look in at the Cupola, or only float.
+- **The station up close.** Rails, handles, cables, quilted walls, solar cells the size of a hand, and one lit window with somebody in it. It is built in small steps while you still fly round it, so the picture never stops.
+
 ## Which way is north?
 
 The owner asked for south, north, east, and a compass. There is no north in space. On this ship, "north" is up on the map of the solar system, seen from above the north pole of the Earth, and "east" is where the Sun stands, seen from the Earth, on the first day of spring in the north. Astronomers count from the same line. What counts is that it never changes: Saturn stands where the compass says.
@@ -137,6 +149,13 @@ All numbers live in `src/tour/worlds.ts`. Checked on 28 December 2026.
 | Andromeda 2.5 million light-years, Whirlpool 31, Sombrero 28, Cartwheel about 500; the Pillars 7,000 light-years | NASA, Hubble and Webb pages |
 
 | The space station: 109 metres, lived in since November 2000, once round in 90 minutes, 16 sunrises a day | nasa.gov/international-space-station/space-station-facts-and-figures |
+| Spacewalks: 121 °C in the sunshine, minus 157 in the shade, a line that holds you, a small pack with jets to come back with | nasa.gov, spacewalk and spacesuit basics; ntrs.nasa.gov/citations/19980237687 |
+| The first person outside: Alexei Leonov, 18 March 1965, about 12 minutes, a line of about five metres | NASA and ESA history pages |
+| The lost tool bag: 1 November 2023, seen from the ground with binoculars | Smithsonian Magazine, CBS News |
+| The Cupola: seven windows, six to the sides and one down, since February 2010 | nasa.gov/international-space-station/cupola, esa.int |
+| The robot arm: about 17.6 metres, a hand at each end, walks end over end | asc-csa.gc.ca/eng/iss/canadarm2 |
+| The first piece: Zarya, 20 November 1998 | nasa.gov/international-space-station/zarya-module |
+| The wings that roll out: 18.2 by 6 metres, the eighth and last fitted on 5 November 2026, 160 to about 215 kilowatts | nasa.gov/blogs/spacestation, 15 June 2023 and 5 November 2026 |
 | Webb: 1.5 million km away, mirror 6.5 metres in 18 pieces, gold, five layers of shield, 85 °C and minus 233 | science.nasa.gov/mission/webb/fact-sheet |
 | Asteroids: more than a million wider than 1 km, all together lighter than the Moon | science.nasa.gov/solar-system/asteroids/facts |
 | How far apart they are: about a million km. Estimates differ, and for the large ones it is more | earthsky.org/space/what-is-the-asteroid-belt, Scientific American |
@@ -154,6 +173,7 @@ All numbers live in `src/tour/worlds.ts`. Checked on 28 December 2026.
 - The wormhole. None has ever been found.
 - What is inside a black hole. NASA is clear that a black hole is not a way to somewhere else; the way out is ours.
 - The ship, and how fast it goes.
+- That a visitor may catch the lost bag, which fell back into the air long ago, and roll out the last wing with one touch. The path over the ground, from the Indian Ocean over India to the Himalaya, is chosen for the view, and time runs about 20 times faster.
 - The comet: its kind is real, this one is not. And the rocks of the belt stand far closer together than they do in truth.
 
 Imagined too, without a word on screen: the deck under the balloon and that it could hold a ship, and where exactly the fountains of Io and Enceladus stand.
