@@ -14,7 +14,7 @@ The owner's words: "make them experience, if it is possible by humankind, how it
 2. **Fly.** Mouse or thumb steers. W and S (or two buttons) change the speed in eight steps, from orbit speed to light speed and far beyond it.
 3. **Choose.** M opens the star map: our solar system, other suns, wonders, other galaxies. Pick one and the ship takes you there. Or fly there yourself.
 4. **Land.** Come close and press E. You fall into the air of that world. Each one has its own trouble, taken from what real probes met. Keep the ship in the bright ring with the mouse or arrows. Let go, and the autopilot catches it: you are never sent back.
-5. **Walk.** The hatch opens. Real gravity: on the Moon you jump six times as far. Real sky colour, real size of the Sun, real weather. Short facts appear as you go. E takes off again.
+5. **Walk.** The hatch opens. You walk down the steps of the ship, and back up and in whenever you like. Real gravity: on the Moon you jump six times as far. Real sky colour, real size of the Sun, real weather. Short facts appear as you go. E takes off again.
 6. **Further.** A wormhole opens to four galaxies. The black hole can be circled, and entered.
 7. **Look closer.** Rest your eyes on something in the sky or on the ground, and it tells you what it is. H turns your head to where home is. On the Moon, Mars, Venus and Titan the real machines that people left there stand a short walk away. A logbook in the star map keeps every place and every story.
 8. **Sink.** On the worlds of gas, G lets the deck go down, into the dark and the heat, to where the last probe fell silent, and up again.
@@ -32,7 +32,7 @@ The owner's words: "make them experience, if it is possible by humankind, how it
 | No failing, ever. Trouble costs comfort (shaking, glowing, alarms), not the trip | "Open the gate for all things" |
 | Mostly seen from outside, close behind the ship; V changes to the window seat | A landing is a film shot only if you can see the ship in it |
 | One kind of ground for every world: heights worked out in code, seen from space down to the pebbles without a cut | Nothing to download, and the same ground can be walked on and tested |
-| Gas worlds have no ground, so you stand on the ship's own deck, hanging under a balloon among the clouds | True: there is nothing to stand on |
+| Gas worlds have no ground, so a round stand unfolds under the ship and hangs from a balloon among the clouds, with the ship in its middle | True: there is nothing to stand on |
 | The tour opens as its own start of the page, under its own address (#tour) | The city and the film are not loaded, so a phone has all its memory for the worlds |
 | Distances are squeezed, but the numbers on screen are the real ones | Otherwise Mars is months away |
 | On gas worlds the deck can sink, and stops at 22.7 bar | That is where the Galileo probe sent its last word. What lies deeper would crush anything |
@@ -67,6 +67,19 @@ The owner, 28 December 2026: "just think about like building a Hollywood class m
 - **No star shines through a world.** Three.js paints solid things before see-through ones, whatever order you give them. A world hung in the sky has to be painted among the stars, after them.
 - **Clouds end in round heads.** A cloud cut off flat by the top of its layer looks like stone. A cloud with a hard rim against the ground looks like paper.
 - **Fountains follow the throw.** Lava on Io and ice on Enceladus fly along true arcs for the gravity there. Flames that lick upwards look like a campfire.
+
+## Rules for walking, from the owner's third look
+
+The owner, 29 December 2026, on the steps of the ship: the astronaut could not walk back up to the door and go inside, "its just stumble. Lets make every walk real even on planet, treat it like real Hollywood style game."
+
+- **The ship is a thing to walk on.** `src/tour/aboard.ts` knows every step, every wall and every room, as numbers with tests. Nothing else decides where a boot may stand.
+- **A boot that stands, stands.** `src/tour/gait.ts` works out both legs from the place where each boot is on the ground: heel first, the knee gives a little, the back foot pushes off. On steps every boot takes one step. Prints and sounds come from the boot that comes down, not from a clock.
+- **Weight shows.** Long slow steps on the Moon, short heavy ones on Jupiter, and a landing goes into the knees.
+- **No cut between the world and the ship.** Down the steps, up the steps, through the door, into the seat, and off: each is one take. From far away the picture melts over to the foot of the steps.
+- **Inside, your own eyes.** Nobody holds a camera in a corridor. Behind you, the lens swings round you before it would look through the hull.
+- **Light in a room is worked out once.** How much of the room and of its lamps each corner sees is found while loading (`src/tour/cabin.ts`), and only the Sun through the door and the windows moves. That way it looks lived in and costs almost nothing.
+- **Say what flies together.** The picture is gathered over many moments (`src/render/steady.ts`). Ship, stand, ropes and balloon move as one on the way down. When that was not said, the rails fell apart into dots.
+- **A planet stands still when you come near.** The ship glides to its place in one move, and in the fire of the air only the ship shudders.
 
 ## Approaches considered
 

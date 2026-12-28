@@ -80,3 +80,14 @@ export function partsMaterial(d: Detail, u: Record<string, THREE.IUniform>): THR
       .replace('#include <normal_fragment_maps>', 'normal = normalize(normalMatrix * normalize(on - lean)) * faceDirection;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += selfLight;').replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= vD.x; reflectedLight.indirectSpecular *= vD.x;'); };
   m.customProgramCacheKey = () => 'parts'; return skylit(m);
 }
+
+/** Thin things far away, such as ropes and rails, would fall apart into dots. This never lets them get thinner than one dot of the picture. thin: how thick they are, in metres from the middle. */
+export function whole(x: THREE.Mesh, m: THREE.Material, thin: number): THREE.Material {
+  const own = m.clone(), u = { uTall: { value: 900 } }; own.onBeforeCompile = (s, r) => { m.onBeforeCompile.call(own, s, r); Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTall;').replace('#include <begin_vertex>', `#include <begin_vertex>
+{ vec4 e = vec4(position, 1.);
+#ifdef USE_INSTANCING
+  e = instanceMatrix * e;
+#endif
+  e = modelViewMatrix * e; transformed += normalize(normal) * max(0., -e.z * 1.25 / (projectionMatrix[1][1] * uTall) - ${thin.toFixed(4)}); }`); };
+  own.customProgramCacheKey = () => `${m.customProgramCacheKey.call(m)}whole${thin}`; x.material = own; x.onBeforeRender = r => { const t = r.getRenderTarget(); u.uTall.value = t ? t.height : r.domElement.height; }; return own;
+}

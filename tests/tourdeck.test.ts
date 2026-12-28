@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FOOT } from '../src/tour/aboard';
-import { STAND, leash, onDeck, petal } from '../src/tour/deck';
+import { HUNG, STAND, leash, onDeck, petal } from '../src/tour/deck';
 
 describe('the round stand under the balloon', () => {
   it('carries the whole ship: its feet, its engines, its nose and its tail, and leaves room to walk all round', () => {
@@ -19,5 +19,9 @@ describe('the round stand under the balloon', () => {
   });
   it('keeps you and the lens inside the rail', () => {
     const p = leash({ x: 40, z: 3 }, 0.6); expect(Math.hypot(p.x - STAND.x, p.z - STAND.z)).toBeCloseTo(STAND.r - 0.6, 5); const q = leash({ x: 5, z: 1 }, 0.6); expect(q).toEqual({ x: 5, z: 1 });
+  });
+  it('is known to fly as one with the ship, so that its rails and ropes stay whole on the way down', () => {
+    const near = (x: number, y: number, z: number) => { const ab = HUNG.b.y - HUNG.a.y, k = Math.min(1, Math.max(0, (y - HUNG.a.y) / ab)); return Math.hypot(x - HUNG.a.x, y - HUNG.a.y - k * ab, z - HUNG.a.z) < HUNG.r; };
+    for (let a = 0; a < 6.3; a += 0.2) for (const [r, y] of [[STAND.r, -0.3], [STAND.r + 0.1, 1.2], [6.4, 40]]) expect(near(STAND.x + Math.sin(a) * r, y, STAND.z + Math.cos(a) * r)).toBe(true); expect(near(0, 3, 9)).toBe(true); expect(near(0, 3, -7.5)).toBe(true); expect(near(40, 0, 0)).toBe(false);
   });
 });

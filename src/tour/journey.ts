@@ -3,6 +3,7 @@ import type { Post } from '../render/post';
 import type { Steady } from '../render/steady';
 import { createWarmer } from '../render/warm';
 import { createAuto, type Seen } from './auto';
+import { HUNG } from './deck';
 import { DEEP } from './deep';
 import { edgeOf, heatDial, warmth } from './fall';
 import { ahead, clearWay, toward } from './fly';
@@ -83,7 +84,7 @@ export function createJourney(r: THREE.WebGLRenderer, post: Post, kit: Kit, on: 
     show, get stage() { return stage; }, get space() { return space; }, get visit() { return visit; }, get launch() { return launch; }, get outing() { return outing; }, get wonder() { return wonder; }, travel, prepare,
     get scene() { return stage === 'pad' || stage === 'launch' ? launch!.land.scene : stage === 'visit' ? visit!.land.scene : wonder && (stage === 'worm' || stage === 'pillars' || stage === 'hole') ? wonder.scene : space.scene; }, get cam() { return stage === 'pad' || stage === 'launch' ? launch!.cam : stage === 'visit' ? visit!.land.cam : wonder && (stage === 'worm' || stage === 'pillars' || stage === 'hole') ? wonder.cam : space.cam; },
     /** What the steady picture needs to know of the place we are in. */
-    get sight(): Steady['at'] { const ship = { o: kit.ship.root, ...SHIP }, suit = { o: kit.suit.root, ...SUIT }; if (stage === 'pad' || stage === 'launch') return { eye: launch!.land.seen, turn: null, ball: null, body: launch!.whole ? { o: launch!.body, ...ROCKET } : ship, split: MOST }; if (stage === 'visit') return { eye: visit!.land.seen, turn: null, ball: null, body: visit!.body === kit.suit.root ? suit : visit!.body ? ship : null, split: MOST }; if (stage === 'outside') return { ...outing!.sight, body: suit, split: 0 }; if (wonder && (stage === 'worm' || stage === 'pillars' || stage === 'hole')) return { eye: ZERO, turn: null, ball: null, body: ship, split: 0 }; return { ...space.sight, turn: null, body: ship, split: 0 }; },
+    get sight(): Steady['at'] { const ship = { o: kit.ship.root, ...SHIP }, suit = { o: kit.suit.root, ...SUIT }; if (stage === 'pad' || stage === 'launch') return { eye: launch!.land.seen, turn: null, ball: null, body: launch!.whole ? { o: launch!.body, ...ROCKET } : ship, split: MOST }; if (stage === 'visit') return { eye: visit!.land.seen, turn: null, ball: null, body: visit!.body === kit.suit.root ? suit : visit!.body ? (visit!.hung ? { o: kit.ship.root, ...HUNG } : ship) : null, split: MOST }; if (stage === 'outside') return { ...outing!.sight, body: suit, split: 0 }; if (wonder && (stage === 'worm' || stage === 'pillars' || stage === 'hole')) return { eye: ZERO, turn: null, ball: null, body: ship, split: 0 }; return { ...space.sight, turn: null, body: ship, split: 0 }; },
     get ready() { return !!launch?.ready; }, get busy() { return kit.bodies.busy; },
     /** All shaders are made ready while the rocket waits on the pad. */
     async warm() { await warm.glance(space.scene, space.cam, () => { space.board(); return () => launch?.land.scene.add(kit.ship.root); }); },

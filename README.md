@@ -27,8 +27,17 @@ The rocket stands on the pad before sunrise, and you are in it.
 | **Launch.** Off the pad, through the clouds, and out | **The Moon.** Walk up to what Apollo 11 left there. Jump, and wait to come down |
 | ![An astronaut and the rover Opportunity in front of pale cliffs on Mars](docs/media/tour-mars.webp) | ![The spacecraft in front of the boiling, looping surface of the Sun](docs/media/tour-sun.webp) |
 | **Mars.** Opportunity was planned for 90 days and worked for almost 15 years | **The Sun.** As close as you like. The arches of fire at its edge can be many times bigger than the Earth |
-| ![A spacecraft lands on a deck that hangs among the cloud towers of Jupiter](docs/media/tour-jupiter.webp) | ![Saturn as a thin crescent with its rings, over ice fountains on Enceladus](docs/media/tour-enceladus.webp) |
-| **Jupiter.** There is no ground, so your deck hangs under a balloon. Then sink, to where the last probe fell silent | **Enceladus.** Fountains of ice, Saturn, and one small bright dot: home |
+| ![A spacecraft on a round landing stand that hangs on long ropes among the cloud towers of Jupiter](docs/media/tour-jupiter.webp) | ![Saturn as a thin crescent with its rings, over ice fountains on Enceladus](docs/media/tour-enceladus.webp) |
+| **Jupiter.** There is no ground, so a round stand unfolds under you and hangs from a balloon. Then sink, to where the last probe fell silent | **Enceladus.** Fountains of ice, Saturn, and one small bright dot: home |
+
+**Your ship is a place, not a picture.** The door opens, a staircase unfolds, and you walk down it, step by step. Later you walk back up and go in: past the bunks, the galley with its little garden and the table at the round windows, to the two seats in front. Daylight of another world comes in through the door. Sit down, the door shuts, and off you go, without a cut.
+
+<p align="center"><img src="docs/media/tour-stand-wide.webp" width="100%" alt="An astronaut comes down the steps of a white spacecraft that stands on a round stand high among golden clouds"></p>
+
+| | |
+|---|---|
+| ![An astronaut climbs the steps to the open door of the ship on Mars, low sun behind](docs/media/tour-steps.webp) | ![Inside the ship: a bunk with an orange curtain, lamps along the ceiling, and the doorway to the pilots' seats](docs/media/tour-cabin.webp) |
+| **Every step is a real step.** Heel, knee, push, and heavier or lighter on every world | **Inside.** Somebody slept here, and pulled the blanket straight in a hurry |
 
 **Between the worlds, you are not alone.** People live in a house that falls round the Earth. A golden mirror hides from the Sun. A comet lets go of its dust. And one light-day from home, a small machine from 1977 is still on its way. Your ship goes round each of them, turns its lamps on, and lets it tell its story.
 
@@ -80,6 +89,7 @@ The rocket stands on the pad before sunrise, and you are in it.
 - **21 worlds to stand on**, each with its own gravity, sky, weather and trouble on the way down, taken from what real probes met.
 - **The Sun, the Pillars of Creation, a black hole, and a wormhole** to four other galaxies.
 - **The space station, the Webb telescope, a comet, the asteroid belt and Voyager 1**, each with its own story, on the way.
+- **A ship you can walk into**, up its steps and through its rooms to the pilots' seats, on every world.
 - **A spacewalk** beside the station, on a line, with work to do and seven stories to find.
 - **A compass, a round map and a bird's eye view** from your ship to the farthest galaxy, so you always know where you are and which way to turn.
 - **Nothing to win, nothing locked, and no way to die.** Let go of the controls and the autopilot flies.
@@ -92,7 +102,7 @@ The rocket stands on the pad before sunrise, and you are in it.
 | Mouse or arrows | Steer | Keep to the ring | Look | Look |
 | W A S D | W faster, S slower | | Walk | Float, towards where you look |
 | Space | | Hold to hurry | Jump, hold for the jet | Up |
-| E | Land, or go outside | | Take off | Catch the bag, roll out the wing |
+| E | Land, or go outside | | Board and take off | Catch the bag, roll out the wing |
 | M | Star map and logbook | | Star map and logbook | Star map and logbook |
 | B | Bird's eye view (then drag, wheel, and touch a place) | | | |
 | V | Window seat | Window seat | See yourself | See yourself |
@@ -105,7 +115,7 @@ With thumbs there is a button for each of these. At night, it is best with headp
 ## What makes it unusual
 
 - **Almost nothing in it is a file.** The planets, the ground you walk on, the ship, your spacesuit, the space station, the clouds and the whole orchestra are made by code while it starts.
-- **About 3.6 MB in all**, with every world in it. Smaller than one photo from a phone.
+- **About 3.7 MB in all**, with every world in it. Smaller than one photo from a phone.
 - **It works offline.** The first visit downloads it. After that it opens without internet, and it only asks the server one small question: is there a newer version?
 - **It can be installed** like an app, on a computer or a phone, with thumb controls for touch screens.
 - **The numbers are real.** Gravity, air, heat, distances and where the planets stand today come from NASA and ESA, and the tests check them.
