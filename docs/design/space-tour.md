@@ -10,8 +10,8 @@ The owner's words: "make them experience, if it is possible by humankind, how it
 
 ## What you do
 
-1. **Launch.** You sit on the pad at night. One press lights the engines. Through the clouds, the hardest push, the boosters fall away and tumble back to Earth, the sky goes black, the engines stop, silence.
-2. **Fly.** Mouse or thumb steers. Forward and back change the speed, through steps: orbit speed, a tenth of light, light speed, beyond light.
+1. **Launch.** The rocket stands on the pad before sunrise. One press lights the engines. Through the clouds, the hardest push, the boosters fall away and tumble back to Earth, the sky goes black, the engines stop, silence.
+2. **Fly.** Mouse or thumb steers. W and S (or two buttons) change the speed in eight steps, from orbit speed to light speed and far beyond it.
 3. **Choose.** M opens the star map: our solar system, other suns, wonders, other galaxies. Pick one and the ship takes you there. Or fly there yourself.
 4. **Land.** Come close and press E. You fall into the air of that world. Each one has its own trouble, taken from what real probes met. Keep the ship in the bright ring with the mouse or arrows. Let go, and the autopilot catches it: you are never sent back.
 5. **Walk.** The hatch opens. Real gravity: on the Moon you jump six times as far. Real sky colour, real size of the Sun, real weather. Short facts appear as you go. E takes off again.
@@ -27,9 +27,20 @@ The owner's words: "make them experience, if it is possible by humankind, how it
 | Mostly seen from outside, close behind the ship; V changes to the window seat | A landing is a film shot only if you can see the ship in it |
 | One kind of ground for every world: heights worked out in code, seen from space down to the pebbles without a cut | Nothing to download, and the same ground can be walked on and tested |
 | Gas worlds have no ground, so you stand on the ship's own deck, hanging under a balloon among the clouds | True: there is nothing to stand on |
+| The tour opens as its own start of the page, under its own address (#tour) | The city and the film are not loaded, so a phone has all its memory for the worlds |
 | Distances are squeezed, but the numbers on screen are the real ones | Otherwise Mars is months away |
 | Worlds around other suns say "imagined from what is known" | Nobody has seen them |
 | No ticking, no clock sounds. Engine, wind and weather carry the sound, and our own organ theme grows with the speed | The owner's rule from the film |
+
+## Rules for the picture, learned from the owner's first look
+
+The owner, 28 December 2026: the Earth flickered in strange colours from high up, the rocket was half hidden, and the main stage came from nowhere. "It looks like the scene is not everything connected."
+
+- **One lens, one depth.** `src/tour/lens.ts` keeps ships in the near half of the depth and the ground in the far half, and does so by itself after every change. When one line of code undid that, the Earth was drawn over the rocket.
+- **Judge moving pictures, not single ones.** A still picture hides flicker and jumps. Compare neighbouring frames, and look at every handover as a strip of twelve.
+- **Whatever is seen from far away must be read smoothed.** Fine maps step back when one dot covers more than they can show.
+- **Two stages meet in the same picture.** Free flight and every visit join over the edge of the world: the nose 33 degrees down, at a height of 0.36 of its radius, the Sun in the same place. `overWorld` in `src/tour/fly.ts` works that out, and the launch ends there too.
+- **Never lose the subject.** The boosters are followed down, then the lens climbs back along the fire to the rocket. The Earth stays in view until it stands there whole.
 
 ## Approaches considered
 
@@ -68,6 +79,7 @@ All numbers live in `src/tour/worlds.ts`. Checked on 28 December 2026.
 | Landing on Venus: 457 °C, 89 atmospheres, 127 minutes | The Venera 13 mission |
 | The Sun: 5,500 °C at the surface, corona up to 2 million °C; closest visit 6.2 million km at about 700,000 km/h | NASA, Parker Solar Probe |
 | Blue sunsets on Mars | NASA, Curiosity in Gale crater |
+| Where the planets stand today | JPL, approximate positions of the planets, ssd.jpl.nasa.gov/planets/approx_pos.html |
 | TRAPPIST-1e, 55 Cancri e (about 1,540 °C on its day side) | NASA exoplanet catalogue, Webb mission |
 | Launch times: loudest push at 1:12, boosters away at 2:09, core stage away at 8:14, 8.8 million pounds of thrust | NASA, Artemis II launch day, 1 April 2026 |
 | Black holes: Sagittarius A* has 4 million Suns; near the edge, 6 hours in orbit make you 36 minutes younger | NASA black hole pages and visualisation |

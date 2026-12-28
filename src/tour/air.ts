@@ -15,7 +15,7 @@ float altAt(float t, float mu){ float q = uAlt * (2. * uR + uAlt) + 2. * (uR + u
 vec3 air(vec3 d, float far, int n, out vec3 T){ T = vec3(1.); if (uAirOn < .5) return vec3(0.);
   float top = 7. * max(uH, uHm), b = (uR + uAlt) * d.y, c = (uAlt - top) * (2. * uR + uAlt + top), disc = b * b - c, t0 = 0., t1; bool out1 = uAlt > top; if (disc < 0. || (out1 && b > 0.)) return vec3(0.); float q = sqrt(disc); if (out1) { t0 = c / (q - b); t1 = q - b; } else t1 = b > 0. ? -c / (b + q) : q - b;
   t1 = min(t1, far); if (t1 <= t0) return vec3(0.); float cs = dot(d, uSun), g2 = uG * uG, pr = .1875 * (1. + cs * cs), pm = .25 * (1. - g2) / pow(max(1. + g2 - 2. * uG * cs, 1e-3), 1.5); pm /= 1. + .55 * pm; vec3 sum = vec3(0.); float last = t0;
-  for (int i = 0; i < 16; i++) { if (i >= n) break; float s = float(i + 1) / float(n); s = out1 ? s : s * s; float te = mix(t0, t1, s), m = .5 * (last + te), ds = te - last, h = max(altAt(m, d.y), -2.5 * uH), dr = exp(-h / uH) / uH * ds, dm = exp(-h / uHm) / uHm * ds; vec3 ext = min(uRay * dr + (uMie + uEat) * dm, 40.); float ms = ((uR + uAlt) * uSun.y + m * cs) / (uR + h);
+  for (int i = 0; i < 16; i++) { if (i >= n) break; float s = float(i + 1) / float(n); s = out1 ? s : s * s; float te = mix(t0, t1, s), m = .5 * (last + te), ds = te - last, h = max(altAt(m, d.y), -2.5 * uH), dr = max(exp(-h / uH) - .0009, 0.) / uH * ds, dm = max(exp(-h / uHm) - .0009, 0.) / uHm * ds; vec3 ext = min(uRay * dr + (uMie + uEat) * dm, 40.); float ms = ((uR + uAlt) * uSun.y + m * cs) / (uR + h);
     // Inside one thick step the light is added as it fades, or thick air would glow too much.
     vec3 S = uSunCol * sunAt(h, ms) * (uRay * dr * pr + uMie * dm * pm) + uSoft * (uRay * dr + uMie * dm) * smoothstep(-.14, .1, ms + sqrt(2. * max(h, 0.) / uR)); vec3 fade = exp(-ext); sum += T * S * (1. - fade) / max(ext, 1e-5); T *= fade; last = te; }
   return sum; }
@@ -34,6 +34,8 @@ export function airUniforms(w: World) {
     uH: { value: a?.h ?? 1 }, uHm: { value: a?.hm ?? 1 }, uG: { value: a?.g ?? 0 }, uR: { value: w.radius * 1000 }, uAlt: { value: 2 }, uAirOn: { value: a ? 1 : 0 }, uExpo: { value: w.light.expo }, uSkyMap: { value: null as THREE.Texture | null }, uDip: { value: 0 },
   };
 }
+/** The colour of the sunlight at a height. Only below thick clouds it is another one than in space. */
+export function sunColor(w: World, alt: number): RGB { const l = w.light; if (!l.top) return l.color; const lo = w.cloud?.lo ?? 0, k = Math.min(1, Math.max(0, (alt - lo) / ((w.air?.h ?? 1) * 5))), s = k * k * (3 - 2 * k); return l.color.map((c, i) => c + (l.top![i] - c) * s) as RGB; }
 export type AirUniforms = ReturnType<typeof airUniforms>;
 
 const chap = (X: number, h: number, c: number): number => { const a = X + h, k = Math.sqrt(a); if (c >= 0) return k / (k * c + 1) * Math.exp(-h); const x0 = Math.sqrt(Math.max(1 - c * c, 1e-6)) * a; return Math.max(0, Math.min(1e4, 2 * Math.sqrt(x0) * Math.exp(Math.min(X - x0, 9)) - k / (1 - k * c) * Math.exp(-h))); };

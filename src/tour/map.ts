@@ -69,7 +69,7 @@ const soft = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * 
 /** The real way from here to the ground of a place, in kilometres. Close by it counts height, far away it counts the true road between the planets. */
 export function kmTo(p: V3, b: Spot, all: Spot[]): number {
   const d = gap(p, b.at), high = Math.max(0, d / b.r - 1) * b.km; if (b.region !== 'home') return high * (1 + 30 * soft((d / b.r - 3) / 20)); const m = b.of ? all.find(o => o.id === b.of) : undefined, between = m ? b.orbit! / b.out! * d : 0;
-  let wide = Math.max(high, gap(real(p), real(b.at)) * AU); if (b.kind === 'star') wide = Math.max(high, unsqueeze(d) * AU - b.km); if (m) { const near1 = 1 - soft((gap(p, m.at) - b.out! * 1.4) / (b.out! * 3)); wide = Math.exp(Math.log(Math.max(wide, between, 1)) * (1 - near1) + Math.log(Math.max(between, 1)) * near1); }
+  /* From far away a moon is as far as its planet. */ let wide = Math.max(high, gap(real(p), real((m ?? b).at)) * AU); if (b.kind === 'star') wide = Math.max(high, unsqueeze(d) * AU - b.km); if (m) { const near1 = 1 - soft((gap(p, m.at) - b.out! * 1.4) / (b.out! * 3)); wide = Math.exp(Math.log(Math.max(wide, between, 1)) * (1 - near1) + Math.log(Math.max(between, 1)) * near1); }
   const k = b.kind === 'star' ? soft((d / b.r - 2.08) / 0.36) : soft((d / b.r - 2.2) / (m ? Math.max(1, b.out! * 0.95 / b.r - 2.2) : 14)); return Math.exp(Math.log(Math.max(high, 1e-3)) * (1 - k) + Math.log(Math.max(wide, high, 1e-3)) * k);
 }
 export const lightTime = (km: number): number => km / LIGHT;

@@ -1,11 +1,15 @@
 import { stepNear, STEPS, type Spot, type V3 } from './map';
 
 export interface Wheel { x: number; y: number; faster: boolean; slower: boolean }
-export interface Pilot { p: V3; yaw: number; pitch: number; /** How hard it leans into the turn, -1 to 1. */ lean: number; /** Speed on screen now, and the chosen step. */ v: number; step: number }
+export interface Pilot { p: V3; yaw: number; pitch: number; /** How hard it leans into the turn, -1 to 1. */ lean: number; /** How far the film has turned it round its nose. */ roll: number; /** Speed on screen now, and the chosen step. */ v: number; step: number }
 const len = (a: readonly number[]) => Math.hypot(a[0], a[1], a[2]), sub = (a: readonly number[], b: readonly number[]): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), hold = (v: number, m: number) => Math.min(m, Math.max(-m, v));
 export const ahead = (yaw: number, pitch: number): V3 => [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
 /** The way to look from one place to another. */
 export function toward(from: V3, to: V3): [number, number] { const d = sub(to, from), l = len(d) || 1; return [Math.atan2(d[0], -d[2]), Math.asin(hold(d[1] / l, 1))]; }
+/** How to stand over a world so that everything looks as it did in its air: the ground straight below, the Sun `up` degrees high and `round` degrees to the right, and the nose `nose` degrees under level. sun: the way to the Sun. u: the way up, away from the world. */
+export function overWorld(up: number, round: number, sun: V3, nose = 0): { u: V3; yaw: number; pitch: number } {
+  const D = Math.PI / 180, right = Math.sin(round * D) * Math.cos(up * D), front = Math.cos(round * D) * Math.cos(up * D), way = front < 0 ? -1 : 1, yaw = wrap(Math.atan2(sun[0], -sun[2]) - Math.atan2(right, way * Math.sqrt(Math.max(0, 1 - right * right)))), level = -Math.atan2(way * Math.sin(up * D), Math.abs(front)); return { yaw, pitch: level - nose * D, u: [-Math.sin(yaw) * Math.sin(level), Math.cos(level), Math.cos(yaw) * Math.sin(level)] };
+}
 /** The place you are beside, if you are close enough to go down. */
 export function near(s: Pilot, all: Spot[]): Spot | null { let best: Spot | null = null, k = 1; for (const b of all) { const d = len(sub(s.p, b.at)) / b.r, most = b.kind === 'star' ? 2.6 : b.r < 0.5 ? 6.5 : 4.6; const how = d / most * (b.of ? 0.6 : 1); if (d < most && how < k) { best = b; k = how; } } return best; }
 /** How close the ship stops: near enough to fill the window, far enough to see it whole. */
@@ -13,7 +17,7 @@ const stopAt = (b: Spot) => b.r * (b.kind === 'star' ? 2.05 : b.id === 'saturn' 
 
 /** Free flight between worlds. The way on screen is squeezed; the numbers beside it are the real ones. */
 export function createFlight(all: Spot[], start: string, stay = 1) {
-  const s: Pilot = { p: [0, 0, 30], yaw: 0, pitch: 0, lean: 0, v: 0, step: 1 }, find = (id: string) => all.find(b => b.id === id), sunward = (b: Spot): V3 => { const l = len(b.at); return l < 1 ? [0.5, 0.16, 0.85] : [-b.at[0] / l, -b.at[1] / l, -b.at[2] / l]; };
+  const s: Pilot = { p: [0, 0, 30], yaw: 0, pitch: 0, lean: 0, roll: 0, v: 0, step: 1 }, find = (id: string) => all.find(b => b.id === id), sunward = (b: Spot): V3 => { const l = len(b.at); return l < 1 ? [0.5, 0.16, 0.85] : [-b.at[0] / l, -b.at[1] / l, -b.at[2] / l]; };
   let goal: Spot | null = null, auto = false, arrived = false, stick = 0, wait = 0;
   /** A place beside a world from which its lit side is seen, with a little night at the edge. */
   const post = (b: Spot): V3 => { const l = sunward(b), a = 0.85, c = Math.cos(a), q = Math.sin(a), w: V3 = [l[0] * c - l[2] * q, 0.2, l[0] * q + l[2] * c], k = stopAt(b) / len(w); return [b.at[0] + w[0] * k, b.at[1] + w[1] * k, b.at[2] + w[2] * k]; };
@@ -31,10 +35,10 @@ export function createFlight(all: Spot[], start: string, stay = 1) {
     } else if (arrived && goal) { const [yaw, pitch] = toward(s.p, goal.at); wy = hold(wrap(yaw - s.yaw), 0.4) + w.x; wp = hold(pitch - s.pitch, 0.4) + w.y; want = 0; const o = sub(s.p, goal.at), a = h * 0.03; s.p = [goal.at[0] + o[0] * Math.cos(a) - o[2] * Math.sin(a), s.p[1], goal.at[2] + o[0] * Math.sin(a) + o[2] * Math.cos(a)]; if (s.step > 0) arrived = false; }
     // Near a world the ship brakes by itself: nobody can crash here.
     const room = clear(); if (!arrived) want = Math.min(want, 0.25 + Math.max(0, room) * 1.1); const quick = want < s.v ? 3.2 : 1.1; s.v += hold((want - s.v) * Math.min(1, h * quick), h * 70);
-    s.yaw = wrap(s.yaw + (s.lean += (hold(wy, 1.2) - s.lean) * Math.min(1, h * 3.4)) * h); s.pitch = hold(s.pitch + hold(wp, 0.9) * h, 1.35); s.p = [s.p[0] + f[0] * s.v * h, s.p[1] + f[1] * s.v * h, s.p[2] + f[2] * s.v * h];
+    s.yaw = wrap(s.yaw + (s.lean += (hold(wy, 1.2) - s.lean) * Math.min(1, h * 3.4)) * h); s.roll -= hold(s.roll, 0.35 * h); s.pitch = hold(s.pitch + hold(wp, 0.9) * h, Math.max(1.35, Math.abs(s.pitch) - 0.35 * h)); s.p = [s.p[0] + f[0] * s.v * h, s.p[1] + f[1] * s.v * h, s.p[2] + f[2] * s.v * h];
     for (const b of all) { const o = sub(s.p, b.at), d = len(o), least = b.r * (b.kind === 'star' ? 1.5 : 1.28); if (d < least) { const k = least / (d || 1); s.p = [b.at[0] + o[0] * k, b.at[1] + o[1] * k, b.at[2] + o[2] * k]; } }
   };
-  return { s, all, get goal() { return goal; }, get auto() { return auto; }, get arrived() { return arrived; }, goTo(id: string) { goal = find(id) ?? null; auto = !!goal; arrived = false; stick = 0; }, hands() { auto = false; },
+  return { s, all, /** Where the ship waits beside a place. */ berth(id: string): V3 | null { const b = find(id); return b ? post(b) : null; }, get goal() { return goal; }, get auto() { return auto; }, get arrived() { return arrived; }, goTo(id: string) { goal = find(id) ?? null; auto = !!goal; arrived = false; stick = 0; }, hands() { auto = false; },
     step(dt: number, w: Wheel) { if (w.faster && s.step < STEPS.length - 1) { s.step++; auto = false; arrived = false; } if (w.slower && s.step > 0) { s.step--; auto = false; } wait += Math.min(dt, 2); const h = 1 / 120; let n = 0; while (wait >= h - 1e-9 && n++ < 260) { one(h, w); wait -= h; } }, clear };
 }
 export type Flight = ReturnType<typeof createFlight>;

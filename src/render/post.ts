@@ -13,7 +13,7 @@ export interface Post {
   /** Chooses what is drawn. The film uses its own scenes. */
   view(scene: THREE.Scene, camera: THREE.Camera): void;
   /** Keeps the picture on screen now, so the next place can grow out of it. melt 1 shows only the kept picture. */
-  keep(): void; melt: number;
+  keep(): void; melt: number; /** How far the kept picture comes towards you while it melts: 1 on the way to another place, 0 when both show the same thing. */ zoom: number;
   render(dt: number): void; resize(w: number, h: number, scale: number): void;
   /** Rows of pixels the world is really drawn with. The last step always fills the whole screen, sharp. */
   readonly height: number;
@@ -28,9 +28,9 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
   const lens: [THREE.Vector4, THREE.Vector4] = [new THREE.Vector4(), new THREE.Vector4()], shock = new THREE.Vector4();
   const film = new ShaderPass({
     name: 'Film',
-    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uShift: { value: 0 }, uBlur: { value: 0 }, uHurt: { value: 0 }, uBars: { value: 0 }, uFlash: { value: 0 }, uDrain: { value: 0 }, uFade: { value: 0 }, tKeep: { value: null }, uPx: { value: new THREE.Vector2() }, uMelt: { value: 0 }, uLens: { value: lens }, uShock: { value: shock }, uAspect: { value: 1 } },
+    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uShift: { value: 0 }, uBlur: { value: 0 }, uHurt: { value: 0 }, uBars: { value: 0 }, uFlash: { value: 0 }, uDrain: { value: 0 }, uFade: { value: 0 }, tKeep: { value: null }, uPx: { value: new THREE.Vector2() }, uMelt: { value: 0 }, uZoom: { value: 1 }, uLens: { value: lens }, uShock: { value: shock }, uAspect: { value: 1 } },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uShift, uBlur, uHurt, uBars, uFlash, uDrain, uFade, uMelt; uniform sampler2D tKeep; uniform vec2 uPx; uniform vec4 uLens[2], uShock; uniform float uAspect; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uShift, uBlur, uHurt, uBars, uFlash, uDrain, uFade, uMelt, uZoom; uniform sampler2D tKeep; uniform vec2 uPx; uniform vec4 uLens[2], uShock; uniform float uAspect; varying vec2 vUv;
     // Light passes a black hole on a curve, so what stands behind it is seen wrapped around it.
     float hollow = 0.;
     vec2 bend(vec2 u){ vec2 a = vec2(uAspect, 1.);
@@ -57,7 +57,7 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
       col *= 1. - r2 * 1.05; col += vec3(.55,.0,.02) * uHurt * smoothstep(.1, .55, r2 + .1 * uHurt); col += uFlash * vec3(1.,.85,.7);
       col = aces(col); col = pow(col, vec3(1. / 2.2)); col = mix(col, smoothstep(0., 1., col), .35);
       col *= 1. - uFade; col += (h(vUv * 911. + fract(uTime)) - .5) * .035;
-      if (uMelt > .001) { float gone = 1. - uMelt; vec3 old = vec3(0.); for (int i = 0; i < 6; i++) old += texture2D(tKeep, .5 + c * (1. - gone * .45 - gone * .16 * (float(i) + h(vUv + uTime)) / 6.)).rgb; old /= 6.; float l = dot(old, vec3(.3,.59,.11)); col = mix(col, old, smoothstep(0., 1., clamp(uMelt * 1.7 - .35 + (l - .3) * .5, 0., 1.))); }
+      if (uMelt > .001) { float gone = 1. - uMelt; vec3 old = vec3(0.); for (int i = 0; i < 6; i++) old += texture2D(tKeep, .5 + c * (1. - gone * .45 * uZoom - gone * .16 * uZoom * (float(i) + h(vUv + uTime)) / 6.)).rgb; old /= 6.; float l = dot(old, vec3(.3,.59,.11)); col = mix(col, old, smoothstep(0., 1., clamp(uMelt * 1.7 - .35 + (l - .3) * .5, 0., 1.))); }
       col *= step(uBars * .115, vUv.y) * step(vUv.y, 1. - uBars * .115);
       gl_FragColor = vec4(col, 1.);
     }`,
@@ -65,12 +65,12 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
   film.uniforms.uLens.value = lens; film.uniforms.uShock.value = shock; composer.addPass(film);
   const kept = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }), copy = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { t: { value: null } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 v; void main(){ gl_FragColor = texture2D(t, v); }', depthTest: false }));
   return {
-    fx, lens, shock, melt: 0, get height() { return kept.height; },
+    fx, lens, shock, melt: 0, zoom: 1, get height() { return kept.height; },
     keep() { composer.renderToScreen = false; this.render(0); composer.renderToScreen = true; (copy.material as THREE.ShaderMaterial).uniforms.t.value = composer.readBuffer.texture; const old = renderer.getRenderTarget(); renderer.setRenderTarget(kept); copy.render(renderer); renderer.setRenderTarget(old); film.uniforms.tKeep.value = kept.texture; },
     view(s, c) { main.scene = s; main.camera = c; },
     render(dt) {
       const u = film.uniforms; u.uTime.value = (u.uTime.value + dt) % 100;
-      u.uShift.value = fx.shift; u.uBlur.value = fx.blur; u.uHurt.value = fx.hurt; u.uBars.value = fx.bars; u.uFlash.value = fx.flash; u.uDrain.value = fx.drain; u.uFade.value = fx.fade; u.uMelt.value = this.melt;
+      u.uShift.value = fx.shift; u.uBlur.value = fx.blur; u.uHurt.value = fx.hurt; u.uBars.value = fx.bars; u.uFlash.value = fx.flash; u.uDrain.value = fx.drain; u.uFade.value = fx.fade; u.uMelt.value = this.melt; u.uZoom.value = this.zoom;
       composer.render(dt);
     },
     resize(w, h, scale) { film.uniforms.uAspect.value = w / h; renderer.setPixelRatio(1); renderer.setSize(w, h, false); composer.setPixelRatio(scale); composer.setSize(w, h); kept.setSize(Math.round(w * scale), Math.round(h * scale)); (film.uniforms.uPx.value as THREE.Vector2).set(1 / (w * scale), 1 / (h * scale)); bloom.setSize(w * scale * 0.5, h * scale * 0.5); },

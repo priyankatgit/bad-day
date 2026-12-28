@@ -13,6 +13,10 @@ const roads = new Map<World, { alt: [number, number][]; far: [number, number][] 
 const road = (w: World) => { let r = roads.get(w); if (!r) { const f = w.entry.from * 1000, log = (l: [number, number][], k: number, add: number): [number, number][] => l.map(([t, v]) => [t, Math.log(v * k + add)]); r = { alt: [...log(HIGH, f, 12), ...log(LOW, 1, 12)], far: [...log(FAR, f, 30), ...log(NEAR, 1, 30)] }; roads.set(w, r); } return r; };
 export const heightAt = (w: World, p: number): number => Math.max(0, Math.exp(curve(road(w).alt, p)) - 12);
 export const farAt = (w: World, p: number): number => Math.max(0, Math.exp(curve(road(w).far, p)) - 30);
+/** Where free flight ends and the visit begins, over the ground, in parts of the world's radius: high enough to see that it is round. */
+export const edgeOf = (w: World): number => Math.max(0.36, w.entry.from / w.radius);
+/** Height on the way between that edge (0) and the first air (1), so that the world grows evenly. alt: metres at the lower end. */
+export const comeDown = (w: World, alt: number, k: number): number => { const e = k * k * k * (k * (6 * k - 15) + 10), top = edgeOf(w) * w.radius * 1000; return Math.exp(Math.log(top) * (1 - e) + Math.log(Math.max(alt, 1)) * e); };
 /** Kilometres an hour, as the real probes had it: fast above the air, then eaten by it. Without air the engines do all the work. */
 export function speedAt(w: World, p: number): number { const v = w.entry.speed, end = 3; const k: [number, number][] = w.air ? [[0, v], [0.2, v * 1.01], [0.45, v * 0.22], [0.62, Math.min(1500, v * 0.08)], [0.75, 420], [0.88, 90], [0.96, 14], [1, end]] : [[0, v], [0.35, v * 0.62], [0.62, v * 0.2], [0.8, 260], [0.92, 40], [1, end]]; return Math.exp(curve(k.map(([t, x]) => [t, Math.log(x)] as [number, number]), p)); }
 /** How hard you are pressed into the seat, in times your weight on Earth. */

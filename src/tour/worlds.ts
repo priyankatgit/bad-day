@@ -11,9 +11,9 @@ export interface Air {
   /** Straight up from the ground: how much light the gas scatters, how much the dust scatters, how much is swallowed. */
   ray: RGB; mie: RGB; eat: RGB;
   /** How strongly dust throws light forward, and the light that has bounced round so often that it comes from everywhere. */
-  g: number; soft: RGB;
+  g: number; soft: RGB; /** How much thinner the dust looks from high above, 0 to 1. */ clear?: number;
 }
-export interface Light { /** Degrees above the horizon, and round from the way the ship flies. */ up: number; round: number; color: RGB; /** How wide the Sun is in the sky, in degrees. */ size: number; fill: RGB; expo: number }
+export interface Light { /** Degrees above the horizon, and round from the way the ship flies. */ up: number; round: number; color: RGB; /** How wide the Sun is in the sky, in degrees. */ size: number; fill: RGB; expo: number; /** The sunlight above the clouds, where they take its colour away further down. */ top?: RGB }
 export interface Body { kind: string; size: number; up: number; round: number; roll?: number }
 export interface Skin {
   /** Colours of the open ground, its second tone, steep faces, low places, and the rocks. */
@@ -66,7 +66,7 @@ export const WORLDS: Record<WorldId, World> = {
   },
   venus: {
     id: 'venus', name: 'Venus', where: 'The hottest planet', ground: true, g: 8.87, bar: 92, temp: [464, 467], radius: 6051.8, day: 2802, dayText: '117 Earth days', gas: 'Carbon dioxide',
-    light: { up: 48, round: 40, color: [0.42, 0.24, 0.09], size: 0, fill: [0.78, 0.45, 0.18], expo: 1.0 }, air: { h: 15900, hm: 9000, ray: [0.55, 0.62, 0.5], mie: [1.5, 1.35, 1], eat: [0.12, 0.5, 1.6], g: 0.35, soft: [0.66, 0.33, 0.085] },
+    light: { up: 48, round: 40, color: [0.42, 0.24, 0.09], size: 0, fill: [0.78, 0.45, 0.18], expo: 1.0, top: [1, 0.95, 0.85] }, air: { h: 15900, hm: 9000, ray: [0.55, 0.62, 0.5], mie: [1.5, 1.35, 1], eat: [0.12, 0.5, 1.6], g: 0.35, soft: [0.66, 0.33, 0.085] },
     cloud: { lo: 48000, hi: 66000, cover: 0.93, thick: 0.8, scale: 16000, lit: [1.35, 1.12, 0.72], shade: [0.5, 0.34, 0.15] }, stars: 0, weather: { kind: 'dust', amount: 0.25, wind: 0.8, color: [0.7, 0.4, 0.15] },
     skin: skin({ a: [0.34, 0.24, 0.155], b: [0.22, 0.15, 0.1], steep: [0.26, 0.17, 0.11], low: [0.14, 0.1, 0.07], rock: [0.25, 0.175, 0.115], rough: 0.7, stones: 0.8 }),
     bodies: [], entry: { from: 130, seconds: 74, speed: 40000, engine: 'The air is so thick that you sink like a stone in water', beats: [{ kind: 'heat', from: 0.12, to: 0.32, power: 0.9, line: 'Hitting the thickest air of any rocky world.' }, { kind: 'gust', from: 0.28, to: 0.55, power: 0.7, line: 'Wind up here: 360 km/h.' }, { kind: 'cloud', from: 0.3, to: 0.56, power: 1, line: 'These clouds are sulfuric acid.' }, { kind: 'crush', from: 0.55, to: 0.96, power: 0.9, line: 'The air presses like the sea 900 metres down.' }] },
@@ -84,7 +84,7 @@ export const WORLDS: Record<WorldId, World> = {
   },
   mars: {
     id: 'mars', name: 'Mars', where: 'The red planet', ground: true, g: 3.73, bar: 0.00636, temp: [-153, 20], radius: 3389.5, day: 24.66, dayText: '24 hours 40 minutes', gas: 'Carbon dioxide',
-    light: { up: 15, round: -58, color: [1, 0.86, 0.68], size: sunSize(1.524), fill: [0.2, 0.125, 0.075], expo: 1.1 }, air: { h: 11000, hm: 11000, ray: [0.004, 0.008, 0.02], mie: [0.42, 0.3, 0.185], eat: [0.02, 0.09, 0.2], g: 0.66, soft: [0.16, 0.095, 0.055] },
+    light: { up: 15, round: -58, color: [1, 0.86, 0.68], size: sunSize(1.524), fill: [0.2, 0.125, 0.075], expo: 1.1 }, air: { h: 11000, hm: 11000, ray: [0.004, 0.008, 0.02], mie: [0.42, 0.3, 0.185], eat: [0.02, 0.09, 0.2], g: 0.66, soft: [0.16, 0.095, 0.055], clear: 0.72 },
     stars: 0, weather: { kind: 'dust', amount: 0.5, wind: 0.55, color: [0.75, 0.42, 0.24] },
     skin: skin({ a: [0.4, 0.185, 0.085], b: [0.27, 0.115, 0.055], steep: [0.33, 0.165, 0.09], low: [0.15, 0.085, 0.06], rock: [0.23, 0.12, 0.075], rough: 0.6, ripple: 0.6, stones: 0.75 }),
     bodies: [], entry: { from: 125, seconds: 66, speed: 19500, engine: 'Too thin for wings, too thick to ignore', beats: [{ kind: 'heat', from: 0.12, to: 0.38, power: 0.75, line: 'The heat shield reaches 1,300 °C.' }, { kind: 'thin', from: 0.38, to: 0.72, power: 0.8, line: 'The air is 160 times thinner than ours. A parachute is not enough.' }, { kind: 'gust', from: 0.5, to: 0.78, power: 0.6, line: 'Dust on the wind.' }, { kind: 'engine', from: 0.74, to: 0.97, power: 0.7, line: 'So the engines must do it.' }] },
@@ -102,8 +102,8 @@ export const WORLDS: Record<WorldId, World> = {
   },
   io: {
     id: 'io', name: 'Io', where: 'Moon of Jupiter', ground: true, g: 1.8, bar: 0, temp: [-183, -143], radius: 1821.5, day: 42.5, gas: 'A trace of sulfur gas',
-    light: { up: 12, round: 88, color: [1, 0.96, 0.9], size: sunSize(5.2), fill: [0.045, 0.036, 0.024], expo: 0.82 }, air: null, stars: 0.4, weather: { kind: 'ash', amount: 0.55, wind: 0.12, color: [0.9, 0.82, 0.5] },
-    skin: skin({ a: [0.56, 0.45, 0.14], b: [0.6, 0.53, 0.3], steep: [0.24, 0.17, 0.09], low: [0.055, 0.04, 0.032], rock: [0.3, 0.22, 0.1], rough: 0.5, stones: 0.5, glow: [1, 0.26, 0.03], sea: { level: -60, kind: 'lava', color: [1, 0.24, 0.02] } }),
+    light: { up: 12, round: 88, color: [1, 0.96, 0.9], size: sunSize(5.2), fill: [0.075, 0.062, 0.04], expo: 0.82 }, air: null, stars: 0.4, weather: { kind: 'ash', amount: 0.55, wind: 0.12, color: [0.9, 0.82, 0.5] },
+    skin: skin({ a: [0.6, 0.45, 0.17], b: [0.66, 0.56, 0.34], steep: [0.3, 0.215, 0.12], low: [0.055, 0.04, 0.032], rock: [0.3, 0.22, 0.1], rough: 0.5, stones: 0.5, glow: [1, 0.26, 0.03], sea: { level: -60, kind: 'lava', color: [1, 0.24, 0.02] } }),
     bodies: [{ kind: 'jupiter', size: 19.4, up: 24, round: -14, roll: 4 }],
     entry: { from: 110, seconds: 58, speed: 6500, engine: 'Engines, and an eye on the volcano', beats: [{ kind: 'silence', from: 0, to: 0.3, power: 0.3, line: 'The most volcanic place we know.' }, { kind: 'ash', from: 0.28, to: 0.7, power: 0.9, line: 'You are flying through a volcano’s plume.' }, { kind: 'gust', from: 0.34, to: 0.72, power: 0.55 }, { kind: 'engine', from: 0.55, to: 0.95, power: 0.6 }] },
     facts: ['Jupiter squeezes this moon until it melts inside.', 'Lava fountains here reach many kilometres high.', 'The yellow is sulfur. The white is sulfur frost.', 'The ground is -160 °C, except where it is burning.', 'Almost no craters: fresh lava keeps covering them.', 'Jupiter never sets here. It hangs in one place for ever.'],
@@ -111,7 +111,7 @@ export const WORLDS: Record<WorldId, World> = {
   },
   europa: {
     id: 'europa', name: 'Europa', where: 'Moon of Jupiter', ground: true, g: 1.31, bar: 0, temp: [-223, -148], radius: 1560.8, day: 85.2, gas: 'A breath of oxygen',
-    light: { up: 9, round: -96, color: [1, 0.97, 0.93], size: sunSize(5.2), fill: [0.035, 0.042, 0.055], expo: 0.52 }, air: null, stars: 0.45, weather: { kind: 'crystals', amount: 0.2, wind: 0.03, color: [0.9, 0.96, 1] },
+    light: { up: 9, round: -96, color: [1, 0.97, 0.93], size: sunSize(5.2), fill: [0.1, 0.118, 0.15], expo: 0.52 }, air: null, stars: 0.45, weather: { kind: 'crystals', amount: 0.2, wind: 0.03, color: [0.9, 0.96, 1] },
     skin: skin({ a: [0.6, 0.62, 0.63], b: [0.5, 0.49, 0.46], steep: [0.42, 0.5, 0.56], low: [0.26, 0.135, 0.075], rock: [0.55, 0.6, 0.64], rough: 0.4, gloss: 0.75, deep: 0.85, stones: 0.45 }),
     bodies: [{ kind: 'jupiter', size: 12.2, up: 21, round: 10, roll: -6 }],
     entry: { from: 110, seconds: 56, speed: 5200, engine: 'Engines, and soft hands', beats: [{ kind: 'silence', from: 0, to: 0.45, power: 0.3, line: 'Under this ice there may be a deep, salty ocean.' }, { kind: 'ice', from: 0.42, to: 0.75, power: 0.6, line: 'Jupiter’s radiation crackles through the hull.' }, { kind: 'engine', from: 0.5, to: 0.95, power: 0.5 }, { kind: 'gust', from: 0.6, to: 0.85, power: 0.25 }] },
@@ -129,7 +129,7 @@ export const WORLDS: Record<WorldId, World> = {
   },
   titan: {
     id: 'titan', name: 'Titan', where: 'Moon of Saturn', ground: true, g: 1.35, bar: 1.47, temp: [-179, -179], radius: 2575, day: 382.7, dayText: '16 Earth days', gas: 'Nitrogen and methane',
-    light: { up: 24, round: 22, color: [0.62, 0.36, 0.13], size: 0.055, fill: [0.42, 0.255, 0.1], expo: 1.1 }, air: { h: 40000, hm: 16000, ray: [0.05, 0.055, 0.05], mie: [1.5, 0.95, 0.42], eat: [0.05, 0.5, 1.5], g: 0.55, soft: [0.44, 0.215, 0.055] },
+    light: { up: 24, round: 22, color: [0.62, 0.36, 0.13], size: 0.055, fill: [0.42, 0.255, 0.1], expo: 1.1, top: [1, 0.9, 0.74] }, air: { h: 40000, hm: 16000, ray: [0.05, 0.055, 0.05], mie: [1.5, 0.95, 0.42], eat: [0.05, 0.5, 1.5], g: 0.55, soft: [0.44, 0.215, 0.055] },
     cloud: { lo: 14000, hi: 26000, cover: 0.38, thick: 0.4, scale: 15000, lit: [1.0, 0.68, 0.32], shade: [0.42, 0.25, 0.1] }, stars: 0, weather: { kind: 'rain', amount: 0.35, wind: 0.2, color: [0.95, 0.7, 0.4] },
     skin: skin({ a: [0.19, 0.115, 0.05], b: [0.115, 0.066, 0.03], steep: [0.3, 0.215, 0.13], low: [0.075, 0.046, 0.024], rock: [0.36, 0.28, 0.19], rough: 0.45, ripple: 0.5, gloss: 0.25, stones: 0.8, sea: { level: 0, kind: 'methane', color: [0.018, 0.011, 0.006] } }),
     bodies: [], entry: { from: 300, seconds: 76, speed: 21600, engine: 'You float more than you fall', beats: [{ kind: 'heat', from: 0.08, to: 0.26, power: 0.5, line: 'The air reaches ten times higher than ours.' }, { kind: 'haze', from: 0.22, to: 0.72, power: 1, line: 'Orange haze. Nobody saw the ground until 2005.' }, { kind: 'gust', from: 0.25, to: 0.5, power: 0.6, line: 'High winds of over 400 km/h, then almost none.' }, { kind: 'cloud', from: 0.5, to: 0.66, power: 0.6, line: 'Clouds of methane.' }] },
@@ -138,7 +138,7 @@ export const WORLDS: Record<WorldId, World> = {
   },
   enceladus: {
     id: 'enceladus', name: 'Enceladus', where: 'Moon of Saturn', ground: true, g: 0.11, bar: 0, temp: [-201, -201], radius: 252, day: 32.9, gas: 'No air, only its own snow',
-    light: { up: 8, round: 24, color: [1, 0.97, 0.92], size: sunSize(9.55), fill: [0.055, 0.062, 0.078], expo: 0.5 }, air: null, stars: 0.4, weather: { kind: 'snow', amount: 0.8, wind: 0.02, color: [0.92, 0.97, 1] },
+    light: { up: 8, round: 24, color: [1, 0.97, 0.92], size: sunSize(9.55), fill: [0.12, 0.137, 0.17], expo: 0.5 }, air: null, stars: 0.4, weather: { kind: 'snow', amount: 0.8, wind: 0.02, color: [0.92, 0.97, 1] },
     skin: skin({ a: [0.72, 0.75, 0.78], b: [0.62, 0.68, 0.74], steep: [0.42, 0.55, 0.66], low: [0.3, 0.46, 0.58], rock: [0.62, 0.7, 0.76], rough: 0.25, gloss: 0.45, deep: 1, stones: 0.4 }),
     bodies: [{ kind: 'saturn', size: 29, up: 25, round: -26, roll: 12 }],
     entry: { from: 80, seconds: 56, speed: 860, engine: 'One breath of thrust is enough', beats: [{ kind: 'silence', from: 0, to: 0.35, power: 0.2, line: 'So small that you could jump 40 metres high.' }, { kind: 'ice', from: 0.3, to: 0.78, power: 1, line: 'You are flying through an ocean, thrown into space.' }, { kind: 'gust', from: 0.4, to: 0.76, power: 0.4 }] },

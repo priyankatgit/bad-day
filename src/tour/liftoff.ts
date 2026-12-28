@@ -2,10 +2,15 @@
 export const MARKS = { ignition: -6.36, liftoff: 0, tower: 7, sound: 56, maxq: 72, boosters: 129, cutoff: 482, core: 494 };
 const S = (t: number) => t * t * (3 - 2 * t), table = (k: [number, number][], x: number, round = false): number => { if (x <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (x <= k[i][0]) { const t = (x - k[i - 1][0]) / (k[i][0] - k[i - 1][0]); return k[i - 1][1] + (k[i][1] - k[i - 1][1]) * (round ? S(t) : t); } return k[k.length - 1][1]; };
 /** Seconds on screen, and seconds of the mission. The moments worth seeing run at their real speed. */
-const SHOW: [number, number][] = [[0, -11], [4.64, -6.36], [11, 0], [24, 13], [36, 56], [41, 72], [48, 123], [54, 129], [66, 141], [78, 474], [86, 482], [94, 494], [108, 512]];
+const SHOW: [number, number][] = [[0, -11], [4.64, -6.36], [11, 0], [24, 13], [36, 56], [41, 72], [48, 123], [54, 129], [68, 143], [79, 474], [87, 482], [95.5, 494], [109, 512]];
 export const END = SHOW[SHOW.length - 1][0];
 export const missionAt = (s: number): number => table(SHOW, Math.max(0, Math.min(END, s)));
 export const screenAt = (m: number): number => table(SHOW.map(([a, b]) => [b, a]), m);
+/** The last seconds: the ship's own engines carry it out, from the lowest orbit until the Earth is round. Kilometres on top of the mission's own height. */
+export const OUT = 2300;
+/** At the end the nose points down towards home, in degrees under level. */
+export const NOSE = 33;
+export const climbAt = (s: number): number => { const k = Math.max(0, Math.min(1, (s - END + 9) / 9)), e = k * k * k * (k * (6 * k - 15) + 10); return 163 * (Math.pow(OUT / 163, e) - 1); };
 /** Kilometres over the pad. */
 const ALT: [number, number][] = [[0, 0], [3, 0.012], [7, 0.1], [13, 0.42], [25, 1.7], [40, 4.4], [56, 8.4], [72, 13.6], [100, 28], [129, 47], [141, 56], [200, 92], [300, 133], [400, 152], [482, 161], [512, 163]];
 export const altAt = (m: number): number => { if (m <= 0) return 0; if (m < 13) return 0.42 * (m / 13) ** 2.35; return table(ALT, m); };
