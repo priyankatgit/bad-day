@@ -6,6 +6,7 @@ import { createSharp } from '../render/sharp';
 import { loadSettings, saveSettings, type Settings } from '../ui/settings';
 import { createBodies } from './bodies';
 import { createChart } from './chart';
+import { openLog } from './log';
 import { createHands } from './hands';
 import { createHud } from './hud';
 import { createJourney, type Press } from './journey';
@@ -30,8 +31,8 @@ function start(): void {
   const cards: Partial<Record<PlaceId, [string, string][]>> = {};
   let mode: 'title' | 'play' | 'map' | 'paused' = 'title', thumbs = pocket, thumbsWere = false, ready = false, awake = false, lamp: { release(): Promise<void> } | null = null, manual = false, settled = false, most = 1, free = true, hush = 0;
   const ship = createShip(r, pocket), kit = { ship, suit: createSuit(ship.detail, pocket), bodies: createBodies(r), small: pocket, shake: () => (settings.shake ? 1 : 0), flashes: () => settings.flashes }, hud = createHud(hudRoot, 9);
-  const journey = createJourney(r, post, kit, { title: (a, b) => hud.title(a, b), map: t => openMap(t) }), hands = createHands(hud.glass, { map: () => openMap(), auto: () => journey.auto(!journey.leaning), pause: () => pause(), sensitivity: () => settings.sensitivity });
-  hudRoot.className = 'tour idle'; const chart = createChart(chartRoot, { go: id => { shut(); if (journey.leaning) journey.auto(false); journey.travel(id); }, close: () => shut(), way: id => journey.pick(id) });
+  const log = openLog(), journey = createJourney(r, post, kit, { title: (a, b) => hud.title(a, b), map: t => openMap(t), been: id => log.been(id), heard: (id, s) => log.heard(id, s) }), hands = createHands(hud.glass, { map: () => openMap(), auto: () => journey.auto(!journey.leaning), pause: () => pause(), sensitivity: () => settings.sensitivity });
+  hudRoot.className = 'tour idle'; const chart = createChart(chartRoot, { go: id => { shut(); if (journey.leaning) journey.auto(false); journey.travel(id); }, close: () => shut(), way: id => journey.pick(id), log });
 
   const byThumb = (on: boolean) => { thumbs = on; hands.thumbs = on; document.body.classList.toggle('touch', on); }; byThumb(pocket);
   const wide = () => { if (!document.fullscreenElement && !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) void document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => (screen.orientation as unknown as { lock?(o: string): Promise<void> }).lock?.('landscape')).catch(() => {}); };
@@ -78,7 +79,7 @@ function start(): void {
   })();
 
   if (import.meta.env.DEV) { const api = {
-    journey, hud, sound, settings, hands, chart, post, renderer: r, times, get mode() { return mode; }, get ready() { return ready; }, get scale() { return sharp.scale; }, chip, info: () => r.info, openMap, shut, pause,
+    journey, hud, log, sound, settings, hands, chart, post, renderer: r, times, get mode() { return mode; }, get ready() { return ready; }, get scale() { return sharp.scale; }, chip, info: () => r.info, openMap, shut, pause,
     /** Holds the clock, so time only runs when asked. */ hold(on: boolean) { manual = on; }, begin(from: 'pad' | 'space', lean = false) { manual = true; mode = 'play'; board.hidden = true; hudRoot.classList.remove('idle'); journey.start(from); journey.auto(lean); },
     /** Runs some seconds with chosen hands; what is pressed counts once. */
     async run(seconds: number, own: Partial<Press> = {}, rate = 20) { manual = true; const n = Math.max(1, Math.round(seconds * rate)); for (let i = 0; i < n; i++) { if (journey.busy) kit.bodies.paint(); frame(1 / rate, i ? { ...own, go: false, view: false, faster: false, slower: false, skip: false } : own, i > n - 4); if (i % 6 === 5) await new Promise(q => setTimeout(q, 0)); } return `${journey.stage} ${journey.show.phase} ${journey.show.place ?? ''} ${journey.show.act}`; },
