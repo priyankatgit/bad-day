@@ -23,7 +23,7 @@ export const gAt = (m: number): number => table([[-0.3, 1], [0.4, 1.35], [20, 1.
 export const pushAt = (m: number): number => table([[0, 0], [20, 0.12], [56, 0.75], [72, 1], [90, 0.7], [115, 0.18], [135, 0.02], [150, 0]], m, true);
 export const LINES: { from: number; to: number; text: string }[] = [
   { from: -10.6, to: -6.6, text: '98 metres of rocket, and you sit at the very top.' }, { from: -6, to: -0.6, text: 'Four engines start. The rocket is still held down.' }, { from: 0.2, to: 5.6, text: 'The two boosters light. Nobody can switch them off.' }, { from: 7, to: 12.4, text: 'Clear of the tower.' },
-  { from: 46, to: 60, text: 'Faster than sound.' }, { from: 66, to: 110, text: 'Max q. Here the air pushes hardest.' }, { from: 128.6, to: 134.5, text: 'The boosters are empty. They fall back to the sea.' }, { from: 180, to: 400, text: 'Above nearly all the air. The sky is black by day.' }, { from: 482.2, to: 490, text: 'Engines off. You weigh nothing.' }, { from: 495, to: 506, text: 'The core stage has done its work.' },
+  { from: 46, to: 60, text: 'Faster than sound.' }, { from: 66, to: 110, text: 'Max q. Here the air pushes hardest.' }, { from: 128.6, to: 134.5, text: 'The boosters are empty. They fall back to the sea.' }, { from: 482.2, to: 490, text: 'Engines off. You weigh nothing.' }, { from: 495, to: 506, text: 'The core stage has done its work.' },
 ];
 export const lineAt = (m: number): string => LINES.find(l => m >= l.from && m <= l.to)?.text ?? '';
 export function countText(m: number): string { if (m < 0) return `T minus ${Math.ceil(-m)}`; const s = Math.floor(m); return `T plus ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
