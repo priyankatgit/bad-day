@@ -4,11 +4,13 @@ import { AIR, rgb, type AirUniforms } from './air';
 import { SPLIT } from './ground';
 import type { World } from './worlds';
 
-let block: THREE.Data3DTexture | null = null;
+let block: THREE.Data3DTexture | null = null, full = false;
+/** True when the block of cloud is there. */
+export const cloudsReady = () => full;
 /** The cloud block is worked out once, out of the way. Until then the sky is clear. */
 export function cloudBlock(small: boolean): THREE.Data3DTexture {
   if (block) return block; const n = small ? 64 : 96, t = new THREE.Data3DTexture(new Uint8Array(n ** 3), n, n, n); t.format = THREE.RedFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; block = t;
-  if (typeof Worker !== 'undefined') { const w = new Worker(new URL('./puffs.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = (e: MessageEvent<Uint8Array<ArrayBuffer>>) => { t.image.data = e.data; t.needsUpdate = true; w.terminate(); }; w.postMessage(n); } return t;
+  if (typeof Worker !== 'undefined') { const w = new Worker(new URL('./puffs.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = (e: MessageEvent<Uint8Array<ArrayBuffer>>) => { t.image.data = e.data; t.needsUpdate = true; full = true; w.terminate(); }; w.postMessage(n); } else full = true; return t;
 }
 export const RAY = 'varying vec3 vD; uniform mat3 uTurn; uniform vec2 uTan; void main(){ vD = uTurn * vec3(position.xy * uTan, -1.); gl_Position = vec4(position.xy, 0., 1.); }';
 

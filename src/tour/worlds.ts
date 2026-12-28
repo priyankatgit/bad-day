@@ -102,7 +102,7 @@ export const WORLDS: Record<WorldId, World> = {
   },
   io: {
     id: 'io', name: 'Io', where: 'Moon of Jupiter', ground: true, g: 1.8, bar: 0, temp: [-183, -143], radius: 1821.5, day: 42.5, gas: 'A trace of sulfur gas',
-    light: { up: 12, round: 88, color: [1, 0.96, 0.9], size: sunSize(5.2), fill: [0.045, 0.036, 0.024], expo: 1.1 }, air: null, stars: 0.4, weather: { kind: 'ash', amount: 0.55, wind: 0.12, color: [0.9, 0.82, 0.5] },
+    light: { up: 12, round: 88, color: [1, 0.96, 0.9], size: sunSize(5.2), fill: [0.045, 0.036, 0.024], expo: 0.82 }, air: null, stars: 0.4, weather: { kind: 'ash', amount: 0.55, wind: 0.12, color: [0.9, 0.82, 0.5] },
     skin: skin({ a: [0.56, 0.45, 0.14], b: [0.6, 0.53, 0.3], steep: [0.24, 0.17, 0.09], low: [0.055, 0.04, 0.032], rock: [0.3, 0.22, 0.1], rough: 0.5, stones: 0.5, glow: [1, 0.26, 0.03], sea: { level: -60, kind: 'lava', color: [1, 0.24, 0.02] } }),
     bodies: [{ kind: 'jupiter', size: 19.4, up: 24, round: -14, roll: 4 }],
     entry: { from: 110, seconds: 58, speed: 6500, engine: 'Engines, and an eye on the volcano', beats: [{ kind: 'silence', from: 0, to: 0.3, power: 0.3, line: 'The most volcanic place we know.' }, { kind: 'ash', from: 0.28, to: 0.7, power: 0.9, line: 'You are flying through a volcano’s plume.' }, { kind: 'gust', from: 0.34, to: 0.72, power: 0.55 }, { kind: 'engine', from: 0.55, to: 0.95, power: 0.6 }] },
@@ -111,7 +111,7 @@ export const WORLDS: Record<WorldId, World> = {
   },
   europa: {
     id: 'europa', name: 'Europa', where: 'Moon of Jupiter', ground: true, g: 1.31, bar: 0, temp: [-223, -148], radius: 1560.8, day: 85.2, gas: 'A breath of oxygen',
-    light: { up: 9, round: -96, color: [1, 0.97, 0.93], size: sunSize(5.2), fill: [0.035, 0.042, 0.055], expo: 1.0 }, air: null, stars: 0.45, weather: { kind: 'crystals', amount: 0.2, wind: 0.03, color: [0.9, 0.96, 1] },
+    light: { up: 9, round: -96, color: [1, 0.97, 0.93], size: sunSize(5.2), fill: [0.035, 0.042, 0.055], expo: 0.52 }, air: null, stars: 0.45, weather: { kind: 'crystals', amount: 0.2, wind: 0.03, color: [0.9, 0.96, 1] },
     skin: skin({ a: [0.6, 0.62, 0.63], b: [0.5, 0.49, 0.46], steep: [0.42, 0.5, 0.56], low: [0.26, 0.135, 0.075], rock: [0.55, 0.6, 0.64], rough: 0.4, gloss: 0.75, deep: 0.85, stones: 0.45 }),
     bodies: [{ kind: 'jupiter', size: 12.2, up: 21, round: 10, roll: -6 }],
     entry: { from: 110, seconds: 56, speed: 5200, engine: 'Engines, and soft hands', beats: [{ kind: 'silence', from: 0, to: 0.45, power: 0.3, line: 'Under this ice there may be a deep, salty ocean.' }, { kind: 'ice', from: 0.42, to: 0.75, power: 0.6, line: 'Jupiter’s radiation crackles through the hull.' }, { kind: 'engine', from: 0.5, to: 0.95, power: 0.5 }, { kind: 'gust', from: 0.6, to: 0.85, power: 0.25 }] },
