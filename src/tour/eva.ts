@@ -1,3 +1,5 @@
+import { steps } from './tremor';
+
 /** Outside, in nothing but a suit: how you float, what you bump into, the line that holds you, and the Sun that sets behind the Earth. Pure numbers, in metres, seen from the station: x along its long beam, y away from the Earth, z the way it flies. */
 export type P3 = [number, number, number];
 /** A round room from a to b, or a box: its middle and half its size. */
@@ -18,8 +20,8 @@ export interface FloatHands { x: number; y: number; lookX: number; lookY: number
 export interface Me { p: P3; v: P3; yaw: number; pitch: number; /** 0 to 1: how much the jets push now. */ jet: number; /** Which way they push. */ way: P3; /** How hard you touched something in this step, or 0. */ bump: number; /** 0 to 1: how hard the line holds you. */ taut: number }
 /** Nothing slows you down out here. When you let go of the hands, the pack itself pushes softly until you hang still beside the station. */
 export function createFloat(solids: readonly Solid[], hatch: P3) {
-  const me: Me = { p: [...hatch], v: [0, 0, 0], yaw: 0, pitch: 0, jet: 0, way: [0, 0, 0], bump: 0, taut: 0 }; let wait = 0, touching = false; const H = 1 / 120;
-  const one = (want: P3, on: number, push: number) => {
+  const me: Me = { p: [...hatch], v: [0, 0, 0], yaw: 0, pitch: 0, jet: 0, way: [0, 0, 0], bump: 0, taut: 0 }; let touching = false;
+  const one = (want: P3, on: number, push: number, H: number) => {
     const { p, v } = me, dx = want[0] - v[0], dy = want[1] - v[1], dz = want[2] - v[2], l = Math.hypot(dx, dy, dz), most = (on ? push : REST) * H, k = l > most ? most / l : 1; v[0] += dx * k; v[1] += dy * k; v[2] += dz * k;
     // The pack feels a wall coming and brakes, so that you never hit it hard.
     const g = gap(p, solids); if (g.d < 6) { const in1 = -(v[0] * g.n[0] + v[1] * g.n[1] + v[2] * g.n[2]), may = 0.35 + Math.max(0, g.d - BODY) * 0.95; if (in1 > may) { const c = in1 - may; v[0] += g.n[0] * c; v[1] += g.n[1] * c; v[2] += g.n[2] * c; } }
@@ -31,7 +33,7 @@ export function createFloat(solids: readonly Solid[], hatch: P3) {
     /** want: a speed to hold, for the way home; otherwise the hands say it. */
     step(dt: number, h: FloatHands, hold?: P3) {
       me.yaw += h.lookX; me.pitch = Math.max(-1.42, Math.min(1.42, me.pitch + h.lookY)); me.bump = 0; const c = Math.cos(me.pitch), s = Math.sin(me.pitch), sy = Math.sin(me.yaw), cy = Math.cos(me.yaw), up = h.up ? 1 : 0; let d: P3 = [sy * c * h.y + cy * h.x - sy * s * up, s * h.y + c * up, -cy * c * h.y + sy * h.x + cy * s * up]; const l = Math.hypot(...d), on = Math.min(1, l), top = h.run ? FAST : TOP; if (l > 1) d = [d[0] / l, d[1] / l, d[2] / l];
-      const want: P3 = hold ?? [d[0] * top, d[1] * top, d[2] * top], old: P3 = [...me.v]; wait += Math.min(dt, 0.25); while (wait >= H - 1e-9) { one(want, hold ? 1 : on > 0.04 ? 1 : 0, hold ? SHOVE : h.run ? SHOVE : PUSH); wait -= H; }
+      const want: P3 = hold ?? [d[0] * top, d[1] * top, d[2] * top], old: P3 = [...me.v]; const time = Math.min(dt, 0.25), n = steps(time, 1 / 120); if (time > 0) for (let i = 0; i < n; i++) one(want, hold ? 1 : on > 0.04 ? 1 : 0, hold ? SHOVE : h.run ? SHOVE : PUSH, time / n);
       const a: P3 = [me.v[0] - old[0], me.v[1] - old[1], me.v[2] - old[2]], q = Math.hypot(...a) / Math.max(dt, 1e-3); me.jet = Math.min(1, q / PUSH) * (on > 0.04 || hold ? 1 : 0.5); if (q > 0.05) me.way = unit(a);
     } };
 }
