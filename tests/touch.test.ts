@@ -2,12 +2,12 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { createInput } from '../src/input';
 import { assist } from '../src/sim/assist';
-import { createTouch, stickOf } from '../src/ui/touch';
+import { createTouch, flick, stickOf } from '../src/ui/touch';
 
 let input: ReturnType<typeof createInput>, root: HTMLElement, looked: [number, number][], did: string[], touch: ReturnType<typeof createTouch>;
 beforeEach(() => {
   document.body.innerHTML = ''; root = document.body.appendChild(document.createElement('div')); input = createInput(document.body); input.enabled = true; looked = []; did = [];
-  touch = createTouch(root, input, { look: (x, y) => { looked.push([x, y]); }, pause: () => { did.push('pause'); }, skip: () => { did.push('skip'); } }); touch.show('roof', { sniper: false, reload: false });
+  touch = createTouch(root, input, { look: (x, y) => { looked.push([x, y]); }, pause: () => { did.push('pause'); }, skip: () => { did.push('skip'); }, about: () => { did.push('about'); } }); touch.show('roof', { sniper: false, reload: false });
 });
 afterEach(() => { input.dispose(); });
 const send = (el: Element, type: string, id: number, x: number, y: number) => { const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y }); Object.assign(e, { pointerId: id, pointerType: 'touch' }); el.dispatchEvent(e); };
@@ -51,4 +51,13 @@ test('the helping hand slows the view over a target and leans toward it only whi
 test('the helping hand never grabs something far from the aim, behind you, or past the target', () => {
   expect(assist(0, 0, eye, [at(25), at(180)], true, 0.016)).toEqual({ yaw: 0, pitch: 0, slow: 1 }); expect(assist(0, 0, eye, [], true, 0.016)).toEqual({ yaw: 0, pitch: 0, slow: 1 });
   let yaw = 0; for (let i = 0; i < 600; i++) yaw += assist(yaw, 0, eye, [at(4)], true, 0.016).yaw; expect(yaw).toBeCloseTo(-4 * Math.PI / 180, 2);
+});
+test('a thumb that slid far away still turns back at once', () => {
+  send(root, 'pointerdown', 1, LEFT, 500); send(root, 'pointermove', 1, LEFT, 250); expect(input.read().moveZ).toBe(1); send(root, 'pointermove', 1, LEFT, 250 + 75); expect(input.read().moveZ).toBeLessThan(0);
+});
+test('a quick swipe turns further than a slow one, and a slow one stays exact', () => {
+  expect(flick(4, 16)).toBe(1); expect(flick(30, 16)).toBeGreaterThan(1.4); expect(flick(300, 16)).toBeLessThanOrEqual(2.6); expect(flick(5, 0)).toBeGreaterThanOrEqual(1); expect(flick(0, 0)).toBe(1);
+});
+test('one button turns you right round', () => {
+  const b = root.querySelector('.about')!; send(b, 'pointerdown', 4, LEFT, 200); expect(did).toEqual(['about']); expect(input.read()).toMatchObject({ moveZ: 0, fire: false });
 });

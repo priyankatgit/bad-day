@@ -49,3 +49,16 @@ test('heals only after 5 quiet seconds', () => {
 test('long, negative and invalid frames are safe', () => {
   expect(clampDt(8)).toBe(0.05); expect(clampDt(-1)).toBe(0); expect(clampDt(NaN)).toBe(0);
 });
+const push = (p: ReturnType<typeof createPlayer>, x: number, z: number, seconds: number) => { const l = Math.hypot(x, z); for (let i = 0; i < seconds * 60; i++) stepPlayer(p, { ...idle, moveX: x / l, moveZ: -z / l }, 1 / 60); };
+test('no corner of the roof holds you: any push that is not straight at the wall slides you out', () => {
+  for (const [cx, cz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) for (const [x, z] of [[1, 0], [0, 1], [1, 0.35], [0.35, 1]]) {
+    const p = createPlayer(); push(p, cx, cz, 6); const from = { ...p.pos }; push(p, cx * x, cz * z, 0.6); expect(Math.hypot(p.pos.x - from.x, p.pos.z - from.z)).toBeGreaterThan(1.2);
+  }
+});
+test('walking along a wall keeps its pace instead of sticking to it', () => {
+  const p = createPlayer(); push(p, 0, 1, 5); expect(p.pos.z).toBeCloseTo(19.5); push(p, 0.3, 1, 1); expect(p.pos.x).toBeGreaterThan(3.2); expect(p.pos.z).toBeCloseTo(19.5);
+});
+test('walking straight at a wall stays where it is', () => { const p = createPlayer(); push(p, 0, 1, 5); push(p, 0, 1, 1); expect(p.pos.x).toBeCloseTo(0); });
+test('god mode and longer life: only a share of each hit counts', () => {
+  const p = createPlayer(); damagePlayer(p, 30, 1 / 3); expect(p.hp).toBeCloseTo(90); expect(p.sinceHit).toBe(0); damagePlayer(p, 9999, 0); expect(p.hp).toBeCloseTo(90);
+});

@@ -20,7 +20,7 @@ export type FlightEvent =
   | { type: 'heliHit'; from: Vec3; amount: number } | { type: 'scrape'; pos: Vec3; hard: number } | { type: 'crashed' } | { type: 'airWave'; wave: number } | { type: 'airClear' } | { type: 'won' };
 export interface Flight {
   heli: { pos: Vec3; vel: Vec3; yaw: number; pitch: number; roll: number; nose: number; hp: number; sinceHit: number; gunIn: number; salvoIn: number; side: 1 | -1; scrapeIn: number };
-  boxes: Box[]; start: Vec3; foes: Foe[]; rockets: HomingRocket[]; bolts: Flying[]; wave: number; queue: FoeKind[]; spawnIn: number; nextId: number; phase: 'flying' | 'break' | 'dead' | 'won'; phaseLeft: number; stats: { downed: number; time: number };
+  boxes: Box[]; start: Vec3; foes: Foe[]; rockets: HomingRocket[]; bolts: Flying[]; wave: number; queue: FoeKind[]; spawnIn: number; nextId: number; phase: 'flying' | 'break' | 'dead' | 'won'; phaseLeft: number; stats: { downed: number; time: number }; /** How much of every hit counts: 0 is god mode. */ hurts: number;
 }
 type Rng = () => number;
 
@@ -29,7 +29,7 @@ export const flightAim = (yaw: number, pitch: number): Vec3 => ({ x: -Math.sin(y
 const fresh = (start: Vec3): Flight['heli'] => ({ pos: { ...start }, vel: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, roll: 0, nose: 0, hp: HELI.hp, sinceHit: 9, gunIn: 0, salvoIn: 0, side: 1, scrapeIn: 0 });
 /** Carriers are spread through the wave, not all at once. */
 function queueFor(wave: number): FoeKind[] { const w = AIR_WAVES[wave], q: FoeKind[] = Array(w.darters).fill('darter'); for (let i = 0; i < w.carriers; i++) q.splice(Math.floor(i * q.length / w.carriers), 0, 'carrier'); return q; }
-export const createFlight = (boxes: Box[], start: Vec3): Flight => ({ heli: fresh(start), boxes, start: { ...start }, foes: [], rockets: [], bolts: [], wave: 0, queue: queueFor(0), spawnIn: 1, nextId: 1, phase: 'flying', phaseLeft: 0, stats: { downed: 0, time: 0 } });
+export const createFlight = (boxes: Box[], start: Vec3): Flight => ({ heli: fresh(start), boxes, start: { ...start }, foes: [], rockets: [], bolts: [], wave: 0, queue: queueFor(0), spawnIn: 1, nextId: 1, phase: 'flying', phaseLeft: 0, stats: { downed: 0, time: 0 }, hurts: 1 });
 export function restartFlight(f: Flight, _rng: Rng = Math.random): void { f.heli = fresh(f.start); f.foes = []; f.rockets = []; f.bolts = []; f.queue = queueFor(f.wave); f.spawnIn = 1; f.phase = 'flying'; }
 
 /** Distance along a ray to the first building, or Infinity. */
@@ -44,7 +44,7 @@ export function hitBoxes(boxes: Box[], o: Vec3, d: Vec3): number {
 const inside = (boxes: Box[], p: Vec3, r = 0) => boxes.find(b => p.y < b.h + r && p.y > (b.low ?? -400) - r && Math.abs(p.x - b.x) < b.w / 2 + r && Math.abs(p.z - b.z) < b.d / 2 + r);
 
 function hurtHeli(f: Flight, amount: number, events: FlightEvent[]): void {
-  if (f.phase === 'dead' || f.phase === 'won') return; f.heli.hp = Math.max(0, f.heli.hp - amount); f.heli.sinceHit = 0; if (f.heli.hp <= 0) { f.phase = 'dead'; events.push({ type: 'crashed' }); }
+  if (f.phase === 'dead' || f.phase === 'won') return; f.heli.hp = Math.max(0, f.heli.hp - amount * f.hurts); f.heli.sinceHit = 0; if (f.heli.hp <= 0) { f.phase = 'dead'; events.push({ type: 'crashed' }); }
 }
 function fly(f: Flight, i: FlightInput, dt: number, events: FlightEvent[]): void {
   const h = f.heli, ahead = flightAim(i.yaw, i.pitch), s = Math.sin(i.yaw), c = Math.cos(i.yaw), go = i.moveZ > 0 ? HELI.speed * i.moveZ : HELI.back * i.moveZ, turn = Math.atan2(Math.sin(i.yaw - h.yaw), Math.cos(i.yaw - h.yaw)) / Math.max(dt, 1e-3);
@@ -111,7 +111,7 @@ function stepFoes(f: Flight, dt: number, events: FlightEvent[], rng: Rng): void 
 const foe = (f: Flight, kind: FoeKind, pos: Vec3, rng: Rng): Foe => ({ id: f.nextId++, kind, pos, vel: { x: 0, y: 0, z: 0 }, hp: FOES[kind].hp, fireIn: 1 + rng() * 2, spawnIn: 3, turn: rng() * 6, away: 0 });
 
 export function stepFlight(f: Flight, input: FlightInput, dt: number, rng: Rng): FlightEvent[] {
-  const events: FlightEvent[] = [], h = f.heli; if (f.phase === 'dead') return events; if (f.phase === 'won') { fly(f, input, dt, events); return events; } f.stats.time += dt;
+  const events: FlightEvent[] = [], h = f.heli; if (f.phase === 'dead') return events; if (f.phase === 'won') { fly(f, input, dt, events); return events; } f.stats.time += dt; if (!f.hurts) h.hp = HELI.hp;
   fly(f, input, dt, events); guns(f, input, dt, events, rng); stepRockets(f, dt, events); stepFoes(f, dt, events, rng);
   for (const b of [...f.bolts]) {
     b.age += dt; b.pos = add(b.pos, b.vel, dt); const hit = len(sub(b.pos, h.pos)) < BOLT.reach; if (hit) { events.push({ type: 'heliHit', from: add(b.pos, b.vel, -0.5), amount: BOLT.damage }); hurtHeli(f, BOLT.damage, events); }

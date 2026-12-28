@@ -14,8 +14,11 @@ Status: built (26 December 2026). Not yet measured on a real phone.
 
 ## Playing with thumbs
 
-- Left thumb anywhere on the left: move. Push it far: sprint.
-- Right thumb anywhere on the right: look. The fire button also steers while it is held, so one thumb does both.
+- Left thumb anywhere on the left: move. Push it to the rim: run. The stick comes along behind the thumb, so walking back is always one short move (about 55 points; it was up to 209 when the thumb had slid far).
+- Right thumb anywhere on the right: look. A quick swipe turns up to 2.6 times as far as a slow one.
+- The bent arrow turns you right round in a third of a second.
+- The roof's corners are round and walls let you glide, so no corner holds you. Measured over 43,680 walks from everywhere in every direction: 68 got stuck in a corner before, 4 now, and those push straight into it.
+- The fire button also steers while it is held, so one thumb shoots and looks.
 - Buttons: fire, jump, scope (only with the sniper), rockets and up/down when flying, pause. Tap a gun to take it.
 - A small helping hand: the view slows down over a target and leans toward it while you shoot. Touch only. Nothing shoots by itself.
 - Sideways is best. Held upright, a line says so, but nothing is blocked: some phones are locked upright.

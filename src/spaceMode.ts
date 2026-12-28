@@ -11,6 +11,7 @@ import { createWarmer } from './render/warm';
 import type { FlightInput } from './sim/flight';
 import { CRAFT, createSpace, ENDING, restartSpace, SPACE_FOES, stepSpace, type Space, type SpaceEvent } from './sim/space';
 import type { createHud } from './ui/hud';
+import { shareOf } from './sim/player';
 import type { Settings } from './ui/settings';
 
 interface Parts { renderer: THREE.WebGLRenderer; world: World; env: THREE.Texture; post: Post; sky: FlightMode; sounds: ReturnType<typeof createSounds>; hud: ReturnType<typeof createHud>; input: ReturnType<typeof createInput>; settings: Settings }
@@ -65,9 +66,9 @@ export function createSpaceMode({ renderer, world, env, post, sky, sounds, hud, 
       }
       slow = Math.max(0, slow - dt / 1.8); const worldDt = dt * (1 - 0.8 * Math.min(1, slow * 2.4)); sounds.slowMotion(slow > 0.2);
       let i: FlightInput = REST; if (pilot) { i = pilot(s, dt); input.aim(i.yaw, i.pitch); } else { const r = input.read(), p = Math.max(-1.35, Math.min(1.35, input.pitch)); if (p !== input.pitch) input.aim(input.yaw, p); i = { moveX: r.moveX, moveZ: r.moveZ, lift: (r.jump ? 1 : 0) - (r.sprint ? 1 : 0), yaw: input.yaw, pitch: p, guns: r.fire, rockets: input.scope }; }
-      if (s.phase === 'won') i = { ...i, guns: false, rockets: false }; if (s.phase !== 'dead') events = stepSpace(s, i, worldDt, Math.random);
+      if (s.phase === 'won') i = { ...i, guns: false, rockets: false }; if (s.phase !== 'dead') { s.hurts = shareOf(settings.god); events = stepSpace(s, i, worldDt, Math.random); }
       for (const x of events) {
-        if (x.type === 'shot') shake = Math.max(shake, 0.22); else if (x.type === 'salvo') shake = Math.min(1, shake + 0.4); else if (x.type === 'craftHit') { hurt = 1; shake = Math.min(1, shake + 0.55); } else if (x.type === 'bump') shake = 1;
+        if (x.type === 'shot') shake = Math.max(shake, 0.22); else if (x.type === 'salvo') shake = Math.min(1, shake + 0.4); else if (x.type === 'craftHit') { const k = settings.god ? 0.5 : 1; hurt = Math.max(hurt, k); shake = Math.min(1, shake + 0.55 * k); } else if (x.type === 'bump') shake = 1;
         else if (x.type === 'down') { const away = v.set(x.pos.x, x.pos.y, x.pos.z).distanceTo(cam.position); if (x.kind === 'darter') { shake = Math.min(1, shake + 0.5 / (1 + (away / 60) ** 2)); if (away < 36) slow = Math.max(slow, 0.4); } else { slow = 1; shake = Math.min(1, shake + 0.7); flash = settings.flashes ? 0.2 : 0; } }
         else if (x.type === 'boom') shake = Math.min(1, shake + 0.35 / (1 + (v.set(x.pos.x, x.pos.y, x.pos.z).distanceTo(cam.position) / 45) ** 2)); else if (x.type === 'lost') { over = 2.6; flash = settings.flashes ? 0.5 : 0; slow = 0; } else if (x.type === 'won') { end = 0.001; slow = 1; }
       }

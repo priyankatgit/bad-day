@@ -23,7 +23,7 @@ export type SpaceEvent =
   | { type: 'down'; id: number; kind: SpaceFoeKind; spot: number; pos: Vec3; vel: Vec3 } | { type: 'craftHit'; from: Vec3; amount: number } | { type: 'bump'; pos: Vec3; hard: number } | { type: 'lost' } | { type: 'part'; part: number } | { type: 'clear' } | { type: 'won' };
 export interface Space {
   craft: { pos: Vec3; vel: Vec3; yaw: number; pitch: number; roll: number; nose: number; hp: number; sinceHit: number; gunIn: number; salvoIn: number; side: 1 | -1; bumpIn: number };
-  foes: SpaceFoe[]; rockets: HomingRocket[]; bolts: Flying[]; flagship: Flagship | null; part: number; queue: number; spawnIn: number; nextId: number; phase: 'flying' | 'break' | 'dead' | 'won'; phaseLeft: number; stats: { downed: number; time: number };
+  foes: SpaceFoe[]; rockets: HomingRocket[]; bolts: Flying[]; flagship: Flagship | null; part: number; queue: number; spawnIn: number; nextId: number; phase: 'flying' | 'break' | 'dead' | 'won'; phaseLeft: number; stats: { downed: number; time: number }; /** How much of every hit counts: 0 is god mode. */ hurts: number;
 }
 type Rng = () => number;
 
@@ -38,7 +38,7 @@ function setPart(s: Space, rng: Rng): void {
 }
 /** How the story ends, in seconds after the last heart goes out: the great ship is gone, the door is shut, the Sun starts to climb, the last words, full light, the end. */
 export const ENDING = { pulled: 6, shut: 7.4, dawn: 9.8, word: 12.4, risen: 21, over: 26.5 };
-export function createSpace(): Space { const s: Space = { craft: fresh(), foes: [], rockets: [], bolts: [], flagship: null, part: 0, queue: 0, spawnIn: 1, nextId: 1, phase: 'flying', phaseLeft: 0, stats: { downed: 0, time: 0 } }; setPart(s, Math.random); return s; }
+export function createSpace(): Space { const s: Space = { craft: fresh(), foes: [], rockets: [], bolts: [], flagship: null, part: 0, queue: 0, spawnIn: 1, nextId: 1, phase: 'flying', phaseLeft: 0, stats: { downed: 0, time: 0 }, hurts: 1 }; setPart(s, Math.random); return s; }
 /** The same part once more. After a death, whatever was already broken stays broken: losing should not cost you what you did. */
 export function restartSpace(s: Space, rng: Rng = Math.random): void {
   const kept = s.phase === 'dead' ? s.foes : null, left = s.queue + s.foes.length;
@@ -47,7 +47,7 @@ export function restartSpace(s: Space, rng: Rng = Math.random): void {
   s.foes = s.foes.filter(c => { const was = kept.find(k => k.kind === c.kind && k.spot === c.spot); if (was) c.hp = Math.max(1, was.hp); return !!was; });
 }
 
-function hurt(s: Space, amount: number, events: SpaceEvent[]): void { if (s.phase === 'dead' || s.phase === 'won') return; const h = s.craft; h.hp = Math.max(0, h.hp - amount); h.sinceHit = 0; if (h.hp <= 0) { s.phase = 'dead'; events.push({ type: 'lost' }); } }
+function hurt(s: Space, amount: number, events: SpaceEvent[]): void { if (s.phase === 'dead' || s.phase === 'won') return; const h = s.craft; h.hp = Math.max(0, h.hp - amount * s.hurts); h.sinceHit = 0; if (h.hp <= 0) { s.phase = 'dead'; events.push({ type: 'lost' }); } }
 function fly(s: Space, i: FlightInput, dt: number, events: SpaceEvent[]): void {
   const h = s.craft, ahead = flightAim(i.yaw, i.pitch), n = Math.sin(i.yaw), c = Math.cos(i.yaw), go = i.moveZ >= 0 ? CRAFT.drift + (CRAFT.thrust - CRAFT.drift) * i.moveZ : CRAFT.drift + (CRAFT.drift - CRAFT.brake) * i.moveZ, turn = Math.atan2(Math.sin(i.yaw - h.yaw), Math.cos(i.yaw - h.yaw)) / Math.max(dt, 1e-3);
   toward(h.vel, { x: ahead.x * go + c * i.moveX * CRAFT.slide, y: ahead.y * go + i.lift * CRAFT.lift, z: ahead.z * go - n * i.moveX * CRAFT.slide }, 1 - Math.exp(-dt * CRAFT.grip));
@@ -101,7 +101,7 @@ function stepFoes(s: Space, dt: number, events: SpaceEvent[], rng: Rng): void {
 }
 
 export function stepSpace(s: Space, input: FlightInput, dt: number, rng: Rng): SpaceEvent[] {
-  const events: SpaceEvent[] = [], h = s.craft; if (s.phase === 'dead') return events; if (s.phase !== 'won') s.stats.time += dt;
+  const events: SpaceEvent[] = [], h = s.craft; if (s.phase === 'dead') return events; if (s.phase !== 'won') s.stats.time += dt; if (!s.hurts) h.hp = CRAFT.hp;
   fly(s, input, dt, events); guns(s, input, dt, events, rng); stepRockets(s, dt, events); stepFoes(s, dt, events, rng);
   for (const b of [...s.bolts]) { b.age += dt; b.pos = add(b.pos, b.vel, dt); const hit = len(sub(b.pos, h.pos)) < ORB.reach; if (hit) { events.push({ type: 'craftHit', from: add(b.pos, b.vel, -0.5), amount: ORB.damage }); hurt(s, ORB.damage, events); } if (hit || b.age > ORB.seconds) s.bolts.splice(s.bolts.indexOf(b), 1); }
   const fall = (c: SpaceFoe) => { s.foes.splice(s.foes.indexOf(c), 1); s.stats.downed++; events.push({ type: 'down', id: c.id, kind: c.kind, spot: c.spot, pos: { ...c.pos }, vel: { ...c.vel } }); }; for (const c of [...s.foes]) if (c.hp <= 0) fall(c);

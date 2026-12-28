@@ -24,6 +24,8 @@ export interface Game {
   shells: Shell[]; holes: Hole[]; nextId: number; sinceLongKill: number; stats: Stats;
   /** Guns never stop to reload. On unless the player asks for reloading. */
   fullAmmo: boolean;
+  /** How much of every hit counts. 1 is the full rule, 0 is god mode: you feel it, but it takes nothing. */
+  hurts: number;
   /** Waves without end, beside the story. */
   overtime: boolean;
 }
@@ -63,7 +65,7 @@ const freshGuns = (): Record<GunId, Weapon> => Object.fromEntries(GUN_ORDER.map(
 export function createGame(rng: Rng = Math.random, overtime = false): Game {
   const g: Game = {
     phase: 'fighting', phaseLeft: 0, wave: 0, queue: [], spawnIn: 0, player: createPlayer(), guns: freshGuns(), current: 'shotgun',
-    switchLeft: 0, creatures: [], boss: null, shells: [], holes: [], nextId: 1, sinceLongKill: Infinity, fullAmmo: true, overtime,
+    switchLeft: 0, creatures: [], boss: null, shells: [], holes: [], nextId: 1, sinceLongKill: Infinity, fullAmmo: true, hurts: 1, overtime,
     stats: { shots: 0, kills: 0, damage: 0, weakHits: 0, thrown: 0, longest: 0, time: 0 },
   };
   fillQueue(g, rng);
@@ -209,7 +211,7 @@ function moveCreatures(g: Game, input: Input, dt: number, events: GameEvent[], r
     c.attackIn = Math.max(0, c.attackIn - dt);
     if (s.damage && !c.frozen && range < s.attackRange && p.pos.y < 1.2 && c.attackIn < 1e-9) {
       c.attackIn = s.attackInterval;
-      damagePlayer(p, s.damage);
+      damagePlayer(p, s.damage, g.hurts);
       events.push({ type: 'playerHit', from: { ...c.pos }, amount: s.damage });
     }
     if (c.kind === 'screamer') {
@@ -245,7 +247,7 @@ export function stepGame(g: Game, input: Input, dt: number, rng: Rng): GameEvent
   if (g.phase === 'dead' || g.phase === 'won') return [];
   const events: GameEvent[] = [];
   g.stats.time += dt; g.sinceLongKill += dt;
-  stepPlayer(g.player, input, dt);
+  stepPlayer(g.player, input, dt); if (!g.hurts) g.player.hp = 100;
 
   g.switchLeft = Math.max(0, g.switchLeft - dt);
   if (input.gun && input.gun !== g.current) { g.current = input.gun; g.switchLeft = SWITCH_TIME; events.push({ type: 'switched', gun: g.current }); }
