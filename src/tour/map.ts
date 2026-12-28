@@ -3,8 +3,8 @@ import type { WorldId } from './worlds';
 export type V3 = [number, number, number];
 /** One million-kilometre step: from the Earth to the Sun. Light: kilometres a second. */
 export const AU = 149597871, LIGHT = 299792.458;
-export type RegionId = 'home' | 'trappist' | 'cancri' | 'andromeda' | 'whirlpool' | 'sombrero' | 'cartwheel' | 'pillars' | 'hole';
-export type PlaceId = 'sun' | 'wormhole' | 'pillars' | 'hole' | 'redsun' | 'yellowsun' | WorldId;
+export type RegionId = 'home' | 'trappist' | 'cancri' | 'wasp' | 'andromeda' | 'whirlpool' | 'sombrero' | 'cartwheel' | 'pillars' | 'hole';
+export type PlaceId = 'sun' | 'wormhole' | 'pillars' | 'hole' | 'redsun' | 'yellowsun' | 'whitesun' | WorldId;
 export type Group = 'solar' | 'suns' | 'wonders' | 'galaxies';
 export interface Place {
   id: PlaceId; name: string; where: string; group: Group; region: RegionId; world?: WorldId; kind: 'world' | 'star' | 'wonder';
@@ -29,6 +29,8 @@ export const PLACES: Place[] = [
   { id: 'redsun', name: 'TRAPPIST-1', where: 'A small red sun with seven planets', group: 'suns', region: 'trappist', kind: 'star', km: 82900, r: 5, far: '41 light-years', ly: 40.7 },
   { id: 'cancri', name: '55 Cancri e', where: 'A world of lava', group: 'suns', region: 'cancri', world: 'cancri', kind: 'world', km: 11945, r: size(11945), far: '41 light-years', ly: 41 },
   { id: 'yellowsun', name: '55 Cancri', where: 'A sun like ours, very close', group: 'suns', region: 'cancri', kind: 'star', km: 656000, r: 9, far: '41 light-years', ly: 41 },
+  { id: 'wasp', name: 'WASP-17 b', where: 'Crystals of quartz in the clouds', group: 'suns', region: 'wasp', world: 'wasp', kind: 'world', km: 131083, r: size(131083), far: '1,300 light-years', ly: 1300 },
+  { id: 'whitesun', name: 'WASP-17', where: 'A star hotter than ours', group: 'suns', region: 'wasp', kind: 'star', km: 1043000, r: 10, far: '1,300 light-years', ly: 1300 },
   { id: 'wormhole', name: 'The wormhole', where: 'The door to other galaxies. Imagined', group: 'wonders', region: 'home', kind: 'wonder', km: 2000, r: 3, far: 'Beyond Neptune' },
   { id: 'pillars', name: 'The Pillars', where: 'Where new stars are born', group: 'wonders', region: 'pillars', kind: 'wonder', km: 0, r: 1, far: '7,000 light-years', ly: 7000 },
   { id: 'hole', name: 'The black hole', where: 'Circle it. Then fall in', group: 'wonders', region: 'hole', kind: 'wonder', km: 0, r: 1, far: '1,500 light-years', ly: 1500 },
@@ -37,7 +39,7 @@ export const PLACES: Place[] = [
 ];
 export const PLACE = Object.fromEntries(PLACES.map(p => [p.id, p])) as Record<PlaceId, Place>;
 export const REGIONS: Record<RegionId, { name: string; /** Reached through the wormhole. */ worm: boolean; /** Colour and size of its star. */ sun: [number, number, number]; galaxy?: 'andromeda' | 'whirlpool' | 'sombrero' | 'cartwheel'; title: string; sub: string }> = {
-  home: { name: 'Our solar system', worm: false, sun: [1, 0.95, 0.86], title: 'The solar system', sub: 'The planets stand where they really stand today' }, trappist: { name: 'TRAPPIST-1', worm: false, sun: [1, 0.42, 0.18], title: 'TRAPPIST-1', sub: '41 light-years from home' }, cancri: { name: '55 Cancri', worm: false, sun: [1, 0.88, 0.66], title: '55 Cancri', sub: '41 light-years from home' },
+  home: { name: 'Our solar system', worm: false, sun: [1, 0.95, 0.86], title: 'The solar system', sub: 'The planets stand where they really stand today' }, trappist: { name: 'TRAPPIST-1', worm: false, sun: [1, 0.42, 0.18], title: 'TRAPPIST-1', sub: '41 light-years from home' }, cancri: { name: '55 Cancri', worm: false, sun: [1, 0.88, 0.66], title: '55 Cancri', sub: '41 light-years from home' }, wasp: { name: 'WASP-17', worm: false, sun: [1, 0.96, 0.9], title: 'WASP-17', sub: '1,300 light-years from home' },
   andromeda: { name: 'Andromeda', worm: true, sun: [1, 0.76, 0.5], galaxy: 'andromeda', title: 'Andromeda', sub: '2.5 million light-years from home' }, whirlpool: { name: 'The Whirlpool', worm: true, sun: [0.86, 0.92, 1], galaxy: 'whirlpool', title: 'The Whirlpool', sub: '31 million light-years from home' }, sombrero: { name: 'The Sombrero', worm: true, sun: [1, 0.82, 0.64], galaxy: 'sombrero', title: 'The Sombrero', sub: '28 million light-years from home' }, cartwheel: { name: 'The Cartwheel', worm: true, sun: [0.8, 0.88, 1], galaxy: 'cartwheel', title: 'The Cartwheel', sub: '500 million light-years from home' },
   pillars: { name: 'The Pillars', worm: false, sun: [1, 0.9, 0.8], title: 'The Pillars of Creation', sub: '7,000 light-years from home' }, hole: { name: 'The black hole', worm: false, sun: [1, 0.7, 0.4], title: 'A black hole', sub: 'The nearest one we know is 1,500 light-years away' },
 };
@@ -62,7 +64,7 @@ export function placesFor(region: RegionId, day: Date): Spot[] {
     for (const p of list) { const o = ORBITS[p.id]; if (p.id === 'sun') out.push({ ...p, at: [0, 0, 0] }); else if (p.id === 'wormhole') { const a = (longitude('neptune', day) - 38) * rad, d = squeeze(34); out.push({ ...p, at: [Math.cos(a) * d, 9, -Math.sin(a) * d] }); } else if (o) out.push({ ...p, at: far(p.id, o[0], day) }); }
     for (const p of list) if (p.of) { const m = find(p.of); out.push({ ...p, at: [m.at[0] + Math.cos(p.angle!) * p.out!, m.at[1] + p.out! * 0.09, m.at[2] - Math.sin(p.angle!) * p.out!] }); } return out;
   }
-  for (const p of list) out.push({ ...p, at: p.kind === 'star' ? [0, 0, 0] : region === 'cancri' ? [22, 0.6, 9] : region === 'trappist' ? [17, 0.4, -14] : [15, 1, 12] }); return out;
+  for (const p of list) out.push({ ...p, at: p.kind === 'star' ? [0, 0, 0] : region === 'cancri' ? [22, 0.6, 9] : region === 'wasp' ? [33, 0.8, -12] : region === 'trappist' ? [17, 0.4, -14] : [15, 1, 12] }); return out;
 }
 const gap = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), real = (p: V3): V3 => { const d = Math.hypot(...p) || 1e-9, k = unsqueeze(d) / d; return [p[0] * k, p[1] * k, p[2] * k]; };
 const soft = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };

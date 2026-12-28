@@ -2,12 +2,12 @@ import type { PlaceId } from './map';
 import type { Hands, Phase } from './visit';
 
 /** The whole tour in one order: outwards from the Sun, then other suns, the wonders, the other galaxies, and home. */
-export const ROUTE: PlaceId[] = ['moon', 'sun', 'mercury', 'venus', 'mars', 'jupiter', 'io', 'europa', 'saturn', 'titan', 'enceladus', 'uranus', 'neptune', 'pluto', 'trappist', 'cancri', 'pillars', 'hole', 'amber', 'coral', 'mirror', 'ember', 'earth'];
+export const ROUTE: PlaceId[] = ['moon', 'sun', 'mercury', 'venus', 'mars', 'jupiter', 'io', 'europa', 'saturn', 'titan', 'enceladus', 'uranus', 'neptune', 'pluto', 'trappist', 'cancri', 'wasp', 'pillars', 'hole', 'amber', 'coral', 'mirror', 'ember', 'earth'];
 export interface Seen { stage: 'space' | 'visit' | 'pillars' | 'hole' | 'other'; /** Where the ship is now. */ place: PlaceId | null; phase: Phase | null; /** Seconds since this began. */ t: number; arrived: boolean; /** Something is going on that has to finish by itself. */ busy: boolean }
 export interface Wish { hands: Partial<Hands>; go: boolean; travel?: PlaceId; view: boolean; over: boolean }
 /** Flies the tour while you lean back. It only says what hands would do; the ship does the rest. */
 export function createAuto(route: PlaceId[] = ROUTE) {
-  let i = 0, sent: PlaceId | null = null, did = '', viewed = 0; const once = (k: string) => { if (did === k) return false; did = k; return true; };
+  let i = 0, sent: PlaceId | null = null, did = '', viewed = 0, sunk = false; const once = (k: string) => { if (did === k) return false; did = k; return true; };
   return {
     get next(): PlaceId | null { return route[i] ?? null; },
     /** The player went somewhere on their own: carry on from there. */ skip(to: PlaceId) { const k = route.indexOf(to); if (k >= 0) { i = k; sent = to; did = ''; } },
@@ -15,10 +15,10 @@ export function createAuto(route: PlaceId[] = ROUTE) {
     step(_dt: number, s: Seen): Wish {
       const w: Wish = { hands: {}, go: false, view: false, over: false }, id = route[i]; if (!id) { w.over = true; return w; } if (s.busy || s.stage === 'other') return w; const leave = () => { i++; sent = null; did = ''; };
       if (s.stage === 'visit') {
-        if (s.phase === 'fall') { if (s.t > 1) viewed = 0; return w; }
+        if (s.phase === 'fall') { if (s.t > 1) { viewed = 0; sunk = false; } return w; }
         if (s.phase === 'walk') {
           // A few steps, a long look, a jump, and back.
-          const t = s.t, h = w.hands; if (t > 3 && t < 13) h.y = 0.75; if (t > 4 && t < 9) h.lookX = 0.0035; if (t > 13 && t < 19) { h.lookX = 0.006; h.lookY = t < 16 ? 0.0022 : -0.0022; } if (t > 20 && t < 30) { h.y = 0.9; h.lookX = -0.002; } h.jump = (t > 21 && t < 21.3) || (t > 25 && t < 25.3); if ((t > 12 && viewed === 0) || (t > 31 && viewed === 1)) { viewed++; w.view = true; } if (t > 36 && once('lift')) { if (i === route.length - 1) { w.over = true; return w; } w.go = true; leave(); }
+          const t = s.t, h = w.hands; if (t > 3 && t < 13) h.y = 0.75; if (t > 4 && t < 9) h.lookX = 0.0035; if (t > 13 && t < 19) { h.lookX = 0.006; h.lookY = t < 16 ? 0.0022 : -0.0022; } if (t > 20 && t < 30) { h.y = 0.9; h.lookX = -0.002; } h.jump = (t > 21 && t < 21.3) || (t > 25 && t < 25.3); if ((t > 12 && viewed === 0) || (t > 31 && viewed === 1)) { viewed++; w.view = true; } /* On Jupiter the deck sinks as far as it can, and there is time to stand there. */ const deep = id === 'jupiter'; if (deep && t > 32 && t < 32.6 && !sunk) { sunk = true; h.deeper = true; } if (t > (deep ? 108 : 36) && once('lift')) { if (i === route.length - 1) { w.over = true; return w; } w.go = true; leave(); }
         } return w;
       }
       if (s.stage === 'pillars') { if (s.t > 30) { leave(); return this.step(0, { ...s, stage: 'space', t: 9, arrived: false, place: null }); } return w; }

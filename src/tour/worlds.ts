@@ -1,6 +1,6 @@
 /** Every world of the tour, one row each. Numbers were checked at the sources named in docs/design/space-tour.md on 28 December 2026. */
 export type RGB = [number, number, number];
-export type WorldId = 'moon' | 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'io' | 'europa' | 'saturn' | 'titan' | 'enceladus' | 'uranus' | 'neptune' | 'pluto' | 'trappist' | 'cancri' | 'amber' | 'coral' | 'mirror' | 'ember';
+export type WorldId = 'moon' | 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'io' | 'europa' | 'saturn' | 'titan' | 'enceladus' | 'uranus' | 'neptune' | 'pluto' | 'trappist' | 'cancri' | 'wasp' | 'amber' | 'coral' | 'mirror' | 'ember';
 /** What the fall through the air throws at you. */
 export type Trouble = 'heat' | 'cloud' | 'gust' | 'thin' | 'crush' | 'haze' | 'silence' | 'ice' | 'ash' | 'bolt' | 'engine';
 /** From and to are parts of the whole fall, 0 at the black sky and 1 on the ground. */
@@ -191,6 +191,15 @@ export const WORLDS: Record<WorldId, World> = {
     bodies: [], entry: { from: 130, seconds: 62, speed: 60000, engine: 'Everything below you is melted rock', beats: [{ kind: 'heat', from: 0.1, to: 0.5, power: 1, line: 'Below: an ocean of lava, 1,540 °C.' }, { kind: 'gust', from: 0.4, to: 0.85, power: 0.8, line: 'Hot air rises. It pushes back.' }, { kind: 'ash', from: 0.55, to: 0.85, power: 0.6 }] },
     facts: ['This planet is real. 41 light-years from home.', 'A year here lasts less than one day.', 'Its sun is sixty times as wide in the sky as ours.', 'Rock is a sea here. You stand on the crust that floats on it.', 'You would weigh more than twice as much.'],
     hello: 'Stay on the dark parts.',
+  },
+  wasp: {
+    id: 'wasp', name: 'WASP-17 b', where: 'Crystals in the clouds', ground: false, imagined: 'The planet and its crystals are real. This view is imagined from what is known', g: 3.6, bar: 0.001, temp: [1500, 1500], radius: 131083, day: 0, dayText: 'none: the sun never moves', gas: 'Hydrogen, helium and sand',
+    light: { up: 8, round: 66, color: [1, 0.95, 0.88], size: sunSize(0.0515, 1.5), fill: [0.36, 0.2, 0.17], expo: 0.86 }, air: { h: 27000, hm: 17000, ray: [0.03, 0.05, 0.125], mie: [0.03, 0.023, 0.02], eat: [0.004, 0.018, 0.03], g: 0.68, soft: [0.12, 0.045, 0.05] },
+    cloud: { lo: -26000, hi: 7500, cover: 0.5, thick: 1.05, scale: 14500, lit: [1.42, 1.22, 1.08], shade: [0.62, 0.125, 0.045], tower: 1 }, stars: 0.25, weather: { kind: 'crystals', amount: 2.2, wind: 0.5, color: [2.6, 2.5, 2.35] },
+    skin: skin({ a: [0.72, 0.5, 0.42], b: [0.6, 0.38, 0.3], steep: [0.4, 0.2, 0.15], low: [0.5, 0.1, 0.03], rock: [0.5, 0.4, 0.36] }), bodies: [],
+    entry: { from: 300, seconds: 68, speed: 78000, engine: 'There is no ground. A balloon will hold you', beats: [{ kind: 'heat', from: 0.1, to: 0.42, power: 0.9, line: 'The air alone is 1,500 °C hot.' }, { kind: 'ice', from: 0.42, to: 0.74, power: 0.9, line: 'Clouds of quartz. Every grain is a crystal.' }, { kind: 'gust', from: 0.4, to: 0.9, power: 0.9, line: 'Winds of thousands of km/h, perhaps.' }] },
+    facts: ['This planet is real. 1,300 light-years from home.', 'The shimmer is quartz, the crystal that sand is made of.', 'The Webb telescope found it in these clouds in 2023.', 'They grow in the air itself. Real ones are far too small to see.', 'So these on the rail are imagined. But the shape is right: six sides.', 'It never turns away from its sun. You float where day meets night.', 'Seven Jupiters would fit in, but it has only about half the mass of one.'],
+    hello: 'A sky full of crystals. Go and look at the rail.',
   },
   amber: {
     id: 'amber', name: 'Amber', where: 'In the Andromeda galaxy', ground: true, imagined: 'Imagined. Nobody has seen a planet in another galaxy', g: 5.2, bar: 0.5, temp: [-20, 38], radius: 5100, day: 31, gas: 'Imagined',
