@@ -27,6 +27,8 @@ const jobs: { for: THREE.Texture; run(): void }[] = [];
 /** Heavy painting waits its turn, one piece at a time, so the menu keeps moving. `picture` may be used at once: it is only empty until then. */
 export const later = (picture: THREE.Texture, run: () => void): void => { jobs.push({ for: picture, run }); };
 export const waiting = (): boolean => jobs.length > 0;
+/** How many pictures are still to be painted. */
+export const left = (): number => jobs.length;
 export const paintNext = (): void => jobs.shift()?.run();
 /** Pictures nobody will look at any more need not be painted. */
 export const forget = (gone: (t: THREE.Texture) => boolean): void => { for (let i = jobs.length - 1; i >= 0; i--) if (gone(jobs[i].for)) jobs.splice(i, 1); };

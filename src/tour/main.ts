@@ -1,0 +1,86 @@
+import * as THREE from 'three';
+import { fitPaint, left } from '../cinema/bake';
+import { clampDt } from '../loop';
+import { createPost } from '../render/post';
+import { createSharp } from '../render/sharp';
+import { loadSettings, saveSettings, type Settings } from '../ui/settings';
+import { createBodies } from './bodies';
+import { createChart } from './chart';
+import { createHands } from './hands';
+import { createHud } from './hud';
+import { createJourney, type Press } from './journey';
+import type { PlaceId } from './map';
+import { createShip } from './ship';
+import { createSound } from './sound';
+import { createSuit } from './suit';
+import './tour.css';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+/** Back to the city: the page starts again without the tour in its address. */
+const home = () => { history.replaceState(null, '', location.pathname + location.search); location.reload(); };
+
+/** The space tour has the whole page, and the whole memory of a phone, for itself. */
+function start(): void {
+  document.title = 'BAD DAY: THE SPACE TOUR'; for (const id of ['hud', 'film', 'touch', 'menu', 'lens']) $(id).hidden = true;
+  const canvas = $<HTMLCanvasElement>('view'), r = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false, stencil: false }), gl = r.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'), chip = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), weak = /intel|swiftshader|basic render/i.test(chip), pocket = matchMedia('(pointer: coarse)').matches; fitPaint(r, pocket);
+  const settings = loadSettings(), sound = createSound(settings), post = createPost(r, new THREE.Scene(), new THREE.PerspectiveCamera(), weak ? 0 : 2), layer = (name: string) => { const d = document.createElement('div'); d.id = name; document.body.append(d); return d; };
+  const hudRoot = layer('tour'), chartRoot = layer('chart'), board = layer('board'); board.className = 'board'; hudRoot.classList.add('idle');
+  let mode: 'title' | 'play' | 'map' | 'paused' = 'title', thumbs = pocket, thumbsWere = false, ready = false, awake = false, lamp: { release(): Promise<void> } | null = null, manual = false, settled = false, most = 1, free = true, hush = 0;
+  const kit = { ship: createShip(), suit: createSuit(), bodies: createBodies(r), small: pocket, shake: () => (settings.shake ? 1 : 0), flashes: () => settings.flashes }, hud = createHud(hudRoot, 9);
+  const journey = createJourney(r, post, kit, { title: (a, b) => hud.title(a, b), map: t => openMap(t) }), hands = createHands(hud.glass, { map: () => openMap(), auto: () => journey.auto(!journey.leaning), pause: () => pause(), sensitivity: () => settings.sensitivity });
+  hudRoot.className = 'tour idle'; const chart = createChart(chartRoot, { go: id => { shut(); if (journey.leaning) journey.auto(false); journey.travel(id); }, close: () => shut(), way: id => journey.pick(id) });
+
+  const byThumb = (on: boolean) => { thumbs = on; hands.thumbs = on; document.body.classList.toggle('touch', on); }; byThumb(pocket);
+  const wide = () => { if (!document.fullscreenElement && !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) void document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => (screen.orientation as unknown as { lock?(o: string): Promise<void> }).lock?.('landscape')).catch(() => {}); };
+  /** Leaning back needs no touch, so the screen must not fall asleep. */
+  const stayAwake = (on: boolean) => { if (awake === on) return; awake = on; const drop = () => { void lamp?.release().catch(() => {}); lamp = null; }; if (!on) drop(); else void (navigator as { wakeLock?: { request(t: 'screen'): Promise<{ release(): Promise<void> }> } }).wakeLock?.request('screen').then(l => { lamp = l; if (!awake) drop(); }).catch(() => {}); };
+  const grab = async () => { if (thumbs) { wide(); return; } if (document.pointerLockElement) return; try { await canvas.requestPointerLock(); } catch { /* It also works without: keys, and dragging with the mouse. */ } };
+  const play = () => { sound.unlock(); sound.hold(false); mode = 'play'; board.hidden = true; hudRoot.classList.remove('idle'); hands.enabled = true; stayAwake(true); void grab(); };
+  const openMap = (tab?: 'galaxies' | 'solar') => { if (mode !== 'play' || journey.stage === 'pad' || journey.stage === 'launch' || journey.stage === 'worm' || journey.stage === 'leap') return; mode = 'map'; hands.enabled = false; hudRoot.classList.add('idle'); chart.show(journey.show.place, journey.show.region, tab); if (document.pointerLockElement) document.exitPointerLock(); };
+  const shut = () => { if (mode !== 'map') return; chart.hide(); play(); };
+  const RANGE: [keyof Settings, string, number, number][] = [['volume', 'Volume', 0, 1], ['music', 'Music', 0, 1], ['sensitivity', 'Look speed', 0.2, 3]], TICK: [keyof Settings, string][] = [['shake', 'Screen shake'], ['flashes', 'Bright flashes']];
+  const pause = () => {
+    if (mode !== 'play' && mode !== 'map') return; chart.hide(); mode = 'paused'; hands.enabled = false; hudRoot.classList.add('idle'); stayAwake(false); sound.hold(true); if (document.pointerLockElement) document.exitPointerLock();
+    board.innerHTML = `<h1>Paused</h1><p>Take your time. The stars will wait.</p><div class="buttons"><button class="main" data-to="play">Resume</button>${journey.stage === 'space' || journey.stage === 'visit' ? `<button data-to="map">Star map</button><button data-to="auto">${journey.leaning ? 'I fly myself' : 'Lean back'}</button>` : ''}<button data-to="again">Start again</button><button data-to="home">Back to Bad Day</button></div>
+      <fieldset>${RANGE.map(([k, n, a, b]) => `<label>${n}<input type="range" name="${k}" min="${a}" max="${b}" step="0.05"></label>`).join('')}${TICK.map(([k, n]) => `<label>${n}<input type="checkbox" name="${k}"></label>`).join('')}${thumbs ? '<label>Move the phone to look<input type="checkbox" name="tilt"></label>' : ''}</fieldset>`; board.hidden = false;
+    board.querySelectorAll<HTMLInputElement>('input').forEach(i => { if (i.name === 'tilt') { i.checked = hands.tilt; i.addEventListener('change', () => void hands.setTilt(i.checked).then(v => { i.checked = v; })); return; } const k = i.name as keyof Settings, box = i.type === 'checkbox'; if (box) i.checked = settings[k] as boolean; else i.value = String(settings[k]); i.addEventListener('input', () => { Object.assign(settings, { [k]: box ? i.checked : Number(i.value) }); saveSettings(settings); }); }); board.querySelector<HTMLElement>('.main')?.focus({ preventScroll: true });
+  };
+  const title = () => { board.innerHTML = `<h1>The Space<br>Tour</h1><p>One rocket. Twenty worlds. Four other galaxies. Everything is open and nothing can go wrong. You are the astronaut.</p><div class="buttons"><button class="main" data-to="launch" disabled>Fuelling</button><button data-to="space" disabled>Skip the launch</button><button data-to="lean" disabled>Lean back and watch</button><button data-to="home">Back to Bad Day</button></div><small>${thumbs ? 'Best with headphones, and with the phone held sideways.' : 'Best in the dark, with headphones.'}</small>`; board.hidden = false; }; title();
+  board.addEventListener('click', e => { const b = (e.target as Element).closest<HTMLButtonElement>('button'); if (!b || b.disabled) return; const to = b.dataset.to; if (to === 'home') home(); else if (to === 'again') location.reload(); else if (to === 'play') play(); else if (to === 'map') { play(); openMap(); } else if (to === 'auto') { journey.auto(!journey.leaning); play(); } else if (to === 'launch' || to === 'space' || to === 'lean') { play(); journey.start(to === 'space' ? 'space' : 'pad'); journey.auto(to === 'lean'); } });
+  hudRoot.addEventListener('pointerdown', e => { const b = (e.target as Element).closest<HTMLElement>('[data-do]'); if (!b) return; e.preventDefault(); const d = b.dataset.do!; if (d === 'jump' || d === 'hurry') { b.classList.add('down'); hands.hold(d, true); const up = () => { b.classList.remove('down'); hands.hold(d, false); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); }; addEventListener('pointerup', up); addEventListener('pointercancel', up); } else hands.want(d as Parameters<typeof hands.want>[0]); });
+  document.addEventListener('gesturestart', e => e.preventDefault()); addEventListener('pointerup', e => { if (e.pointerType === 'touch' && mode === 'play') sound.unlock(); }); addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !thumbs) byThumb(true); }, true);
+  addEventListener('keydown', e => { if (mode === 'map') { e.preventDefault(); if (e.code === 'Escape' || e.code === 'KeyM' || e.code === 'Tab') shut(); else chart.key(e.code); } });
+  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { free = false; return; } if (!free) { free = true; if (mode === 'play' && !manual) pause(); } });
+  document.addEventListener('fullscreenchange', () => { if (thumbs && !document.fullscreenElement && mode === 'play') pause(); }); addEventListener('blur', () => { if (!manual && mode === 'play') pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && !manual) pause(); });
+  canvas.addEventListener('click', () => { if (mode === 'play' && !thumbs) void grab(); });
+
+  const sharp = pocket ? createSharp(Math.min(devicePixelRatio, 1.5), 0.8) : createSharp(weak ? 0.8 : 1, 0.6), resize = () => post.resize(innerWidth, innerHeight, sharp.scale); addEventListener('resize', resize); resize();
+  const none: Press = { x: 0, y: 0, lookX: 0, lookY: 0, run: false, jump: false, go: false, view: false }; let boltWas = 0;
+  // On the first screen the rocket stands to the right of the words, and slides into the middle as you start.
+  let aside = 1; const shift = (dt: number) => { if (mode !== 'title') aside = Math.max(0, aside - dt / 3); if (aside > 0 && journey.launch) { const k = aside * aside * (3 - 2 * aside), w = innerWidth, h = innerHeight; if (w > h) journey.launch.cam.setViewOffset(w, h, -w * 0.2 * k, 0, w, h); } else if (journey.launch?.cam.view) journey.launch.cam.clearViewOffset(); };
+  /** One picture. */
+  function frame(raw: number, own?: Partial<Press>, draw = true): void {
+    const dt = clampDt(raw); if (mode === 'paused') { post.render(raw); return; } const s = journey.show, afoot = s.stage === 'visit' && (s.phase === 'walk' || s.phase === 'out'), p = own ? { ...none, ...own } : mode === 'play' ? hands.read(dt, afoot) : none; if (thumbs !== thumbsWere) thumbsWere = thumbs;
+    journey.frame(dt, p, innerHeight * sharp.scale, innerWidth / innerHeight); shift(dt); if (draw) { post.view(journey.scene, journey.cam); post.render(dt); } if (mode !== 'title') { hud.update(s, dt, thumbs); hudRoot.classList.toggle('launching', s.stage === 'launch'); hudRoot.classList.toggle('free', !thumbs && free); } hush += dt; if (mode !== 'title') sound.update(s, dt);
+    // The bang of a parting rocket goes through the hand too.
+    if (thumbs && settings.shake && s.heard.bolt > 0.3 && boltWas <= 0.3 && s.stage === 'launch') navigator.vibrate?.(60); boltWas = s.heard.bolt;
+  }
+  let last = performance.now(); const times: number[] = [];
+  const loop = (now: number) => { requestAnimationFrame(loop); const ms = now - last; last = now; if (manual) return; if (ms < 200 && mode !== 'paused') { times.push(ms); if (times.length > 1200) times.shift(); if (settled && sharp.frame(ms)) resize(); } if (journey.busy && mode === 'title') kit.bodies.paint(); else if (journey.busy && journey.stage !== 'launch') kit.bodies.paint(); frame(ms / 1000); };
+  requestAnimationFrame(loop);
+  // While you read, the planets are painted and everything is shown to the graphics chip once.
+  void (async () => {
+    const b = board.querySelector<HTMLButtonElement>('.main')!; most = Math.max(1, left()); while (journey.busy || !journey.ready) { most = Math.max(most, left()); b.textContent = `Fuelling ${Math.round(100 * (1 - left() / most) * 0.94)}%`; if (document.hidden) kit.bodies.paint(); await new Promise(q => setTimeout(q, 40)); }
+    b.textContent = 'Fuelling 96%'; await journey.warm(); ready = true; for (const x of board.querySelectorAll<HTMLButtonElement>('button:disabled')) x.disabled = false; b.textContent = 'Launch'; if (!thumbs) b.focus({ preventScroll: true }); setTimeout(() => { settled = true; }, 800);
+  })();
+
+  if (import.meta.env.DEV) { const api = {
+    journey, hud, sound, settings, hands, chart, post, renderer: r, times, get mode() { return mode; }, get ready() { return ready; }, get scale() { return sharp.scale; }, chip, info: () => r.info, openMap, shut, pause,
+    /** Holds the clock, so time only runs when asked. */ hold(on: boolean) { manual = on; }, begin(from: 'pad' | 'space', lean = false) { manual = true; mode = 'play'; board.hidden = true; hudRoot.classList.remove('idle'); journey.start(from); journey.auto(lean); },
+    /** Runs some seconds with chosen hands; what is pressed counts once. */
+    async run(seconds: number, own: Partial<Press> = {}, rate = 20) { manual = true; const n = Math.max(1, Math.round(seconds * rate)); for (let i = 0; i < n; i++) { if (journey.busy) kit.bodies.paint(); frame(1 / rate, i ? { ...own, go: false, view: false, faster: false, slower: false, skip: false } : own, i > n - 4); if (i % 6 === 5) await new Promise(q => setTimeout(q, 0)); } return `${journey.stage} ${journey.show.phase} ${journey.show.place ?? ''} ${journey.show.act}`; },
+    async until(test: string, most = 60, own: Partial<Press> = {}) { const f = new Function('j', 's', `return ${test}`) as (j: unknown, s: unknown) => boolean; let t = 0; while (t < most && !f(journey, journey.show)) { await api.run(0.5, own); t += 0.5; await new Promise(q => setTimeout(q, journey.stage === 'dive' ? 300 : 5)); } return `${t}s ${await api.run(0.01)}`; },
+    to(id: PlaceId) { journey.travel(id); }, cost(n = 20) { manual = true; const px = new Uint8Array(4), t = performance.now(); for (let i = 0; i < n; i++) { frame(1 / 60, {}); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t) / n; },
+  }; (window as unknown as { __tour: typeof api }).__tour = api; }
+}
+try { start(); } catch (e) { console.error(e); $('menu').hidden = false; $('menu').innerHTML = '<section><h1>NO<br>SIGNAL</h1><p>The space tour needs WebGL. Try updating your browser or graphics driver.</p></section>'; }

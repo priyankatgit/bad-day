@@ -11,7 +11,7 @@ const AGAIN = 30 * 60e3; let using: Release | null = null, checking = false, che
 const painted = () => Promise.race([new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))), w.wait(300)]);
 async function play(first = false): Promise<void> {
   loader.building(first); await painted();
-  try { await import('../main'); await painted(); loader.done(); }
+  try { await (location.hash === '#tour' ? import('../tour/main') : import('../main')); await painted(); loader.done(); }
   catch (e) { console.error(e); loader.trouble('Something is missing', 'The game could not start.', [['Try again', () => location.reload()]]); }
 }
 const newest = async (): Promise<Release | null> => { try { const r = await fetch(new URL('version.json', w.base), { cache: 'no-store', signal: AbortSignal.timeout(10_000) }); return r.ok ? looksLike(await r.json()) : null; } catch { return null; } };
