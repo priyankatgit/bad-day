@@ -7,6 +7,12 @@ import { direction } from './air';
 import type { World } from './worlds';
 
 const AIRS: Partial<Record<Painted, [number, number, number, number]>> = { earth: [0.22, 0.52, 1.3, 1.5], venus: [1.25, 0.95, 0.5, 0.9], mars: [0.95, 0.6, 0.4, 0.45], jupiter: [0.85, 0.62, 0.42, 0.6], saturn: [0.85, 0.68, 0.42, 0.55], uranus: [0.4, 0.95, 1.1, 0.75], neptune: [0.2, 0.42, 1.35, 0.9] };
+/** Clouds under a high Sun are painted almost twice as bright as white. From close by they fill half the picture, and the lens turned all of it to fog. The brightest part bends towards white and never reaches it. */
+const KNEE = 0.34, TOP = 0.78;
+export const soften = (x: number): number => (x <= KNEE ? x : KNEE + (TOP - KNEE) * (1 - Math.exp((KNEE - x) / (TOP - KNEE))));
+/** The blue rim of air is laid on after this, and may shine. */
+export const BEFORE_RIM = 'c += rim * f * uP';
+const softly = (shader: string) => shader.replace(BEFORE_RIM, `float most = max(c.r, max(c.g, c.b)); if (most > ${KNEE}) c *= (${KNEE} + ${(TOP - KNEE).toFixed(2)} * (1. - exp((${KNEE} - most) / ${(TOP - KNEE).toFixed(2)}))) / most; ${BEFORE_RIM}`);
 /** Puts a shape behind everything that has a place of its own, but in front of the stars. */
 const FAR = 'gl_Position.z = gl_Position.w * .99999;';
 export function behind(o: THREE.Object3D, order: number, thin: boolean): void {
@@ -30,7 +36,7 @@ export function createBodies(r: THREE.WebGLRenderer) {
   return {
     /** A copy that shares the painting but has its own light and place. */
     planet(kind: Painted, sun: THREE.IUniform<THREE.Vector3>): THREE.Group & { userData: { ball: THREE.Mesh; own: Record<string, THREE.IUniform> } } {
-      const g = new THREE.Group(), own: Record<string, THREE.IUniform> = { uSun: sun, uDim: { value: 1 }, uTime: { value: 0 }, uAt: { value: new THREE.Vector3() }, uRing: { value: new THREE.Vector3(0, 1, 0) }, uR: { value: 1 }, uMoons: { value: [new THREE.Vector4(0, 0, 0, 0.0001), new THREE.Vector4(0, 0, 0, 0.0001)] } }; for (const c of original(kind).children as THREE.Mesh[]) { const m = c.material as THREE.ShaderMaterial, n = new THREE.ShaderMaterial({ defines: { ...m.defines }, vertexShader: m.vertexShader, fragmentShader: m.fragmentShader, transparent: m.transparent, depthWrite: m.depthWrite, side: m.side, blending: m.blending }); n.uniforms = { ...m.uniforms, ...Object.fromEntries(Object.entries(own).filter(([k]) => k in m.uniforms)) }; const x = new THREE.Mesh(c.geometry, n); g.add(x); g.userData.ball ??= x; } g.userData.own = own; return g as never;
+      const g = new THREE.Group(), own: Record<string, THREE.IUniform> = { uSun: sun, uDim: { value: 1 }, uTime: { value: 0 }, uAt: { value: new THREE.Vector3() }, uRing: { value: new THREE.Vector3(0, 1, 0) }, uR: { value: 1 }, uMoons: { value: [new THREE.Vector4(0, 0, 0, 0.0001), new THREE.Vector4(0, 0, 0, 0.0001)] } }; for (const c of original(kind).children as THREE.Mesh[]) { const m = c.material as THREE.ShaderMaterial, n = new THREE.ShaderMaterial({ defines: { ...m.defines }, vertexShader: m.vertexShader, fragmentShader: kind === 'earth' ? softly(m.fragmentShader) : m.fragmentShader, transparent: m.transparent, depthWrite: m.depthWrite, side: m.side, blending: m.blending }); n.uniforms = { ...m.uniforms, ...Object.fromEntries(Object.entries(own).filter(([k]) => k in m.uniforms)) }; const x = new THREE.Mesh(c.geometry, n); g.add(x); g.userData.ball ??= x; } g.userData.own = own; return g as never;
     },
     galaxy(kind: GalaxyKind, stars: number): THREE.Group { let g = isles.get(kind); if (!g) { g = galaxy(r, kind, stars); isles.set(kind, g); } return g; },
     get busy() { return waiting(); }, paint() { if (waiting()) paintNext(); },
