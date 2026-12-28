@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { clearOfShip, createWalk, type Legs } from '../src/tour/walk';
+import { clearOfShip, createWalk, goRound, type Legs } from '../src/tour/walk';
 import { WORLDS, WORLD_IDS } from '../src/tour/worlds';
 
 const rest: Legs = { x: 0, z: 0, run: false, jump: false }, flat = () => 0;
@@ -17,6 +17,12 @@ describe('walking on other worlds', () => {
   test('a slow picture gives the same walk as a fast one', () => { const go = (dt: number) => { const k = createWalk(WORLDS.venus, () => 5); k.place(0, 0, 0.3); for (let t = 0; t < 4; t += dt) k.step(dt, { ...rest, z: -1, run: true }); return k.me; }; const a = go(1 / 60), b = go(1 / 24); expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeLessThan(0.8); });
 });
 
+describe('walking round an old machine', () => {
+  // The lens may look a little past it, and on the Moon you slide: the distance has to hold all the same.
+  test('keeps its distance, wherever you look and however light you are', () => { for (const id of ['moon', 'mars', 'venus', 'titan'] as const) for (const aside of [0, -0.25]) { const w = createWalk(WORLDS[id], () => 0), spot = { x: 30, z: -20 }, keep = 8.6, me = w.me; w.place(30, -20 + 9.4, 0); const from = Math.atan2(me.x - spot.x, me.z - spot.z);
+    for (let t = 0; t < 14; t += 1 / 30) { me.yaw = Math.atan2(spot.x - me.x, -(spot.z - me.z)) + aside; w.step(1 / 30, { ...goRound(me, spot, keep, 0.34), run: false, jump: false }); const d = Math.hypot(me.x - spot.x, me.z - spot.z); expect(d, `${id} ${aside} ${t}`).toBeGreaterThan(keep - 0.5); expect(d).toBeLessThan(keep + 1.2); }
+    const turned = Math.abs(Math.atan2(Math.sin(Math.atan2(me.x - spot.x, me.z - spot.z) - from), Math.cos(Math.atan2(me.x - spot.x, me.z - spot.z) - from))); expect(turned, id).toBeGreaterThan(0.7); } });
+});
 describe('the lens behind your back', () => {
   test('ducks under the ship and never sits inside it', () => { for (let x = -4; x <= 4; x += 0.25) for (let z = -9; z <= 9; z += 0.5) { const e = clearOfShip({ x, y: 102.4, z }, 100); if (Math.abs(x) < 2.6 && Math.abs(z) < 7.6) expect(e.y).toBeLessThan(101.75); } });
   test('does so softly, and leaves you alone further away', () => { let last = 0; for (let x = 9; x >= 0; x -= 0.05) { const y = clearOfShip({ x, y: 102.4, z: 0 }, 100).y; if (x < 9) expect(Math.abs(y - last)).toBeLessThan(0.12); last = y; } expect(clearOfShip({ x: 6, y: 102.4, z: 0 }, 100).y).toBe(102.4); });

@@ -5,6 +5,11 @@ export interface Stone { x: number; z: number; r: number; top: number }
 export interface Step { x: number; z: number; yaw: number; left: boolean; hard: number }
 /** Keeps the lens behind your back out of the parked ship: close to the hull it ducks under it. y0: the ground the ship stands on, with the ship in the middle of the world. */
 export function clearOfShip<T extends { x: number; y: number; z: number }>(eye: T, y0: number): T { const out = Math.hypot(Math.max(0, Math.abs(eye.x) - 2.7), Math.max(0, Math.abs(eye.z) - 7.8)); if (eye.y < y0 + 5) eye.y = Math.min(eye.y, y0 + 1.5 + out * 1.8); return eye; }
+/** Which way to push the legs to walk round something at a distance, with your eyes anywhere. keep: metres from its middle. push: 1 is a normal walk. */
+export function goRound(me: { x: number; z: number; yaw: number }, spot: { x: number; z: number }, keep: number, push: number): { x: number; z: number } {
+  const dx = spot.x - me.x, dz = spot.z - me.z, d = Math.max(0.01, Math.hypot(dx, dz)), near = Math.max(-0.3, Math.min(0.3, (d - keep) * 0.35)), wx = (-dz * push + dx * near) / d, wz = (dx * push + dz * near) / d, s = Math.sin(me.yaw), c = Math.cos(me.yaw);
+  return { x: wx * c + wz * s, z: wz * c - wx * s };
+}
 /** Your weight decides everything: how far a step carries, how long you hang in the air, how slowly you turn round. Nothing here can hurt you. */
 export function createWalk(w: World, at: (x: number, z: number) => number, stones: (x: number, z: number, reach: number) => Stone[] = () => []) {
   const g = Math.max(0.3, w.g), sea = w.skin.sea, deepest = sea?.kind === 'mirror' ? 9 : 1.15, me = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, ground: true, /** Distance walked, for the swing of the legs. */ gait: 0, /** Seconds in the air. */ air: 0, jet: 0, wet: 0, land: 0 }, steps: Step[] = []; let home = 0, left = false, since = 0, held = 0, was = false;
