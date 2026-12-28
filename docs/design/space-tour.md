@@ -18,7 +18,9 @@ The owner's words: "make them experience, if it is possible by humankind, how it
 6. **Further.** A wormhole opens to four galaxies. The black hole can be circled, and entered.
 7. **Look closer.** Rest your eyes on something in the sky or on the ground, and it tells you what it is. H turns your head to where home is. On the Moon, Mars, Venus and Titan the real machines that people left there stand a short walk away. A logbook in the star map keeps every place and every story.
 8. **Sink.** On the worlds of gas, G lets the deck go down, into the dark and the heat, to where the last probe fell silent, and up again.
-9. **Auto tour.** One switch, and the ship does all of it by itself, world after world. Touch the controls at any moment to take over.
+9. **Meet what drifts between the worlds.** The space station, the Webb telescope, a comet, the asteroid belt and Voyager 1. Nothing to land on, so the ship goes round them, lights them with its lamps, and they tell three or four short stories. At full power it curves past them.
+10. **Rise.** B, or a touch on the round map, lifts the lens off the ship. In one unbroken pull you see the planets, the neighbouring suns, the Milky Way, and other galaxies. Touch a place: a course is drawn, with its direction, distance and time. One press, and the ship flies it while you watch from above. The lens sinks back by itself when you arrive.
+11. **Auto tour.** One switch, and the ship does all of it by itself, world after world. Touch the controls at any moment to take over.
 
 ## Decisions
 
@@ -87,6 +89,23 @@ The owner, 28 December 2026: the whole tour should be next level on a phone. So 
 - Files may be fetched ahead of time. The game already stores every file of a new version when it starts, so the whole tour works offline. Worlds are prepared before you reach them: the next one is made while you look out of the window.
 - Sideways is the main way to hold it. Upright works too: the lens steps back so the whole ship fits, and nothing on screen covers anything else.
 
+## Light speed
+
+The owner, 28 December 2026: "it doesn't seem anything, it looks more static. Create that aura." What was only stars running past is now a sequence with a wall in the middle:
+
+- **What really happens, near light speed:** the whole sky crowds together in front of you, blue and bright there, red and dark behind. That is known physics, and the stars, the Milky Way and the light on the hull follow it.
+- **At light speed** a wave of light breaks round the ship, once, with one deep swell of sound. The glow round the nose has a true core: at such speeds even the thin gas between the stars would hit like a beam. How it looks is our picture of it.
+- **Beyond light** nothing is known. A river of light runs past, and the screen says "Imagined, all of it".
+- No white flash that fills the picture, no smeared picture, no cut. It must be a joy to look at for minutes.
+
+## Which way is north?
+
+The owner asked for south, north, east, and a compass. There is no north in space. On this ship, "north" is up on the map of the solar system, seen from above the north pole of the Earth, and "east" is where the Sun stands, seen from the Earth, on the first day of spring in the north. Astronomers count from the same line. What counts is that it never changes: Saturn stands where the compass says.
+
+- Directions are the true ones, for planets (where they stand today), stars, the middle of the Milky Way, and other galaxies.
+- Distances are squeezed, or nothing would fit on one map. Farther always stays farther. The numbers beside the names are the real ones.
+- Names never cover each other or a button. When there is no room, the place keeps its mark and loses its name until you come closer.
+
 ## What is true, and where it was checked
 
 All numbers live in `src/tour/worlds.ts`. Checked on 28 December 2026.
@@ -117,6 +136,16 @@ All numbers live in `src/tour/worlds.ts`. Checked on 28 December 2026.
 | Io: lava fountains | science.nasa.gov/jupiter/jupiter-moons/io |
 | Andromeda 2.5 million light-years, Whirlpool 31, Sombrero 28, Cartwheel about 500; the Pillars 7,000 light-years | NASA, Hubble and Webb pages |
 
+| The space station: 109 metres, lived in since November 2000, once round in 90 minutes, 16 sunrises a day | nasa.gov/international-space-station/space-station-facts-and-figures |
+| Webb: 1.5 million km away, mirror 6.5 metres in 18 pieces, gold, five layers of shield, 85 °C and minus 233 | science.nasa.gov/mission/webb/fact-sheet |
+| Asteroids: more than a million wider than 1 km, all together lighter than the Moon | science.nasa.gov/solar-system/asteroids/facts |
+| How far apart they are: about a million km. Estimates differ, and for the large ones it is more | earthsky.org/space/what-is-the-asteroid-belt, Scientific American |
+| Comets: a few km of ice, dust and rock; two tails, blown away from the Sun. Halley's comet returns in 2061 | science.nasa.gov/solar-system/comets |
+| Voyager 1: left on 5 September 1977, one light-day from the Earth since November 2026, a golden record with greetings in 55 languages, the picture of the pale dot in 1990 | science.nasa.gov/mission/voyager |
+| Where Voyager 1 stands: 17 h 14.6 min, +12.4 degrees, 173 times as far as the Sun | theskylive.com/voyager1-info, skyandtelescope.org |
+| How the sky looks near light speed | "What would a relativistic interstellar traveller see", Physics FAQ, math.ucr.edu/home/baez/physics; arxiv.org/abs/1703.05575 |
+| Gas between the stars becomes a beam at such speeds | arxiv.org/abs/physics/0610030 |
+
 ## What is imagined, and said so on screen
 
 - The ground and sky of TRAPPIST-1e: nobody has seen it, and nobody knows yet if it has air.
@@ -125,6 +154,7 @@ All numbers live in `src/tour/worlds.ts`. Checked on 28 December 2026.
 - The wormhole. None has ever been found.
 - What is inside a black hole. NASA is clear that a black hole is not a way to somewhere else; the way out is ours.
 - The ship, and how fast it goes.
+- The comet: its kind is real, this one is not. And the rocks of the belt stand far closer together than they do in truth.
 
 Imagined too, without a word on screen: the deck under the balloon and that it could hold a ship, and where exactly the fountains of Io and Enceladus stand.
 

@@ -51,6 +51,30 @@ Press **The space tour** in the first menu. The rocket stands on the pad before 
 | ![A spacecraft lands on a deck that hangs among the cloud towers of Jupiter](docs/media/tour-jupiter.webp) | ![Saturn as a thin crescent with its rings, over ice fountains on Enceladus](docs/media/tour-enceladus.webp) |
 | **Jupiter.** There is no ground, so your deck hangs under a balloon. Then sink, to where the last probe fell silent | **Enceladus.** Fountains of ice, Saturn, and one small bright dot: home |
 
+**Between the worlds, you are not alone.** People live in a house that falls round the Earth. A golden mirror hides from the Sun. A comet lets go of its dust. And one light-day from home, a small machine from 1977 is still on its way. Your ship goes round each of them, turns its lamps on, and lets it tell its story.
+
+<p align="center"><img src="docs/media/tour-station-wide.webp" width="100%" alt="The space station crosses the face of the Sun, seen from behind a white spacecraft"></p>
+
+| | |
+|---|---|
+| ![The Webb telescope with its golden mirror and silver shield, the Earth in front of the Sun behind it](docs/media/tour-webb.webp) | ![A dark, lumpy comet with a blue and a pale tail](docs/media/tour-comet.webp) |
+| **The Webb telescope.** 85 °C on one side, minus 233 on the other, and gold in the shade | **A comet.** Two tails, and both point away from the Sun |
+| ![A cratered rock in the asteroid belt, with Jupiter behind it](docs/media/tour-belt.webp) | ![Voyager 1 from behind, the Sun a small light far away](docs/media/tour-voyager.webp) |
+| **The asteroid belt.** A million rocks, and almost nothing but space between them | **Voyager 1.** The farthest thing we ever made, where it really is. That light is home |
+
+**Press W until the stars let go.** At half the speed of light the sky begins to fold forward and turn blue. At the speed of light a wave breaks round the ship. What comes after that nobody has seen, so we painted it.
+
+<p align="center"><img src="docs/media/tour-light-speed.webp" width="100%" alt="The spacecraft in a river of blue and white light, streaming out of one bright point ahead"></p>
+
+**Press B, and rise.** The bird's eye view lifts you off the ship and does not stop: the planets on their rounds, then the neighbouring suns, then the whole Milky Way, then other galaxies. Each one stands in its true direction. You see where you are, where your nose points, how far everything is, and how long the way would take. Touch a place, and the ship sets off.
+
+<p align="center"><img src="docs/media/tour-birds-eye.webp" width="100%" alt="The solar system from above, with a compass round the ship, a course to Saturn, and the name and distance of every planet"></p>
+
+| | |
+|---|---|
+| ![The nearest stars round the Sun, with a compass and the names of the known ones](docs/media/tour-birds-suns.webp) | ![The Milky Way from above, with the place where we are](docs/media/tour-birds-milky-way.webp) |
+| **Our corner.** Sirius, Arcturus, Proxima, and suns with worlds you can stand on | **Our galaxy.** You are here |
+
 **Then the Sun is only one more star.** 7,000 light-years out stand towers of gas and dust, each almost as tall as the way from our Sun to the next star. New suns are being born inside them. Fly in.
 
 <p align="center"><img src="docs/media/tour-pillars-wide.webp" width="100%" alt="The spacecraft flies towards the Pillars of Creation, brown towers of dust in blue and orange gas"></p>
@@ -67,6 +91,8 @@ Press **The space tour** in the first menu. The rocket stands on the pad before 
 
 - **21 worlds to stand on**, each with its own gravity, sky, weather and trouble on the way down, taken from what real probes met.
 - **The Sun, the Pillars of Creation, a black hole, and a wormhole** to four other galaxies.
+- **The space station, the Webb telescope, a comet, the asteroid belt and Voyager 1**, each with its own story, on the way.
+- **A compass, a round map and a bird's eye view** from your ship to the farthest galaxy, so you always know where you are and which way to turn.
 - **Nothing to win, nothing locked, and no way to die.** Let go of the controls and the autopilot flies.
 - **Lean back** (T): the ship makes the whole journey by itself while you watch.
 - **Look at something for a moment** and it tells you its story. A logbook in the star map keeps every place and every story.
@@ -79,6 +105,7 @@ Press **The space tour** in the first menu. The rocket stands on the pad before 
 | Space | | Hold to hurry | Jump, hold for the jet |
 | E | Land | | Take off |
 | M | Star map and logbook | | Star map and logbook |
+| B | Bird's eye view (then drag, wheel, and touch a place) | | |
 | V | Window seat | Window seat | See yourself |
 | H | | | Where is home? |
 | G | | | Sink deeper, on worlds of gas |
