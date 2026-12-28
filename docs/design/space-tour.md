@@ -132,6 +132,21 @@ The owner asked for south, north, east, and a compass. There is no north in spac
 - Distances are squeezed, or nothing would fit on one map. Farther always stays farther. The numbers beside the names are the real ones.
 - Names never cover each other or a button. When there is no room, the place keeps its mark and loses its name until you come closer.
 
+## The film while it fuels
+
+The owner's wish: something to see while the rocket is being fuelled, something that belongs to the journey.
+
+- **One take.** Sunrise over India, the Moon with the Earth behind it, Saturn from its lit side, over its north pole and into its shadow, out through an arm of the Milky Way, thousands of galaxies, and down into a black hole. 41 seconds, no cut. Every scene hands over to the next in the dark or in the light, never in a blank.
+- **Never in the way.** The first time it is seen whole. As soon as the rocket is ready there is a Skip. Whoever saw it before is let through at the next quiet moment. It can be seen again from the front page.
+- **It does not stop when the page does.** Building the rocket keeps the page busy for up to 13 seconds at a stretch. So the film has a thread, a canvas and a clock of its own (`film.worker.ts`). A browser gives a canvas to another thread only while the page is free, so the film gets its canvas first, and only then the rocket is begun. When that order was wrong, the film came too late or not at all, on real Chrome only.
+- **The chip learns ahead, and gets one heavy picture at a time.** Measured in an empty Chrome on a weak Intel chip: while the paint programs of the planets were translated one after the other, the film moved 7 seconds in 35, and at its end the front page froze for 10 seconds. Now the programs of the next pictures are translated side by side in the background (`paintReady`), the next picture waits until the last one is finished (`turn.ts`), and the front page is drawn three times under the film. The film then runs in real time from start to end, also on a first visit. Always measure this with an empty browser profile: a browser that has seen the page before hides it.
+- **A safety net.** During the tests one Chrome, open for days, lost the graphics chip three times and then gave no 3D pictures at all until it was closed. The cause was never found, and it could not be repeated. So if the chip is ever taken away, the page starts again by itself, at most twice, and a device on which that happened during the film never gets the film again (`rescue.ts`).
+- **Painted, not played.** There is no video. Everything is calculated for each picture (`reel.ts`), so it is as sharp as the screen and costs 50 KB. On a slow chip it is painted with fewer points; the stars and the words never are.
+- **Few words.** A name and one number for each place.
+- **Whoever asked their device for calm pictures** does not get it.
+
+What is chosen for the view: the speed, and that all these places lie on one line. What is true: Saturn's hexagon, its shadow on the rings and theirs on it, the thin bright line of light through its air, the two large arms of our galaxy, and how a black hole bends the light of its own disc.
+
 ## What is true, and where it was checked
 
 All numbers live in `src/tour/worlds.ts`. Checked on 28 December 2026.

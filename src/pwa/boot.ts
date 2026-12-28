@@ -1,4 +1,5 @@
 import { BAD_DAY, movedTo } from '../brand';
+import { premiere } from '../tour/premiere';
 import { createLoader } from './loader';
 import { phone } from './phone';
 import { activeRelease, dropOldVersions, install, looksLike, type Release, type World } from './store';
@@ -12,8 +13,8 @@ const AGAIN = 30 * 60e3; let using: Release | null = null, checking = false, che
 /** The page has been drawn at least once, or nobody is looking. */
 const painted = () => Promise.race([new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))), w.wait(300)]);
 async function play(first = false): Promise<void> {
-  loader.building(first); const began = performance.now(); await painted();
-  try { await (tour ? import('../tour/main') : import('../main')); await painted(); /* The sunrise is seen to its end. The rocket is made ready behind it, so nobody waits for it. */ if (tour && !document.hidden) await w.wait(Math.max(0, began + 3600 - performance.now())); loader.done(); }
+  loader.building(first); const began = performance.now(); await painted(); /* A film fills the time in which the rocket is fuelled. */ const film = tour && !document.hidden ? premiere.begin(3.3) : null; if (film) await Promise.race([premiere.made, w.wait(3000)]);
+  try { await (tour ? import('../tour/main') : import('../main')); await painted(); /* The sunrise is seen to its end. The rocket is made ready behind it, so nobody waits for it. */ if (!(await film) && tour && !document.hidden) await w.wait(Math.max(0, began + 3600 - performance.now())); loader.done(); }
   catch (e) { console.error(e); loader.trouble('Something is missing', 'The game could not start.', [['Try again', () => location.reload()]]); }
 }
 const newest = async (): Promise<Release | null> => { try { const r = await fetch(new URL('version.json', w.base), { cache: 'no-store', signal: AbortSignal.timeout(10_000) }); return r.ok ? looksLike(await r.json()) : null; } catch { return null; } };

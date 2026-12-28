@@ -10,14 +10,22 @@ No shop, no adverts, no sign-up, nothing locked.</p>
 
 <h2 align="center"><a href="https://the-whole-universe.pages.dev">▶ Launch</a></h2>
 
-<p align="center">On a computer or a phone. About 3.6 MB, once. After that it works without internet.<br>
+<p align="center">On a computer or a phone. About 3.8 MB, once. After that it works without internet.<br>
 Does the link not open? Some networks block it. <a href="https://priyankatgit.github.io/the-whole-universe/">Try it here instead</a>.</p>
 
 ---
 
 <p align="center"><img src="docs/media/tour-saturn-wide.webp" width="100%" alt="A white spacecraft glides in over the rings of Saturn"></p>
 
-The rocket stands on the pad before sunrise, and you are in it.
+**While the rocket is being fuelled, a film begins.** Sunrise over India. Past the Moon, with home a small blue sickle behind it. Over the six-sided storm on Saturn's pole and into the planet's shadow. Then out of the Milky Way, until it is one light among thousands, and down into a black hole. Forty seconds, without one cut, painted live while you watch.
+
+<p align="center"><img src="docs/media/film-saturn-wide.webp" width="100%" alt="From the film: Saturn against the Sun, its rings glowing, a thin golden line of light round the dark planet"></p>
+
+| | |
+|---|---|
+| ![From the film: the cratered Moon, and the Earth far behind it](docs/media/film-moon.webp) | ![From the film: the whole Milky Way seen from outside](docs/media/film-milky-way.webp) |
+
+Then the rocket stands on the pad before sunrise, and you are in it.
 
 **First, home gets small.** The push in your back, the boosters falling away behind you, the sky turning from blue to black. Then silence.
 
@@ -115,7 +123,7 @@ With thumbs there is a button for each of these. At night, it is best with headp
 ## What makes it unusual
 
 - **Almost nothing in it is a file.** The planets, the ground you walk on, the ship, your spacesuit, the space station, the clouds and the whole orchestra are made by code while it starts.
-- **About 3.7 MB in all**, with every world in it. Smaller than one photo from a phone.
+- **About 3.8 MB in all**, with every world in it. Smaller than one photo from a phone.
 - **It works offline.** The first visit downloads it. After that it opens without internet, and it only asks the server one small question: is there a newer version?
 - **It can be installed** like an app, on a computer or a phone, with thumb controls for touch screens.
 - **The numbers are real.** Gravity, air, heat, distances and where the planets stand today come from NASA and ESA, and the tests check them.

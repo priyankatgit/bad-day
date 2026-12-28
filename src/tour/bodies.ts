@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { NOISE } from '../render/glsl';
-import { paintNext, waiting } from '../cinema/bake';
+import { paint, paintReady, waiting } from '../cinema/bake';
+import { createTurn } from '../render/turn';
 import { planet, type World as Painted } from '../cinema/planets';
 import { galaxy, SATURN_RINGS, type GalaxyKind } from '../cinema/space';
 import { direction } from './air';
@@ -52,7 +53,7 @@ export function iceRings(r: number, sun: THREE.IUniform<THREE.Vector3>, centre: 
 
 /** Planets and galaxies are painted once and used everywhere: from the ship, and in the skies of other worlds. */
 export function createBodies(r: THREE.WebGLRenderer) {
-  const made = new Map<string, THREE.Group>(), isles = new Map<string, THREE.Group>();
+  const made = new Map<string, THREE.Group>(), isles = new Map<string, THREE.Group>(), turn = createTurn(r.getContext() as WebGL2RenderingContext);
   const original = (k: Painted) => { let g = made.get(k); if (!g) { const a = AIRS[k] ?? [0, 0, 0, 0]; g = planet(r, k, 1, new THREE.Vector3(1, 0, 0), new THREE.Color(a[0], a[1], a[2]), a[3]); made.set(k, g); } return g; };
   return {
     /** A copy that shares the painting but has its own light and place. */
@@ -60,7 +61,7 @@ export function createBodies(r: THREE.WebGLRenderer) {
       const g = new THREE.Group(), own: Record<string, THREE.IUniform> = { uSun: sun, uDim: { value: 1 }, uTime: { value: 0 }, uAt: { value: new THREE.Vector3() }, uRing: { value: new THREE.Vector3(0, 1, 0) }, uR: { value: 1 }, uMoons: { value: [new THREE.Vector4(0, 0, 0, 0.0001), new THREE.Vector4(0, 0, 0, 0.0001)] }, uLow: { value: 0 } }; for (const c of original(kind).children as THREE.Mesh[]) { const m = c.material as THREE.ShaderMaterial, n = new THREE.ShaderMaterial({ defines: { ...m.defines }, vertexShader: m.vertexShader, fragmentShader: kind === 'earth' ? softly(m.fragmentShader) : m.fragmentShader, transparent: m.transparent, depthWrite: m.depthWrite, side: m.side, blending: m.blending }); if (kind === 'earth') nearer(n, m.side === THREE.BackSide); n.uniforms = { ...m.uniforms, ...Object.fromEntries(Object.entries(own).filter(([k]) => k in m.uniforms || (k === 'uLow' && kind === 'earth'))) }; const x = new THREE.Mesh(c.geometry, n); g.add(x); g.userData.ball ??= x; } g.userData.own = own; return g as never;
     },
     galaxy(kind: GalaxyKind, stars: number): THREE.Group { let g = isles.get(kind); if (!g) { g = galaxy(r, kind, stars); isles.set(kind, g); } return g; },
-    get busy() { return waiting(); }, paint() { if (waiting()) paintNext(); },
+    get busy() { return waiting(); }, /** Paints the next picture, once the chip has finished the last one and knows how. */ paint() { if (waiting() && turn.free && paintReady(paint.most === Infinity ? 8 : 2)) turn.given(); }, turn,
   };
 }
 export type Bodies = ReturnType<typeof createBodies>;
