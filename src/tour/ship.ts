@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { glow } from '../cinema/space';
+import { createCockpit, quiet } from './cockpit';
 import { createDetail, F, made, partsMaterial } from './detail';
 import { angleAtHeight, angleAtWidth, HALF, hullShape, onSheet, onSkin, skinAt, skinNormal, type Corner } from './hull';
 import { block, bolts, box, engine, frame, jet, join, pipe, rail, rod, turned, V, wing, type Part } from './parts';
@@ -21,7 +22,7 @@ const PANES: { c: readonly [Corner, Corner, Corner, Corner]; pilots: boolean }[]
   return [{ c: [up(-5.7, 0.62), up(-4.98, 0.66), up(-4.98, 0.07), up(-5.84, 0.06)], pilots: true }, { c: [side(-5.42, 3.02), side(-4.52, 3.08), up(-4.62, 0.76), up(-5.52, 0.72)], pilots: true }, { c: [side(-4.4, 3.1), side(-3.98, 3.16), side(-4.02, 3.5), side(-4.42, 3.5)], pilots: true }, ...[-2.55, -1.93, -1.31].map(z => ({ c: [side(z - 0.17, 3.28), side(z + 0.17, 3.28), side(z + 0.17, 3.6), side(z - 0.17, 3.6)] as const, pilots: false }))];
 })();
 /** Everything on the outside that does not move, as one shape. */
-function fittings(fine: boolean): Part {
+function fittings(fine: boolean): { near: Part; rest: Part } {
   const l: Part[] = [], P = (z: number, a: number, s: number, off = 0) => skinAt(z, a, s, V()).addScaledVector(skinNormal(z, a, s, V()), off), put = (g: Part[], z: number, a: number, s: number, spin = 0) => { const n = skinNormal(z, a, s, V()), q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), n), at = skinAt(z, a, s, V()); for (const x of g) { if (spin) x.rotateZ(spin); l.push(x.applyQuaternion(q).translate(at.x, at.y, at.z)); } };
   for (const s of [1, -1]) {
     for (const { c, pilots } of PANES) { const w = onSkin(c, s, 0.012, fine ? 6 : 4, pilots ? 0.13 : 0.5); l.push(...frame(w.rim, w.out, pilots ? 0.085 : 0.075, pilots ? 0.035 : 0.03, pilots ? F.carbon : F.steel, fine ? 3 : 0)); }
@@ -54,7 +55,7 @@ function fittings(fine: boolean): Part {
   { const y = skinAt(-6.1, -Math.PI / 2, 1, V()).y; l.push(made(turned([[0.2, 0], [0.19, 0.06], [0.15, 0.08]].map(([a, b]) => [a, b] as [number, number]), 28).rotateX(Math.PI / 2).translate(0, y + 0.02, -6.1), F.steel), made(new THREE.SphereGeometry(0.15, 24, 18).translate(0, y - 0.07, -6.1), F.dark), made(new THREE.SphereGeometry(0.066, 16, 12).translate(0, y - 0.1, -6.2), F.glass)); for (const s of [-0.75, 0.75]) { const q = skinAt(-5.6, angleAtWidth(-5.6, 0.75, true), 1, V()).y; l.push(made(turned([[0.13, 0], [0.14, 0.09], [0.12, 0.09], [0.1, 0.03], [0, 0.02]].reverse() as [number, number][], 20).rotateX(Math.PI * 0.78).translate(s, q + 0.03, -5.6), F.steel), made(new THREE.CircleGeometry(0.1, 18).rotateX(Math.PI * 0.78).translate(s, q - 0.01, -5.64), F.warm)); } }
   // Behind: a quilted wall against the heat, the flap below it, and pipes that vanish into the hull.
   l.push(made(turned([[0, 0.06], [0.7, 0.07], [1.0, 0.03], [1.01, -0.1]].reverse() as [number, number][], fine ? 56 : 32).scale(2.62, 1.0, 1).translate(0, 3.05, HALF - 0.02), F.cloth, 0.7), made(block(3.3, 0.16, 0.95, 0.05).translate(0, 2.06, HALF + 0.3), F.tile, 0.8), made(rod([-1.7, 2.1, HALF - 0.16], [1.7, 2.1, HALF - 0.16], 0.09), F.dull, 0.7)); for (const [x, y] of [[-1.15, 2.6], [0, 3.2], [1.15, 2.6]]) l.push(made(turned([[0.78, 0], [0.72, 0.09], [0.56, 0.17], [0.42, 0.2], [0.4, 0.1]], fine ? 40 : 24).translate(x, y, HALF + 0.02), F.silver, 0.75), made(bolts(0.72, 0.06, fine ? 22 : 12, 0.02, 0.02).translate(x, y, HALF + 0.03), F.steel, 0.8)); for (const [a, b, c] of [[-0.55, 2.35, 0.05], [0.55, 2.35, 0.05], [-0.7, 3.35, 0.04], [0.7, 3.35, 0.04], [-1.9, 2.9, 0.035], [1.9, 2.9, 0.035]]) l.push(made(pipe([[a, b, HALF - 0.1], [a, b, HALF + 0.24], [a * 0.8, b + 0.12, HALF + 0.32], [a * 0.62, b + 0.2, HALF + 0.12]], c, 8), Math.abs(a) > 1 ? F.copper : F.steel, 0.7));
-  return join(l);
+  /* What sits round the pilots' windows is a shape of its own: from the seat it is not drawn. */ const front = (g: Part) => { g.computeBoundingSphere(); return (g.boundingSphere?.center.z ?? 0) < -3.5; }; const near = l.filter(front), rest = l.filter(g => !near.includes(g)); return { near: join(near), rest: join(rest) };
 }
 /** One leg: a shock absorber with a bright rod, a brace, scissors that keep the foot straight, a hose, and a dish for a foot. It hangs from 0 and reaches 1.95 down. */
 function leg(s: number, back: number, fine: boolean): Part {
@@ -80,7 +81,7 @@ function sheetOf(g: THREE.BufferGeometry): THREE.BufferAttribute { const p = g.a
 export function createShip(r: THREE.WebGLRenderer, small = false) {
   const fine = !small, root = new THREE.Group(), u = { uHeat: { value: 0 }, uFlow: { value: new THREE.Vector3(0, -0.5, -0.86) }, uTime: { value: 0 }, uLit: { value: 0.6 }, uDirt: { value: 0 }, uDirtCol: { value: new THREE.Color(0.4, 0.3, 0.2) }, uGlow: { value: 0 }, uOpen: { value: 0 } }, detail = createDetail(r, small), skin = createSkin(detail, u, small), metal = partsMaterial(detail, u), glass = createGlass(u);
   const add = (to: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material) => { const x = new THREE.Mesh(g, m); x.frustumCulled = false; x.castShadow = x.receiveShadow = true; x.layers.enable(5); const big = g.userData.cast as number | undefined; if (big !== undefined && big < g.attributes.position.count) { x.onBeforeShadow = () => g.setDrawRange(0, big); x.onAfterShadow = () => g.setDrawRange(0, Infinity); } to.add(x); return x; };
-  add(root, hullShape(fine ? 120 : 72, fine ? 48 : 28), skin.m); add(root, fittings(fine), metal); const panes: Part[] = []; for (const s of [1, -1]) for (const { c, pilots } of PANES) panes.push(onSkin(c, s, 0.013, fine ? 6 : 4, pilots ? 0.13 : 0.5).shape.toNonIndexed()); add(root, join(panes), glass).castShadow = false;
+  add(root, hullShape(fine ? 120 : 72, fine ? 48 : 28), skin.m); const fit = fittings(fine), collar = add(root, fit.near, metal); add(root, fit.rest, metal); const panes: Part[] = []; for (const s of [1, -1]) for (const { c, pilots } of PANES) panes.push(onSkin(c, s, 0.013, fine ? 6 : 4, pilots ? 0.13 : 0.5).shape.toNonIndexed()); const outer = add(root, join(panes), glass); outer.castShadow = false;
   // Three large engines behind. They swing a little when the ship turns.
   const bell = join(engine(0.66, 1.35, fine)), mains = [-1, 0, 1].map(s => { const g = new THREE.Group(); g.position.set(s * 1.15, s ? 2.6 : 3.2, HALF + 0.22); add(g, bell, metal); const p = createPlume(0.6, 13, [0.7, 1.0, 1.9]); p.mesh.rotation.x = -Math.PI / 2; p.mesh.position.z = 1.3; g.add(p.mesh); root.add(g); return { ...p, g }; });
   // Four engines that turn: backwards for the flight, down for the landing.
@@ -94,16 +95,17 @@ export function createShip(r: THREE.WebGLRenderer, small = false) {
   // Lamps: two below the nose for the landing, red and green at the sides, white behind.
   const lamps = [[-0.75, 1.82, -5.7], [0.75, 1.82, -5.7]].map(([x, y, z]) => { const g = glow(new THREE.Color(1.5, 1.35, 1.05), 1.4); g.position.set(x, y, z - 0.1); root.add(g); return g; }), signs = ([[-4.66, 2.79, 4.3, 2.2, 0.12, 0.1], [4.66, 2.79, 4.3, 0.12, 2, 0.35], [0, 4.46, 5.45, 1.8, 1.8, 2]] as const).map(([x, y, z, r, g, b]) => { const s = glow(new THREE.Color(r, g, b), 0.6); s.position.set(x, y, z); root.add(s); return s; });
   // The pilot's seat. Its middle is your eye.
-  const seat = new THREE.Group(); seat.position.set(0, 3.42, -4.7); seat.visible = false; root.add(seat);
+  const seat = new THREE.Group(); seat.position.set(0, 3.42, -4.7); seat.visible = false; root.add(seat); const cockpit = createCockpit(detail, small), told = quiet(); seat.add(cockpit.root); let sun: THREE.DirectionalLight | undefined, sky: THREE.HemisphereLight | undefined;
   const s = { /** 0 to 1 each. */ legs: 1, door: 1, tilt: 1, lift: 0, push: 0, lamps: 1, thin: 0, /** -1 to 1: where the hands steer. */ x: 0, y: 0 }; let hot = 0, sx = 0, sy = 0;
   root.traverse(o => { o.frustumCulled = false; });
-  return { root, u, s, seat, detail, metal, /** Where you step onto the ground, seen from the ship. */ foot: new THREE.Vector3(5.6, 0, 0.6), hatch: new THREE.Vector3(3.1, 2.12, 0.6),
+  return { root, u, s, seat, told, cockpit, detail, metal, /** Where you step onto the ground, seen from the ship. */ foot: new THREE.Vector3(5.6, 0, 0.6), hatch: new THREE.Vector3(3.1, 2.12, 0.6),
     update(dt: number, time: number) {
       u.uTime.value = time % 1000; for (const l of legs) { const k = step(0, 1, s.legs); l.g.rotation.z = -l.s * (1 - k) * 1.9; l.g.scale.setScalar(0.25 + 0.75 * k); l.g.visible = k > 0.02; } const d = step(0, 1, s.door); ramp.rotation.z = -d * 2.19; slide.position.y = 1.62 * step(0.45, 1, s.door); u.uOpen.value = s.door; room.visible = s.door > 0.01; slide.visible = s.door > 0.05;
       hot += (Math.max(s.push, s.lift * 0.8) - hot) * Math.min(1, dt * (Math.max(s.push, s.lift) > hot ? 1.6 : 0.3)); u.uGlow.value = hot * 0.8; sx += (s.x - sx) * Math.min(1, dt * 5); sy += (s.y - sy) * Math.min(1, dt * 5);
       for (const p of pods) { p.g.rotation.x = step(0, 1, s.tilt) * Math.PI / 2; p.p.u.uP.value = s.lift; p.p.u.uThin.value = s.thin; p.p.u.uT.value = time % 100; p.p.mesh.visible = s.lift > 0.01; } for (const p of mains) { p.g.rotation.set(sy * 0.1, -sx * 0.12, 0); p.u.uP.value = s.push; p.u.uThin.value = s.thin; p.u.uT.value = time % 100; p.mesh.visible = s.push > 0.01; }
+      collar.visible = outer.visible = !seat.visible; if (seat.visible) { if (!sun || sun.parent !== root.parent) sun = root.parent?.children.find(o => (o as THREE.DirectionalLight).isDirectionalLight) as THREE.DirectionalLight | undefined; sky = root.parent?.children.find(o => (o as THREE.HemisphereLight).isHemisphereLight) as THREE.HemisphereLight | undefined; told.heat = u.uHeat.value; root.updateMatrixWorld(); cockpit.update(dt, time, { ...s, x: sx, y: sy }, told, sun, sky); }
       for (const l of lamps) { l.material.opacity = s.lamps; l.visible = s.lamps > 0.02; } signs.forEach((g, i) => { g.material.opacity = i === 2 ? 0.1 + 0.9 * Math.max(0, Math.sin(time * 2.2)) ** 20 : 0.55; });
     },
-    dispose() { root.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); }); skin.dispose(); detail.dispose(); metal.dispose(); glass.dispose(); } };
+    dispose() { root.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); }); cockpit.dispose(); skin.dispose(); detail.dispose(); metal.dispose(); glass.dispose(); } };
 }
 export type Ship = ReturnType<typeof createShip>;

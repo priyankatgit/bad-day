@@ -9,9 +9,10 @@ import { createChart } from './chart';
 import { createHands } from './hands';
 import { createHud } from './hud';
 import { createJourney, type Press } from './journey';
-import type { PlaceId } from './map';
+import { PLACES, type PlaceId } from './map';
 import { shadows } from './shade';
 import { createShip } from './ship';
+import { placeCard } from './card';
 import { createSound } from './sound';
 import { createSuit } from './suit';
 import './tour.css';
@@ -26,6 +27,7 @@ function start(): void {
   const canvas = $<HTMLCanvasElement>('view'), r = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false, stencil: false }), gl = r.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'), chip = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), weak = /intel|swiftshader|basic render/i.test(chip), pocket = matchMedia('(pointer: coarse)').matches; fitPaint(r, pocket); shadows(r);
   const settings = loadSettings(), sound = createSound(settings), post = createPost(r, new THREE.Scene(), new THREE.PerspectiveCamera(), weak ? 0 : 2), layer = (name: string) => { const d = document.createElement('div'); d.id = name; document.body.append(d); return d; };
   const hudRoot = layer('tour'), chartRoot = layer('chart'), board = layer('board'); board.className = 'board'; hudRoot.classList.add('idle');
+  const cards: Partial<Record<PlaceId, [string, string][]>> = {};
   let mode: 'title' | 'play' | 'map' | 'paused' = 'title', thumbs = pocket, thumbsWere = false, ready = false, awake = false, lamp: { release(): Promise<void> } | null = null, manual = false, settled = false, most = 1, free = true, hush = 0;
   const kit = { ship: createShip(r, pocket), suit: createSuit(), bodies: createBodies(r), small: pocket, shake: () => (settings.shake ? 1 : 0), flashes: () => settings.flashes }, hud = createHud(hudRoot, 9);
   const journey = createJourney(r, post, kit, { title: (a, b) => hud.title(a, b), map: t => openMap(t) }), hands = createHands(hud.glass, { map: () => openMap(), auto: () => journey.auto(!journey.leaning), pause: () => pause(), sensitivity: () => settings.sensitivity });
@@ -62,7 +64,7 @@ function start(): void {
   /** One picture. */
   function frame(raw: number, own?: Partial<Press>, draw = true): void {
     const dt = clampDt(raw); if (mode === 'paused') { post.render(raw); return; } const s = journey.show, afoot = s.stage === 'visit' && (s.phase === 'walk' || s.phase === 'out'), p = own ? { ...none, ...own } : mode === 'play' ? hands.read(dt, afoot) : none; if (thumbs !== thumbsWere) thumbsWere = thumbs;
-    journey.frame(dt, p, innerHeight * sharp.scale, innerWidth / innerHeight); shift(dt); if (draw) { post.view(journey.scene, journey.cam); post.render(dt); } if (mode !== 'title') { hud.update(s, dt, thumbs); hudRoot.classList.toggle('launching', s.stage === 'launch'); hudRoot.classList.toggle('free', !thumbs && free); } hush += dt; if (mode !== 'title') sound.update(s, dt);
+    journey.frame(dt, p, innerHeight * sharp.scale, innerWidth / innerHeight); shift(dt); { const t = kit.ship.told; t.speed = s.speed; t.step = s.stepName; t.goal = s.goal; t.way = s.way.split(',')[0]; t.dials = s.dials.length || !s.place ? s.dials : cards[s.place] ??= placeCard(s.place); t.auto = s.auto; t.phase = s.phase; t.place = s.place ? PLACES.find(q => q.id === s.place)?.name ?? '' : ''; kit.ship.s.x = p.x; kit.ship.s.y = p.y; } if (draw) { post.view(journey.scene, journey.cam); post.render(dt); } if (mode !== 'title') { hud.update(s, dt, thumbs); hudRoot.classList.toggle('launching', s.stage === 'launch'); hudRoot.classList.toggle('free', !thumbs && free); } hush += dt; if (mode !== 'title') sound.update(s, dt);
     // The bang of a parting rocket goes through the hand too.
     if (thumbs && settings.shake && s.heard.bolt > 0.3 && boltWas <= 0.3 && s.stage === 'launch') navigator.vibrate?.(60); boltWas = s.heard.bolt;
   }
