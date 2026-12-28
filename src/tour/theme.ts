@@ -12,6 +12,8 @@ const FIGURES = [[1, 2, 3, 4, 3, 2], [1, 3, 2, 4, 2, 3], [4, 3, 2, 1, 2, 3], [1,
 export function createTheme(random: () => number = Math.random) {
   let n = 0, last = -1, rest = 0, calm = 0; const near = (a: number, b: number) => a + (b - a) * random();
   return { get bars() { return n; },
+    /** A story opens: a breath of the chord that is in the air now. Home is answered by all of it. */
+    answer(home: boolean): Tone[] { const c = CHORDS[(n + CHORDS.length - 1) % CHORDS.length], l = home ? [c[1], c[2], c[3], c[2] + 12] : [c[2], c[4]]; return l.map((note, i) => ({ voice: (i === 3 ? 'flute' : home && i % 2 ? 'choir' : 'strings') as Voice, note, at: 0.05 + i * 0.22 * (0.8 + 0.4 * random()), len: home ? 6.5 : 3.6, peak: home ? 0.12 : 0.085, up: 0.9, down: home ? 3.6 : 2.2, far: i > 1 })); },
     bar(heat: number): Tone[] {
       const out: Tone[] = [], i = n++ % CHORDS.length, c = CHORDS[i], add = (voice: Voice, note: number, at: number, len: number, peak: number, up: number, down: number, x: Partial<Tone> = {}) => out.push({ voice, note, at, len, peak, up, down, ...x }), g = Math.min(1, Math.max(0, heat));
       // At rest: a chord far away, one or two bare notes, then nothing for a good while.

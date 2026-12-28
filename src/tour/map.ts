@@ -54,6 +54,8 @@ const ORBITS: Partial<Record<PlaceId, [number, number, number, number, number]>>
 const turn = (d: number) => ((d % 360) + 360) % 360, rad = Math.PI / 180;
 /** Degrees round the Sun on that day, seen from the north. */
 export function longitude(id: PlaceId, day: Date): number { const o = ORBITS[id]; if (!o) return 0; const T = (day.getTime() / 86400000 + 2440587.5 - 2451545) / 36525, l = turn(o[1] + o[2] * T), m = turn(l - o[3]) * rad, e = o[4]; let E = m; for (let i = 0; i < 8; i++) E = m + e * Math.sin(E); return turn(2 * Math.atan2(Math.sqrt(1 + e) * Math.sin(E / 2), Math.sqrt(1 - e) * Math.cos(E / 2)) / rad + o[3]); }
+/** Where a planet really is on that day, seen from the north, in steps from the Earth to the Sun. */
+export function placeAt(id: PlaceId, day: Date): [number, number] { const o = ORBITS[id]; if (!o) return [0, 0]; const l = longitude(id, day) * rad, r = o[0] * (1 - o[4] ** 2) / (1 + o[4] * Math.cos(l - o[3] * rad)); return [Math.cos(l) * r, Math.sin(l) * r]; }
 /** Distances from the Sun are squeezed with a square root: Neptune is thirty times as far as Earth, on screen five and a half. */
 export const squeeze = (au: number): number => 44 * Math.sqrt(au); export const unsqueeze = (u: number): number => (u / 44) ** 2;
 const LIFT: Partial<Record<PlaceId, number>> = { mercury: 2.2, venus: -1.2, mars: 1, jupiter: -2, saturn: 3.4, uranus: -2.6, neptune: 2, pluto: 14 };
