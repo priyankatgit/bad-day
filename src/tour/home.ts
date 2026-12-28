@@ -1,5 +1,6 @@
 import { direction } from './air';
 import { AU, LIGHT, PLACE, placeAt, type PlaceId } from './map';
+import { FOUNTAINS } from './jets';
 import { WORLDS, type WorldId } from './worlds';
 
 const D = Math.PI / 180;
@@ -28,7 +29,7 @@ function spot(id: WorldId, angle: number): [number, number] {
 }
 export function homeOf(id: WorldId, day: Date): Home | null {
   if (id === 'earth') return null; const w = WORLDS[id]; if (id === 'moon') { const b = w.bodies[0]; return { up: b.up, round: b.round, name: 'Home', seen: 0, story: 'That is home, with everyone you know. This light needed 1.3 seconds.' }; }
-  const a = away(id, day); if (a) { const [up, round] = spot(id, a.angle); return { up, round, name: 'Home', story: told(id, day, a.km, a.angle), seen: w.light.top || a.angle < 3.4 ? 0 : Math.min(1.6, 1.5 / Math.max(0.6, a.km / AU) + 0.35), moon: 384400 / a.km / D }; } const f = FARTHER[id]!(day), [up, round] = spot(id, 62); return { up, round, name: f.name ?? 'Home', story: f.story, seen: f.seen };
+  const a = away(id, day); if (a) { const [up, round] = spot(id, a.angle); return { up, round, name: 'Home', story: told(id, day, a.km, a.angle), seen: w.light.top || a.angle < 3.4 ? 0 : Math.min(1.6, 1.5 / Math.max(0.6, a.km / AU) + 0.16), moon: 384400 / a.km / D }; } const f = FARTHER[id]!(day), [up, round] = spot(id, 62); return { up, round, name: f.name ?? 'Home', story: f.story, seen: f.seen };
 }
 const moons = (deg: number) => Math.round(deg / 0.52);
 /** What hangs in the skies. Checked at NASA's pages; the sources are named in docs/design/space-tour.md. */
@@ -46,5 +47,6 @@ function sunStory(id: WorldId): string {
 /** Everything worth resting your eyes on in this sky. Worlds under closed clouds have only the direction of home. */
 export function sightsOf(id: WorldId, day: Date): Sight[] {
   const w = WORLDS[id], out: Sight[] = [], h = homeOf(id, day); for (const b of w.bodies) { const s = SIGHTS[id]?.[b.kind]; if (s) out.push({ id: b.kind, name: s[0], story: s[1], up: b.kind === 'rings' ? 50 : b.up, round: b.round, wide: b.kind === 'rings' ? 24 : Math.min(26, b.size) }); }
+  { const f = FOUNTAINS[id]; if (f) out.push({ id: 'fountain', name: f.name, story: f.story, up: f.up, round: f.round, wide: f.wide }); }
   if (h) out.push({ id: 'home', name: h.name, story: h.story, up: h.up, round: h.round, wide: id === 'moon' ? w.bodies[0].size : 0 }); if (w.light.size && !w.light.top && w.light.up > 0 && id !== 'earth') out.push({ id: 'sun', name: PLACE[id].region === 'home' ? 'The Sun' : 'Its sun', story: sunStory(id), up: w.light.up, round: w.light.round, wide: Math.min(20, w.light.size) }); return out;
 }
