@@ -25,7 +25,7 @@ export interface Skin {
   glow?: RGB; grass?: RGB; moon?: boolean;
 }
 /** Clouds between two heights, in metres. */
-export interface Cloud { lo: number; hi: number; cover: number; thick: number; scale: number; lit: RGB; shade: RGB; bolts?: number; tower?: number }
+export interface Cloud { lo: number; hi: number; cover: number; thick: number; scale: number; lit: RGB; shade: RGB; bolts?: number; tower?: number; /** How many times longer than wide the clouds are drawn out by the wind. */ long?: number }
 export interface Weather { kind: 'none' | 'dust' | 'snow' | 'rain' | 'ash' | 'embers' | 'mist' | 'crystals'; amount: number; wind: number; color: RGB }
 export interface World {
   id: WorldId; name: string; where: string; ground: boolean; imagined?: string;

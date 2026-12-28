@@ -78,6 +78,6 @@ export function createVoid(r: THREE.WebGLRenderer, post: Post, kit: Kit, region:
     },
     dispose() { for (const o of bodies) o.drop?.(); rush.dispose(); sky.m.geometry.dispose(); (sky.m.material as THREE.Material).dispose(); band.geometry.dispose(); bandMat.uniforms.uMap.value.dispose?.(); bandMat.dispose(); scene.clear(); },
   };
-  chase.board(); return Object.assign(api, { /** Puts the ship back into this place, after it was somewhere else. */ board: chase.board });
+  chase.board(); return Object.assign(api, { /** Puts the ship back into this place, after it was somewhere else. */ board: chase.board, /** How the ship stands in the picture now. */ pose: chase.pose });
 }
 export type Void = ReturnType<typeof createVoid>;
