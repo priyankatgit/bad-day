@@ -22,6 +22,16 @@ export function speedAt(w: World, p: number): number { const v = w.entry.speed, 
 /** How hard you are pressed into the seat, in times your weight on Earth. */
 export function pressAt(w: World, p: number): number { const heat = w.entry.beats.find(b => b.kind === 'heat' || b.kind === 'engine'), bump = heat ? Math.exp(-(((p - (heat.from + heat.to) / 2) / (0.35 * (heat.to - heat.from))) ** 2)) * heat.power * (w.air ? Math.min(6.5, 2.2 + w.entry.speed / 16000) : 0.8) : 0; return bump + (w.g / 9.81) * Math.min(1, Math.max(0, (p - 0.3) * 2.5)); }
 
+const say = (n: number) => n.toLocaleString('en-US');
+/** How warm it is where you land, from the coldest to the warmest. */
+export const warmth = (w: World): string => (w.temp[0] === w.temp[1] ? '' : `${say(w.temp[0])} to `) + `${say(w.temp[1])} °C`;
+/** The dial for heat on the way down: the shield while the air burns round it, else what waits below. heat: 0 to 1. The shield is set so that Mars gives the 1,300 °C that were really expected there. */
+export const heatDial = (w: World, heat: number): [string, string] => (heat > 0.06 ? ['Heat shield', `${say(Math.round(heat * 173.4) * 10)} °C`] : [w.ground ? 'On the ground' : 'At the cloud tops', warmth(w)]);
+/** Air pressure at a height over the ground, in bar. The air cools as it gets thinner, down to 7 tenths of the warmth below, and stays so from there. The scale heights are those of the NASA fact sheets; only Titan's look needs a deeper air than its 21 km. */
+export function barsOver(w: World, alt: number): number {
+  if (!w.air) return w.bar; const H = w.id === 'titan' ? 21000 : w.air.h, n = 5.5, top = 0.3 * n * H, h = Math.max(alt, 0);
+  return w.bar * (h < top ? (1 - h / (n * H)) ** n : 0.7 ** n * Math.exp(-(h - top) / (0.7 * H)));
+}
 export interface Stick { x: number; y: number }
 export interface Fall { /** 0 at the black sky, 1 on the ground. */ p: number; /** The ship, seen from the middle of the ring: 1 is the ring's edge. */ x: number; y: number; vx: number; vy: number; /** Where the ring stands, beside the straight way down. */ ringX: number; ringY: number; /** Seconds since the hand last moved. */ idle: number; auto: boolean; /** 0 calm to 1 hard shaking. */ rough: number; /** How well you hold it: 1 always in the ring. */ care: number; beat: Beat | null; power: number; time: number; down: boolean }
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };

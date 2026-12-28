@@ -1,9 +1,20 @@
 import { describe, expect, test } from 'vitest';
-import { createFall, curve, farAt, heightAt, pressAt, speedAt } from '../src/tour/fall';
+import { barsOver, createFall, curve, farAt, heatDial, heightAt, powerOf, pressAt, speedAt } from '../src/tour/fall';
 import { height, middle } from '../src/tour/heights';
 import { WORLDS, WORLD_IDS } from '../src/tour/worlds';
 
 const all = WORLD_IDS.map(id => WORLDS[id]);
+describe('what the heat dial says', () => {
+  test('the shield gets as hot on Mars as the line on screen says', () => { const w = WORLDS.mars, b = w.entry.beats.find(x => x.kind === 'heat')!; expect(b.line).toContain('1,300 °C'); let most = 0; for (let p = 0; p <= 1; p += 0.002) { const [name, c] = heatDial(w, powerOf(b, p)); if (name === 'Heat shield') most = Math.max(most, parseInt(c.replace(',', ''))); } expect(most).toBeGreaterThan(1250); expect(most).toBeLessThan(1350); });
+  test('without fire it tells what waits below, and never calls that the outside', () => { expect(heatDial(WORLDS.venus, 0)).toEqual(['On the ground', '464 to 467 °C']); expect(heatDial(WORLDS.moon, 0)).toEqual(['On the ground', '-173 to 127 °C']); expect(heatDial(WORLDS.titan, 0)).toEqual(['On the ground', '-179 °C']); expect(heatDial(WORLDS.jupiter, 0)[0]).toBe('At the cloud tops'); });
+});
+describe('how much air there is, by height', () => {
+  const E = WORLDS.earth, near = (a: number, b: number, off: number) => { expect(a / b).toBeGreaterThan(1 - off); expect(a / b).toBeLessThan(1 + off); };
+  // The standard atmosphere of the Earth: 540 hPa at 5 km, 264 at 10 km, 55 at 20 km.
+  test('on Earth it is what every pilot knows', () => { near(barsOver(E, 5000) / E.bar, 0.533, 0.05); near(barsOver(E, 10000) / E.bar, 0.261, 0.08); near(barsOver(E, 20000) / E.bar, 0.0546, 0.15); });
+  test('50 km over Venus it is about as thick as at home, and at 120 km there is almost none', () => { expect(barsOver(WORLDS.venus, 50000)).toBeGreaterThan(0.7); expect(barsOver(WORLDS.venus, 50000)).toBeLessThan(1.7); expect(barsOver(WORLDS.venus, 120000)).toBeLessThan(0.005); });
+  test('it starts as the ground has it and only gets thinner', () => { for (const w of all) { expect(barsOver(w, 0)).toBeCloseTo(w.bar, 6); let last = w.bar * 1.000001; for (let h = 0; h < 4e5; h += 900) { const b = barsOver(w, h); expect(b, w.id).toBeLessThanOrEqual(last); last = b; } } });
+});
 describe('the fall', () => {
   test('a line through points never leaves their range', () => { for (let t = -0.1; t < 1.1; t += 0.01) { const v = curve([[0, 0], [0.3, 5], [0.31, 5.1], [1, 9]], t); expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(9); } });
   test('height, distance and speed only ever sink, from the black sky to the ground', () => {

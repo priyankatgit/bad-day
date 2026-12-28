@@ -3,7 +3,7 @@ import type { Post } from '../render/post';
 import { createWarmer } from '../render/warm';
 import { createAuto, type Seen } from './auto';
 import { DEEP } from './deep';
-import { edgeOf } from './fall';
+import { edgeOf, heatDial, warmth } from './fall';
 import { ahead, clearWay, toward } from './fly';
 import { POLE, wayOver, type Way } from './cover';
 import { createLaunch, type Launch } from './launch';
@@ -91,7 +91,7 @@ export function createJourney(r: THREE.WebGLRenderer, post: Post, kit: Kit, on: 
       if (stage === 'visit') {
         const v = visit!; if (visited && v.phase === 'walk') { k = { ...k, go: true }; visited = 0; } v.land.cam.aspect = wide; const was = v.phase; v.frame(dt, k, height, k.hurry ? 2.6 : 1); const w = v.world, q = v.read, phase: string = v.phase; if (was !== 'walk' && phase === 'walk') on.been?.(w.id); if (phase === 'walk' && v.gaze.fresh) on.heard?.(w.id, v.gaze.fresh); if (was !== 'walk' && phase === 'walk' && !seenWorlds.has(w.id)) { seenWorlds.add(w.id); on.title(w.name, w.imagined ?? w.hello); }
         if (phase === 'walk') show.spots = v.gaze.spots; const fact = v.facts, talk = phase === 'walk' && fact >= 0 && v.t < 1e9 && factFresh(v) ? w.facts[fact] : ''; Object.assign(show, { phase, line: q.line || (v.sink.deep > 0 ? '' : talk), seat: v.seat, heard: v.heard, rush: phase === 'fall' ? 0.35 + 0.4 * v.heard.heat : phase === 'lift' ? 0.55 : 0.12, place: w.id, care: q.care, speed: phase === 'walk' || phase === 'out' ? '' : speedText(q.speed), stepName: phase === 'fall' ? (q.auto ? 'The autopilot has it' : 'You have it') : phase === 'lift' ? 'Going up' : w.name, note: '', act: phase === 'walk' ? 'Take off' : '', also: phase === 'walk' && DEEP[w.id] ? (v.sink.down ? 'Rise again' : v.sink.deep > 0 ? 'Down again' : 'Sink deeper') : '' });
-        show.dials = phase === 'walk' && v.sink.deep > 0 ? [['Under the cloud tops', `${Math.round(v.sink.km)} km`], ['Air', bars(q.bar)], ['Temperature', degrees(q.temp)]] : phase === 'walk' || phase === 'out' ? [['Your weight', weight(w.g / 9.81)], ['Air', bars(w.bar)], ['Temperature', w.temp[0] === w.temp[1] ? degrees(w.temp[0]) : `${signed(w.temp[0])} to ${signed(w.temp[1])} °C`]] : [['Height', metres(q.alt)], ['Your weight', weight(q.press)], ['Outside', degrees(q.temp)], ['Air', bars(q.bar)]];
+        show.dials = phase === 'walk' && v.sink.deep > 0 ? [['Under the cloud tops', `${Math.round(v.sink.km)} km`], ['Air', bars(q.bar)], ['Temperature', degrees(q.temp)]] : phase === 'walk' || phase === 'out' ? [['Your weight', weight(w.g / 9.81)], ['Air', bars(w.bar)], ['Temperature', warmth(w)]] : [['Height', metres(q.alt)], ['Your weight', weight(q.press)], heatDial(w, q.heat), ['Air', bars(q.bar)]];
         if (v.phase === 'gone') { const id = made, sun: [number, number] = [w.light.up, w.light.round]; melt(0); const pose = v.pose(); v.unwear(); space.seat = v.seat; leave(id as PlaceId, sun, edgeOf(w)); space.board(pose); old.push(v); visit = null; made = null; been = id as PlaceId; go('space'); if (asked) { const a = asked; asked = null; drift = null; set(a); } } return;
       }
       if (wonder && (stage === 'worm' || stage === 'pillars' || stage === 'hole')) {
