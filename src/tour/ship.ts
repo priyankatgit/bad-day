@@ -3,7 +3,7 @@ import { glow } from '../cinema/space';
 import { createCockpit, quiet } from './cockpit';
 import { createDetail, F, made, partsMaterial } from './detail';
 import { angleAtHeight, angleAtWidth, HALF, hullShape, onSheet, onSkin, skinAt, skinNormal, type Corner } from './hull';
-import { block, bolts, box, engine, frame, jet, join, pipe, rail, rod, turned, V, wing, type Part } from './parts';
+import { block, bolts, box, engine, frame, jet, join, pipe, rail, rod, spare, turned, wing, V, type Part } from './parts';
 import { createGlass, createSkin, DOOR } from './skin';
 
 export { HALF };
@@ -80,7 +80,7 @@ function sheetOf(g: THREE.BufferGeometry): THREE.BufferAttribute { const p = g.a
 /** The ship. Its name is painted on both sides: the first word people send to a stranger. It stands on the ground at y 0, its nose looks towards -z. */
 export function createShip(r: THREE.WebGLRenderer, small = false) {
   const fine = !small, root = new THREE.Group(), u = { uHeat: { value: 0 }, uFlow: { value: new THREE.Vector3(0, -0.5, -0.86) }, uTime: { value: 0 }, uLit: { value: 0.6 }, uDirt: { value: 0 }, uDirtCol: { value: new THREE.Color(0.4, 0.3, 0.2) }, uGlow: { value: 0 }, uOpen: { value: 0 } }, detail = createDetail(r, small), skin = createSkin(detail, u, small), metal = partsMaterial(detail, u), glass = createGlass(u);
-  const add = (to: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material) => { const x = new THREE.Mesh(g, m); x.frustumCulled = false; x.castShadow = x.receiveShadow = true; x.layers.enable(5); const big = g.userData.cast as number | undefined; if (big !== undefined && big < g.attributes.position.count) { x.onBeforeShadow = () => g.setDrawRange(0, big); x.onAfterShadow = () => g.setDrawRange(0, Infinity); } to.add(x); return x; };
+  const add = (to: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material) => { const x = new THREE.Mesh(g, m); x.frustumCulled = false; x.castShadow = x.receiveShadow = true; x.layers.enable(5); spare(x); to.add(x); return x; };
   add(root, hullShape(fine ? 120 : 72, fine ? 48 : 28), skin.m); const fit = fittings(fine), collar = add(root, fit.near, metal); add(root, fit.rest, metal); const panes: Part[] = []; for (const s of [1, -1]) for (const { c, pilots } of PANES) panes.push(onSkin(c, s, 0.013, fine ? 6 : 4, pilots ? 0.13 : 0.5).shape.toNonIndexed()); const outer = add(root, join(panes), glass); outer.castShadow = false;
   // Three large engines behind. They swing a little when the ship turns.
   const bell = join(engine(0.66, 1.35, fine)), mains = [-1, 0, 1].map(s => { const g = new THREE.Group(); g.position.set(s * 1.15, s ? 2.6 : 3.2, HALF + 0.22); add(g, bell, metal); const p = createPlume(0.6, 13, [0.7, 1.0, 1.9]); p.mesh.rotation.x = -Math.PI / 2; p.mesh.position.z = 0.75; g.add(p.mesh); root.add(g); return { ...p, g }; });

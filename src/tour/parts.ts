@@ -6,8 +6,22 @@ import { F, made, type Finish } from './detail';
 export type Part = THREE.BufferGeometry;
 type P3 = readonly [number, number, number];
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-/** One shape out of many. What is too small to throw a shadow anybody would see goes to the end, and userData.cast says where that starts. */
-export const join = (l: Part[]): Part => { const big = l.filter(x => !x.userData.tiny), g = merge([...big, ...l.filter(x => x.userData.tiny)]); g.userData.cast = big.reduce((n, x) => n + x.attributes.position.count, 0); for (const x of l) x.dispose(); return g; };
+/** How thick a piece is: a rail is as thick as its rod, however long it is. A shape made of many pieces is as large as the largest. */
+const sizeOf = (g: Part): number => { if (g.userData.size === undefined) { g.computeBoundingBox(); const b = g.boundingBox!; g.userData.size = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z].sort((p, q) => p - q)[1]; } return g.userData.size as number; };
+/** One shape out of many, the large pieces first. What is too small to throw a shadow anybody would see goes to the end, and userData.cast says where that starts. asIs: in the order given. */
+export const join = (l: Part[], asIs = false): Part => {
+  const row = asIs ? l : [...l].sort((a, b) => Number(!!a.userData.tiny) - Number(!!b.userData.tiny) || sizeOf(b) - sizeOf(a)), g = merge(row), steps: [number, number][] = []; let n = 0, cast = 0; for (const x of row) { n += x.attributes.position.count; if (!x.userData.tiny) cast = n; const s = sizeOf(x), last = steps[steps.length - 1]; if (last && last[1] === s) last[0] = n; else steps.push([n, s]); }
+  g.userData.cast = cast; if (!asIs) g.userData.steps = steps; g.userData.size = Math.max(...l.map(sizeOf)); for (const x of l) x.dispose(); return g;
+};
+/** How many points of a shape are worth drawing, if nothing smaller than this can be seen. */
+export function drawn(g: Part, size: number): number { const all = g.attributes.position.count, steps = g.userData.steps as [number, number][] | undefined; if (!steps) return all; for (let i = steps.length - 1; i >= 0; i--) if (steps[i][1] >= size) return steps[i][0]; return 0; }
+const mid = new THREE.Vector3(), eye = new THREE.Vector3();
+/** A piece of a machine. Bolts and rails that would be thinner than a point from here are not drawn: from afar they only made sparks. In the shadow the small pieces are left out always. */
+export function spare(x: THREE.Mesh): void {
+  const g = x.geometry, all = g.attributes.position?.count ?? 0, big = g.userData.cast as number | undefined; if (big !== undefined && big < all) { x.onBeforeShadow = () => g.setDrawRange(0, big); x.onAfterShadow = () => g.setDrawRange(0, Infinity); } if (!g.userData.steps) return;
+  x.onBeforeRender = (r, _s, cam) => { if (!g.boundingSphere) g.computeBoundingSphere(); const b = g.boundingSphere!, k = x.matrixWorld.getMaxScaleOnAxis(), d = mid.copy(b.center).applyMatrix4(x.matrixWorld).distanceTo(eye.setFromMatrixPosition(cam.matrixWorld)) - b.radius * k, high = r.getRenderTarget()?.height ?? r.domElement.height; g.setDrawRange(0, d < 1 ? Infinity : drawn(g, 0.4 * d / (k * cam.projectionMatrix.elements[5] * high / 2))); };
+  x.onAfterRender = () => g.setDrawRange(0, Infinity);
+}
 /** Marks what throws no shadow. */
 export const tiny = (g: Part): Part => { g.userData.tiny = true; return g; };
 /** Turned on a lathe round the z axis. Points: how far out, how far along. With z growing its outside faces out. */

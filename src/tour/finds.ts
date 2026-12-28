@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Find } from './gaze';
 import { F, made, partsMaterial, type Detail, type Finish } from './detail';
 import { dice, noise } from './heights';
-import { block, bolts, box, join, nozzle, pipe, rod, tiny, turned, V, type Part } from './parts';
+import { block, bolts, box, join, nozzle, pipe, rod, spare, tiny, turned, V, type Part } from './parts';
 import type { Step, Stone } from './walk';
 import type { WorldId } from './worlds';
 
@@ -113,7 +113,7 @@ function gloomUnder(s: Spot, R: number, deep: number, at: At): THREE.Mesh {
 }
 /** Puts them on their world. */
 export function createFinds(id: WorldId, detail: Detail, dirt: P3, at: At, small: boolean) {
-  const u = { uGlow: { value: 0 }, uLit: { value: 0 }, uDirt: { value: 0.35 }, uDirtCol: { value: new THREE.Color(...dirt) } }, list = (RELICS[id] ?? []).map(r => { const s = spotFor(r, at); s.y -= SINK[r.id] ?? 0; const g = buildRelic(r, !small), m = partsMaterial(detail, u), o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; o.layers.enable(5); o.quaternion.setFromUnitVectors(V(0, 1, 0), s.up).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), r.turn)); return { r, s, o, stones: stonesOf(r, s), under: UNDER[r.id] ? gloomUnder(s, ...UNDER[r.id]!, at) : null, find: { id: r.id, name: r.name, story: r.story, near: r.near, at: { x: s.x, y: s.y + r.high, z: s.z } } as Find }; });
+  const u = { uGlow: { value: 0 }, uLit: { value: 0 }, uDirt: { value: 0.35 }, uDirtCol: { value: new THREE.Color(...dirt) } }, list = (RELICS[id] ?? []).map(r => { const s = spotFor(r, at); s.y -= SINK[r.id] ?? 0; const g = buildRelic(r, !small), m = partsMaterial(detail, u), o = new THREE.Mesh(g, m); spare(o); o.castShadow = o.receiveShadow = true; o.layers.enable(5); o.quaternion.setFromUnitVectors(V(0, 1, 0), s.up).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), r.turn)); return { r, s, o, stones: stonesOf(r, s), under: UNDER[r.id] ? gloomUnder(s, ...UNDER[r.id]!, at) : null, find: { id: r.id, name: r.name, story: r.story, near: r.near, at: { x: s.x, y: s.y + r.high, z: s.z } } as Find }; });
   return { list, finds: list.map(l => l.find), /** Loose stones keep away from here. */ keep: list.map(l => ({ x: l.s.x, z: l.s.z, r: l.r.wide + 0.3 })), stones: (x: number, z: number, k: number): Stone[] => list.flatMap(l => (Math.hypot(l.s.x - x, l.s.z - z) < l.r.wide + 2 ? l.stones.filter(q => Math.hypot(q.x - x, q.z - z) < q.r + k + 1) : [])), /** The one you stand beside, or null. */ beside: (x: number, z: number) => list.find(l => Math.hypot(l.s.x - x, l.s.z - z) < l.r.wide + 8) ?? null, dispose() { for (const l of list) { l.o.removeFromParent(); l.o.geometry.dispose(); l.o.material.dispose(); if (l.under) { l.under.removeFromParent(); l.under.geometry.dispose(); (l.under.material as THREE.Material).dispose(); } } } };
 }
 export type Finds = ReturnType<typeof createFinds>;

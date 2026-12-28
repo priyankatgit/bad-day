@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import type { Post } from '../render/post';
+import type { Steady } from '../render/steady';
 import { createWarmer } from '../render/warm';
 import { createAuto, type Seen } from './auto';
 import { DEEP } from './deep';
 import { edgeOf, heatDial, warmth } from './fall';
 import { ahead, clearWay, toward } from './fly';
 import { POLE, wayOver, type Way } from './cover';
+import { MOST } from './lens';
 import { createLaunch, type Launch } from './launch';
 import { createOutside, type Outside } from './outside';
 import { NOSE, OUT } from './liftoff';
@@ -30,6 +32,7 @@ export interface Show {
 const S = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, still = (): Heard => ({ engine: 0, heat: 0, air: 0, wind: 0, rough: 0, inside: 0, step: 0, stepHard: 0, jet: 0, bolt: 0, door: 0, press: 0, deep: 0, found: 0 });
 const signed = (n: number) => (n < 0 ? `-${Math.abs(n)}` : String(n)), degrees = (c: number) => `${signed(Math.round(c))} °C`, metres = (m: number) => (m < 1000 ? `${Math.round(m)} m` : `${m < 10000 ? (m / 1000).toFixed(1) : Math.round(m / 1000)} km`), bars = (b: number) => (b <= 0 ? 'None' : b < 0.0005 ? 'Almost none' : b < 0.1 ? `${(b * 100).toFixed(b < 0.01 ? 2 : 1)}% of home` : b < 1.6 ? `${Math.round(b * 100)}% of home` : `${b < 10 ? b.toFixed(1) : Math.round(b)} times home`), weight = (g: number) => (g < 0.005 ? 'Nothing' : g < 0.95 ? `${Math.round(g * 100)}%` : g < 1.05 ? 'Normal' : `${g.toFixed(1)} times`);
 
+const ZERO = { x: 0, y: 0, z: 0 }, at3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), SHIP = { a: at3(0, 3, -7), b: at3(0, 3, 9), r: 6.5 }, SUIT = { a: at3(0, 0.5, 0), b: at3(0, 1.6, 0), r: 0.95 }, ROCKET = { a: at3(0, 0, 0), b: at3(0, 96, 0), r: 8.8 };
 /** Takes you from one place to the next, and never shows an empty screen in between. */
 export function createJourney(r: THREE.WebGLRenderer, post: Post, kit: Kit, on: { title(big: string, small: string): void; /** The map should open: which door was reached. */ map(tab: 'galaxies' | 'solar'): void; arrived?(id: PlaceId): void; /** You stand on a world, or are there. */ been?(id: PlaceId): void; /** Something told you its story. */ heard?(id: PlaceId, story: string): void }) {
   const auto = createAuto(), warm = createWarmer(r, () => gone), day = new Date(); let gone = false, stage: Stage = 'pad', launch: Launch | null = createLaunch(r, post, kit), space: Void = createVoid(r, post, kit, 'home', day, 'earth', 1), visit: Visit | null = null, made: WorldId | null = null, warmed = false, old: { dispose(): void }[] = [], wonder: Wonder | null = null;
@@ -79,6 +82,8 @@ export function createJourney(r: THREE.WebGLRenderer, post: Post, kit: Kit, on: 
   const api = {
     show, get stage() { return stage; }, get space() { return space; }, get visit() { return visit; }, get launch() { return launch; }, get outing() { return outing; }, get wonder() { return wonder; }, travel, prepare,
     get scene() { return stage === 'pad' || stage === 'launch' ? launch!.land.scene : stage === 'visit' ? visit!.land.scene : wonder && (stage === 'worm' || stage === 'pillars' || stage === 'hole') ? wonder.scene : space.scene; }, get cam() { return stage === 'pad' || stage === 'launch' ? launch!.cam : stage === 'visit' ? visit!.land.cam : wonder && (stage === 'worm' || stage === 'pillars' || stage === 'hole') ? wonder.cam : space.cam; },
+    /** What the steady picture needs to know of the place we are in. */
+    get sight(): Steady['at'] { const ship = { o: kit.ship.root, ...SHIP }, suit = { o: kit.suit.root, ...SUIT }; if (stage === 'pad' || stage === 'launch') return { eye: launch!.land.seen, turn: null, ball: null, body: launch!.whole ? { o: launch!.body, ...ROCKET } : ship, split: MOST }; if (stage === 'visit') return { eye: visit!.land.seen, turn: null, ball: null, body: visit!.body === kit.suit.root ? suit : visit!.body ? ship : null, split: MOST }; if (stage === 'outside') return { ...outing!.sight, body: suit, split: 0 }; if (wonder && (stage === 'worm' || stage === 'pillars' || stage === 'hole')) return { eye: ZERO, turn: null, ball: null, body: ship, split: 0 }; return { ...space.sight, turn: null, body: ship, split: 0 }; },
     get ready() { return !!launch?.ready; }, get busy() { return kit.bodies.busy; },
     /** All shaders are made ready while the rocket waits on the pad. */
     async warm() { await warm.glance(space.scene, space.cam, () => { space.board(); return () => launch?.land.scene.add(kit.ship.root); }); },

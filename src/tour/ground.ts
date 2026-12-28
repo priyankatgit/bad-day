@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { AIR, rgb, type AirUniforms } from './air';
 import { height } from './heights';
-import { SPLIT } from './lens';
+import { MOST as FARTHEST, SPLIT } from './lens';
 import { LOOKS } from './looks';
 import { drawn, inside, snap, type GroundMap, type MapAsk } from './maps';
 import { soil, stones, tileTexture } from './tile';
@@ -49,11 +49,13 @@ const FRAG = (w: World) => `#define PI 3.14159265
   vec4 wild(vec2 p, vec2 a, vec2 b, float k){ k *= 13.; float i = floor(k), f = k - i; vec4 u = textureGrad(uSoil, p + sin(vec2(3., 7.) * i), a, b), v = textureGrad(uSoil, p + sin(vec2(3., 7.) * (i + 1.)), a, b); return mix(u, v, smoothstep(.2, .8, f - .1 * dot(u.rgb - v.rgb, vec3(1.)))); }
   vec3 lava(vec2 q){ vec2 w = (texture2D(uSoil, q / 71. + uTime * .0011).rg - .5) * 5.; float a = texture2D(uSoil, (q + w) / 38. + vec2(uTime * .0021, 0.)).b, b = texture2D(uSoil, (q * TURN + w * 2.) / 9.7 - vec2(0., uTime * .004)).b, big = texture2D(uSoil, q / 640.).b; float heat = smoothstep(.62, .28, a * .62 + b * .38 + (big - .5) * .35); vec3 c = mix(vec3(.028,.02,.018), vec3(1.5,.16,.012), smoothstep(.12, .5, heat)); c = mix(c, vec3(4.6,1.35,.17), smoothstep(.45, .8, heat)); return mix(c, vec3(8.,4.6,1.6), smoothstep(.82, 1., heat)); }
   // Clouds as they lie over the world, seen from high above: great swirls first, then their wisps. 0 is clear sky, 1 is thick.
+  /* A coarse, round bend. Straight from point to point it would smear whole strips of cloud into curtains. */
+  float bent(vec2 u){ vec2 n = vec2(textureSize(uSoil, 4)), p = u * n + .5, f = fract(p); f = f * f * f * (f * (f * 6. - 15.) + 10.); return textureLod(uSoil, (floor(p) + f - .5) / n, 4.).b; }
   float deck(vec2 w){
     #ifdef WAVES
       { vec2 d = w - vec2(330000., -760000.); float r = length(d) / 210000., a = 3.4 * exp(-r * 1.7) * (1. - exp(-r * 9.)); w = vec2(330000., -760000.) + mat2(cos(a), sin(a), -sin(a), cos(a)) * d * (1. + .35 * exp(-r * 2.)); }
     #endif
-    vec2 o = vec2(texture2D(uSoil, w / 1.31e6, 3.).b, texture2D(uSoil, w / 1.31e6 + .5, 3.).b) - .7; w += o * vec2(1.5e5, .8e5);
+    vec2 o = vec2(bent(w / 1.31e6), bent(w / 1.31e6 + .5)) - .7; w += o * vec2(1.5e5, .8e5);
     float m = 1. - (texture2D(uSoil, w / 8.3e5, 2.).b * .34 + texture2D(uSoil, TURN * w / 3.1e5, 1.).b * .28 + texture2D(uSoil, w / 1.07e5).b * .2 + texture2D(uSoil, TURN * w / 3.3e4).b * .12 + texture2D(uSoil, w / 8900.).b * .06), t = .3 + .26 * (.5 - uVeil.x); return smoothstep(t - .05, t + .17, m); }
   void main(){
     vec2 p = vQ, q = p + uCamAt; // From high up a dot covers more than the fine maps can show without trembling: they step back, and the coarse one is read smoothed.
@@ -100,7 +102,7 @@ export function createGround(w: World, air: AirUniforms, small: boolean) {
   const at = () => ({ value: new THREE.Vector3(0.5, 0.5, 1e-9) }), v = (c: [number, number, number]) => ({ value: rgb(c) });
   const u = { ...air, uMapA: { value: blank as THREE.Texture }, uMapB: { value: blank as THREE.Texture }, uMapC: { value: blank as THREE.Texture }, uLitA: { value: blank as THREE.Texture }, uLitB: { value: blank as THREE.Texture }, uLitC: { value: blank as THREE.Texture }, uAtA: at(), uAtB: { value: new THREE.Vector3(9, 9, 0) }, uAtC: { value: new THREE.Vector3(9, 9, 0) }, uTexel: { value: new THREE.Vector3(156, 16, 2) }, uSoil: { value: s }, uStones: { value: st }, uShade: { value: null as THREE.Texture | null }, uShadeAt: { value: new THREE.Matrix4() }, uShadeOn: { value: 0 }, uMirror: { value: null as THREE.Texture | null }, uScreen: { value: new THREE.Vector2(1, 1) },
     uA: v(k.a), uB: v(k.b), uSteep: v(k.steep), uLow: v(k.low), uRock: v(k.rock), uFill: v(w.light.fill), uGrass: v(k.grass ?? [0, 0, 0]), uGlow: v(k.glow ?? [0, 0, 0]), uSeaCol: v(sea?.color ?? [0, 0, 0]), uSea: { value: sea?.level ?? -1e6 }, uTime: { value: 0 }, uRough: { value: k.rough }, uGloss: { value: k.gloss }, uRipple: { value: k.ripple }, uDeep: { value: k.deep }, uStony: { value: k.stones }, uCover: { value: w.cloud && w.id !== 'venus' && w.id !== 'titan' ? w.cloud.cover : 0 },
-    uWide: { value: FAR[w.id]?.[0] ?? 2600 }, uOwn: { value: FAR[w.id]?.[1] ?? 0.75 }, /** 1: the near mountains are one of a kind, so they are not repeated far away. Craters may be. */ uLone: { value: k.moon ? 0 : 1 }, uMid: { value: sea?.kind === 'water' ? 0.79 : level ? 0.683 : 0.5 }, uMean: { value: 0 }, uLift: { value: 0 }, uVeil: { value: w.cloud ? new THREE.Vector4(w.cloud.cover, w.cloud.scale * 15, w.cloud.hi, 0) : new THREE.Vector4() }, uVeilCol: { value: rgb(w.cloud?.lit ?? [1, 1, 1]).multiplyScalar(0.86 / Math.max(...(w.cloud?.lit ?? [1]))) }, uCamAt: { value: new THREE.Vector2() }, uFar: { value: SPLIT }, uMost: { value: Math.log2(4e6 / SPLIT) }, uBlast: { value: new THREE.Vector4() }, uLamp: { value: new THREE.Vector4() }, uLampOn: { value: 0 } };
+    uWide: { value: FAR[w.id]?.[0] ?? 2600 }, uOwn: { value: FAR[w.id]?.[1] ?? 0.75 }, /** 1: the near mountains are one of a kind, so they are not repeated far away. Craters may be. */ uLone: { value: k.moon ? 0 : 1 }, uMid: { value: sea?.kind === 'water' ? 0.79 : level ? 0.683 : 0.5 }, uMean: { value: 0 }, uLift: { value: 0 }, uVeil: { value: w.cloud ? new THREE.Vector4(w.cloud.cover, w.cloud.scale * 15, w.cloud.hi, 0) : new THREE.Vector4() }, uVeilCol: { value: rgb(w.cloud?.lit ?? [1, 1, 1]).multiplyScalar(0.86 / Math.max(...(w.cloud?.lit ?? [1]))) }, uCamAt: { value: new THREE.Vector2() }, uFar: { value: SPLIT }, uMost: { value: FARTHEST }, uBlast: { value: new THREE.Vector4() }, uLamp: { value: new THREE.Vector4() }, uLampOn: { value: 0 } };
   const m = new THREE.ShaderMaterial({ uniforms: u, defines: { HALF: (n / 2).toFixed(1), ...(sea?.kind === 'water' ? { WAVES: 1 } : {}) }, vertexShader: VERT, fragmentShader: FRAG(w) });
   const inner = ring(n, false) as THREE.InstancedBufferGeometry, outer = ring(n, true) as THREE.InstancedBufferGeometry, a0 = new THREE.InstancedBufferAttribute(new Float32Array(3), 3), a1 = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 3), 3); inner.setAttribute('aRing', a0); outer.setAttribute('aRing', a1); inner.instanceCount = 1;
   const group = new THREE.Group(); for (const g of [inner, outer]) { const x = new THREE.Mesh(g, m); x.frustumCulled = false; x.renderOrder = -2; group.add(x); }

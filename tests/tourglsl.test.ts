@@ -7,5 +7,5 @@ const named = (text: string) => { const found: string[] = []; for (const m of te
 
 describe('what is written for the graphics chip', () => {
   it('finds the names in a line', () => { expect(named('float q = .25 + max(a, b), long = 1., wide = 2.;')).toEqual(['q', 'long', 'wide']); });
-  for (const f of readdirSync('src/tour').filter(f => f.endsWith('.ts'))) it(`${f} uses no word that is kept`, () => { const kept = new RegExp(`^(?:${KEPT})$`); expect(named(readFileSync(`src/tour/${f}`, 'utf8')).filter(n => kept.test(n))).toEqual([]); });
+  for (const f of ['src/tour', 'src/render', 'src/cinema'].flatMap(d => readdirSync(d).filter(f => f.endsWith('.ts')).map(f => `${d}/${f}`))) it(`${f} uses no word that is kept`, () => { const kept = new RegExp(`^(?:${KEPT})$`); expect(named(readFileSync(f, 'utf8')).filter(n => kept.test(n))).toEqual([]); });
 });

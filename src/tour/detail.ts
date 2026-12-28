@@ -54,7 +54,7 @@ export const F = {
 /** Marks a shape with what it is made of. dim: how much of the sky it sees, 0 to 1. fire: 0 to 1, how close to the flame (or a function of the place). */
 export function made(g: THREE.BufferGeometry, f: Finish, dim: number | ((p: THREE.Vector3) => number) = 1, fire: number | ((p: THREE.Vector3) => number) = 0): THREE.BufferGeometry {
   const x = g.index ? g.toNonIndexed() : g, p = x.attributes.position, n = p.count, c = new Float32Array(n * 3), a = new Float32Array(n * 3), b = new Float32Array(n * 2), v = new THREE.Vector3(); for (let i = 0; i < n; i++) { v.fromBufferAttribute(p, i); c.set(f.c, i * 3); a.set([f.rough, f.metal, f.kind ?? 0], i * 3); b.set([typeof dim === 'number' ? dim : dim(v), typeof fire === 'number' ? fire : fire(v)], i * 2); }
-  for (const k of Object.keys(x.attributes)) if (k !== 'position' && k !== 'normal') x.deleteAttribute(k); x.setAttribute('color', new THREE.BufferAttribute(c, 3)); x.setAttribute('aM', new THREE.BufferAttribute(a, 3)); x.setAttribute('aD', new THREE.BufferAttribute(b, 2)); x.userData.tiny = !!g.userData.tiny; return x;
+  for (const k of Object.keys(x.attributes)) if (k !== 'position' && k !== 'normal') x.deleteAttribute(k); x.setAttribute('color', new THREE.BufferAttribute(c, 3)); x.setAttribute('aM', new THREE.BufferAttribute(a, 3)); x.setAttribute('aD', new THREE.BufferAttribute(b, 2)); x.userData.tiny = !!g.userData.tiny; if (g.userData.size !== undefined) x.userData.size = g.userData.size; return x;
 }
 /** One material for all machine parts, so that a hundred of them are drawn in one go. uGlow: how hot the engines are. */
 export function partsMaterial(d: Detail, u: Record<string, THREE.IUniform>): THREE.MeshStandardMaterial {

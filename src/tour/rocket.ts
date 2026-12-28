@@ -3,7 +3,7 @@ import { glow } from '../cinema/space';
 import { merge } from '../render/geo';
 import { NOISE } from '../render/glsl';
 import { F, made, partsMaterial, REFLECT, SOFT, type Detail } from './detail';
-import { block, bolts, box, engine, jet, join, nozzle, pipe, rod, turned, type Part } from './parts';
+import { block, bolts, box, engine, jet, join, nozzle, pipe, rod, spare, turned, type Part } from './parts';
 import { createPlume } from './ship';
 
 const lathe = (pts: [number, number][], seg = 40) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -101,7 +101,7 @@ export function createRocket(detail: Detail, small: boolean) {
     dispose() { root.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); } };
 }
 /** Throws and catches shadows. Small things at the end of the shape are left out of the shadow. */
-function lighten(x: THREE.Mesh): void { x.castShadow = x.receiveShadow = true; x.frustumCulled = false; x.layers.enable(5); const g = x.geometry, big = g.userData.cast as number | undefined; if (big !== undefined && big < g.attributes.position.count) { x.onBeforeShadow = () => g.setDrawRange(0, big); x.onAfterShadow = () => g.setDrawRange(0, Infinity); } }
+function lighten(x: THREE.Mesh): void { x.castShadow = x.receiveShadow = true; x.frustumCulled = false; x.layers.enable(5); spare(x); }
 const S = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export type Rocket = ReturnType<typeof createRocket>;
 

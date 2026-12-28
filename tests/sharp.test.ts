@@ -16,4 +16,10 @@ describe('sharpness of the picture', () => {
   });
   it('still gives way later if a battery-saving phone becomes slower than that', () => { const s = createSharp(1.5, 0.8); play(s, 20, () => 33.3); expect(play(s, 15, k => Math.max(33.3, 45 * k))).toBeLessThan(1.1); });
   it('shrugs off one hiccup', () => { const s = createSharp(1, 0.6); play(s, 3, () => 16); s.frame(190); s.frame(190); expect(play(s, 3, () => 16)).toBe(1); });
+  it('makes the finished picture smaller too, but only when nothing else is left', () => {
+    const run = (cost: (scale: number, whole: number) => number, seconds = 30) => { const s = createSharp(0.64, 0.42, 0.6); let t = 0; while (t < seconds * 1000) { const ms = cost(s.scale, s.whole); t += ms; s.frame(ms); } return [s.scale, s.whole]; };
+    expect(run(() => 16)).toEqual([0.64, 1]); const mid = run(k => 4 + 45 * k * k); expect(mid[0]).toBeLessThan(0.6); expect(mid[1]).toBe(1);
+    const old = run((k, w) => 6 + 22 * w * w + 10 * k * k); expect(old[0]).toBeCloseTo(0.42, 5); expect(old[1]).toBeLessThan(0.8); expect(old[1]).toBeGreaterThanOrEqual(0.6);
+    /* Saving its battery: all as it was. */ expect(run(() => 33.3)).toEqual([0.64, 1]);
+  });
 });
