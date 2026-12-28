@@ -1,44 +1,23 @@
-<p align="center"><img src="docs/media/trailer.webp" width="100%" alt="Bad Day trailer: Saturn, a black hole, a neon rooftop fight, a giant with burning eyes, a helicopter chase and a battle in orbit"></p>
+<p align="center"><img src="docs/media/poster.webp" width="100%" alt="The Whole Universe: a small spacecraft in front of a black hole and its glowing disc"></p>
 
-<h1 align="center">BAD DAY</h1>
+<h1 align="center">The Whole Universe</h1>
 
-<p align="center"><b>A film you can play, in your browser.</b><br>
-Fly past Saturn and a black hole. Land on a neon rooftop. Take your bad day out on what followed you home.<br>
-Or <a href="#the-space-tour">leave the Earth</a>, and stand on 21 worlds.</p>
+<p align="center"><b>Be the astronaut. In your browser.</b><br>
+One rocket, 21 worlds, four other galaxies, and nobody to tell you where to go.</p>
 
-<p align="center"><b>Free. Every gun, unlimited ammo, endless life, from the first second.</b><br>
+<p align="center"><b>Free. Everything is open from the first second, and nothing can go wrong.</b><br>
 No shop, no adverts, no sign-up, nothing locked.</p>
 
-<h2 align="center"><a href="https://bad-day-game.pages.dev">▶ Play now</a></h2>
+<h2 align="center"><a href="https://the-whole-universe.pages.dev">▶ Launch</a></h2>
 
-<p align="center">On a computer or a phone. About 3.6 MB, once. After that it plays without internet.<br>
-Does the link not open? Some networks block it. <a href="https://priyankatgit.github.io/bad-day/">Play it here instead</a>.</p>
+<p align="center">On a computer or a phone. About 3.6 MB, once. After that it works without internet.<br>
+Does the link not open? Some networks block it. <a href="https://priyankatgit.github.io/the-whole-universe/">Try it here instead</a>.</p>
 
 ---
 
-Type what ruined your day. The city's neon signs will announce it, and then it will come over the bridge: taller than the towers, six burning eyes, and carrying the name you gave it.
-
-| | |
-|---|---|
-| ![Saturn and its rings](docs/media/saturn.webp) | ![A black hole bending the light of its own disc](docs/media/black-hole.webp) |
-| **The journey out.** Every planet, with real facts checked against NASA and ESA | **The black hole.** The arch above it is the back of its own disc, bent over by gravity |
-| ![Firing into a crowd of creatures on a neon rooftop](docs/media/roof.webp) | ![A giant with burning eyes behind the skyline](docs/media/giant.webp) |
-| **The roof.** Waves of creatures, slow-motion long shots, and no counting bullets | **The giant.** Shoot the eyes that are open |
-| ![A helicopter cockpit over the burning city](docs/media/helicopter.webp) | ![A stolen alien ship over the Earth](docs/media/space.webp) |
-| **The helicopter.** The same fight, higher up | **The stolen ship.** Out of the air, and to the door they came through |
-
-One story, from the first shot to the last, with no loading screens between the chapters.
-
-## The space tour
-
 <p align="center"><img src="docs/media/tour-saturn-wide.webp" width="100%" alt="A white spacecraft glides in over the rings of Saturn"></p>
 
-<h3 align="center">Leave the Earth. Go anywhere.</h3>
-
-<p align="center">Some days you do not want to fight. You want to leave.<br>
-One rocket, 21 worlds, four other galaxies, and nobody to tell you where to go.</p>
-
-Press **The space tour** in the first menu. The rocket stands on the pad before sunrise, and you are in it.
+The rocket stands on the pad before sunrise, and you are in it.
 
 **First, home gets small.** The push in your back, the boosters falling away behind you, the sky turning from blue to black. Then silence.
 
@@ -96,7 +75,7 @@ Press **The space tour** in the first menu. The rocket stands on the pad before 
 
 <p align="center"><img src="docs/media/tour-black-hole-wide.webp" width="100%" alt="The spacecraft in front of a black hole and its glowing disc, bent over the top by gravity"></p>
 
-### What waits for you
+## What waits for you
 
 - **21 worlds to stand on**, each with its own gravity, sky, weather and trouble on the way down, taken from what real probes met.
 - **The Sun, the Pillars of Creation, a black hole, and a wormhole** to four other galaxies.
@@ -121,47 +100,34 @@ Press **The space tour** in the first menu. The rocket stands on the pad before 
 | G | | | Sink deeper, on worlds of gas | Back to the ship |
 | T | Lean back | Lean back | Lean back | Lean back |
 
-With thumbs there is a button for each of these.
-
-## Eight guns for eight kinds of bad day
-
-| | | |
-|---|---|---|
-| 1 | **The Reply All** | A shotgun. Everybody gets some |
-| 2 | **Anger Management** | A minigun |
-| 3 | **Final Notice** | A sniper rifle. Long kills go to slow motion |
-| 4 | **You're Fired** | A rocket launcher |
-| 5 | **Chain Email** | Lightning that jumps from one to the next |
-| 6 | **Burnout** | Plasma |
-| 7 | **Fast Track** | A railgun. Straight through the whole queue |
-| 8 | **Team Building** | A black hole. It brings everyone together |
+With thumbs there is a button for each of these. At night, it is best with headphones.
 
 ## What makes it unusual
 
-- **Almost nothing in it is a file.** The planets, the ground you walk on, the city, the creatures, the ships, the explosions and the whole orchestra are made by code while the game starts. The only recordings are twelve gunshots.
-- **About 3.6 MB in all**, with every world of the space tour in it. Smaller than one photo from a phone.
-- **It plays offline.** The first visit downloads it. After that it opens without internet, and it only asks the server one small question: is there a newer version?
+- **Almost nothing in it is a file.** The planets, the ground you walk on, the ship, your spacesuit, the space station, the clouds and the whole orchestra are made by code while it starts.
+- **About 3.6 MB in all**, with every world in it. Smaller than one photo from a phone.
+- **It works offline.** The first visit downloads it. After that it opens without internet, and it only asks the server one small question: is there a newer version?
 - **It can be installed** like an app, on a computer or a phone, with thumb controls for touch screens.
-- **It plays itself in the tests.** Test pilots play every chapter from start to end to prove that it can be won.
+- **The numbers are real.** Gravity, air, heat, distances and where the planets stand today come from NASA and ESA, and the tests check them.
 
 ## Keep it on your phone
 
-Open [bad-day-game.pages.dev](https://bad-day-game.pages.dev), or [priyankatgit.github.io/bad-day](https://priyankatgit.github.io/bad-day/) if that one does not open, and let the eye open to 100%.
+Open [the-whole-universe.pages.dev](https://the-whole-universe.pages.dev), or [priyankatgit.github.io/the-whole-universe](https://priyankatgit.github.io/the-whole-universe/) if that one does not open, and wait for the sunrise to finish.
 
 - **iPhone:** in Safari, tap Share, then Add to Home Screen.
-- **Android:** tap "Install the game" in the menu.
+- **Android:** tap "Install it" at the foot of the front page.
 
 Then open it once from its new icon while you still have internet. From there on it needs none.
 
-Hold the phone sideways. New versions arrive by themselves while you play.
+It works upright and sideways. New versions arrive by themselves while you fly.
 
 ## Run the code yourself
 
 You need [Node.js](https://nodejs.org) 24.15 or newer, and Chrome or Edge.
 
 ```
-git clone https://github.com/priyankatgit/bad-day.git
-cd bad-day
+git clone https://github.com/priyankatgit/the-whole-universe.git
+cd the-whole-universe
 npm install
 npm run dev
 ```
@@ -170,48 +136,39 @@ Then open http://localhost:5173
 
 Slow on a laptop with two graphics cards? Windows Settings, System, Display, Graphics, pick the browser, Options, High performance.
 
-## Controls in the story
+## A small extra: Bad Day
 
-| | On the roof | Flying |
-|---|---|---|
-| Mouse | Aim and shoot | Steer |
-| Left button | Fire | Guns |
-| Right button | Scope (sniper) | Rockets |
-| W A S D | Move | Fly |
-| Space / Shift | Jump / sprint | Up / down |
-| 1 to 8, or the wheel | Change gun | |
-| Esc | Pause and settings | Pause and settings |
+This began as a monster game, and the game is still here, behind a small button at the foot of the front page. Type what ruined your day. The city's neon signs announce it, and then it comes over the bridge, taller than the towers, carrying the name you gave it.
 
-On a touch screen: the left thumb moves, the right thumb looks, and the buttons do the rest. The bent arrow turns you right round.
+| | |
+|---|---|
+| ![Firing into a crowd of creatures on a neon rooftop](docs/media/roof.webp) | ![A giant with burning eyes behind the skyline](docs/media/giant.webp) |
 
-You cannot die: god mode is on, so everyone can see the whole game. Want a fight you can lose? Turn it off on the pause screen.
-
-You can start any chapter from the first menu. **Overtime** is the roof without a last wave: it only gets bigger, and it remembers how far you came.
+Five chapters, eight guns with names like **The Reply All** and **You're Fired**, unlimited ammo, and god mode is on. Mouse to aim and shoot, W A S D to move, 1 to 8 to change the gun, Esc for the settings.
 
 > [!WARNING]
-> The film and the guns have bright flashes. The pause menu can turn down the flashes, the shaking and the blood.
+> Bad Day has bright flashes and blood. Its pause menu can turn them down.
 
 ## For builders
 
 TypeScript, [three.js](https://threejs.org) and Vite. No game engine.
 
 ```
-npm test         # the rules, and the test pilots that play every chapter
+npm test         # the science, the rules, and test pilots that play every chapter of Bad Day
 npm run build    # the finished files, in dist
 ```
 
 | Folder | What is in it |
 |---|---|
-| `src/tour` | The space tour. Its code is only loaded when you open it |
-| `src/sim` | The rules. No drawing |
-| `src/render`, `src/cinema` | The pictures |
+| `src/tour` | The universe: worlds, ship, suit, flight, sky and sound |
+| `src/render`, `src/cinema` | How pictures are made: planets, light, lenses |
 | `src/audio` | Sounds and music, built note by note |
-| `src/ui` | Menus, thumb controls and what you see on the glass |
+| `src/sim`, `src/ui` | Bad Day: its rules and its menus |
 | `src/pwa` | The first download, offline play and updates |
 | `docs/design` | The designs, and the crew book every scene is checked against |
 
-The finished game is plain files, so any free static host can serve it.
+The result is plain files, so any free static host can serve it.
 
 What it is made of, and who to thank: [ASSETS.md](ASSETS.md).
 
-If it made your day a little less bad, leave a star.
+If it took you somewhere, leave a star.

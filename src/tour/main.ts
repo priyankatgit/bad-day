@@ -1,11 +1,14 @@
 import * as THREE from 'three';
+import { BAD_DAY, NAME } from '../brand';
 import { fitPaint, left } from '../cinema/bake';
 import { clampDt } from '../loop';
 import { createPost } from '../render/post';
 import { createSharp } from '../render/sharp';
+import { phone } from '../pwa/phone';
 import { loadSettings, saveSettings, type Settings } from '../ui/settings';
 import { createBodies } from './bodies';
 import { createChart } from './chart';
+import { front } from './front';
 import { openLog } from './log';
 import { createHands } from './hands';
 import { createBirdHud } from './birdhud';
@@ -20,12 +23,12 @@ import { createSuit } from './suit';
 import './tour.css';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-/** Back to the city: the page starts again without the tour in its address. */
-const home = () => { history.replaceState(null, '', location.pathname + location.search); location.reload(); };
+/** To the monster game: the page starts again under its address, so each has the whole memory of a phone to itself. */
+const home = () => { history.replaceState(null, '', location.pathname + location.search + BAD_DAY); location.reload(); };
 
 /** The space tour has the whole page, and the whole memory of a phone, for itself. */
 function start(): void {
-  document.title = 'BAD DAY: THE SPACE TOUR'; for (const id of ['hud', 'film', 'touch', 'menu', 'lens']) $(id).hidden = true;
+  document.title = NAME; for (const id of ['hud', 'film', 'touch', 'menu', 'lens']) $(id).hidden = true;
   const canvas = $<HTMLCanvasElement>('view'), r = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false, stencil: false }), gl = r.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'), chip = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), weak = /intel|swiftshader|basic render/i.test(chip), pocket = matchMedia('(pointer: coarse)').matches; fitPaint(r, pocket); shadows(r);
   const settings = loadSettings(), sound = createSound(settings), post = createPost(r, new THREE.Scene(), new THREE.PerspectiveCamera(), weak ? 0 : 2), layer = (name: string) => { const d = document.createElement('div'); d.id = name; document.body.append(d); return d; };
   const hudRoot = layer('tour'), chartRoot = layer('chart'), board = layer('board'); board.className = 'board'; hudRoot.classList.add('idle');
@@ -46,12 +49,16 @@ function start(): void {
   const RANGE: [keyof Settings, string, number, number][] = [['volume', 'Volume', 0, 1], ['music', 'Music', 0, 1], ['sensitivity', 'Look speed', 0.2, 3]], TICK: [keyof Settings, string][] = [['shake', 'Screen shake'], ['flashes', 'Bright flashes']];
   const pause = () => {
     if (mode !== 'play' && mode !== 'map') return; chart.hide(); mode = 'paused'; hands.enabled = false; hudRoot.classList.add('idle'); stayAwake(false); sound.hold(true); if (document.pointerLockElement) document.exitPointerLock();
-    board.innerHTML = `<h1>Paused</h1><p>Take your time. The stars will wait.</p><div class="buttons"><button class="main" data-to="play">Resume</button>${journey.stage === 'space' || journey.stage === 'visit' || journey.stage === 'outside' ? `<button data-to="map">Star map</button><button data-to="auto">${journey.leaning ? 'I fly myself' : 'Lean back'}</button>` : ''}<button data-to="again">Start again</button><button data-to="home">Back to Bad Day</button></div>
+    board.innerHTML = `<h1>Paused</h1><p>Take your time. The stars will wait.</p><div class="buttons"><button class="main" data-to="play">Resume</button>${journey.stage === 'space' || journey.stage === 'visit' || journey.stage === 'outside' ? `<button data-to="map">Star map</button><button data-to="auto">${journey.leaning ? 'I fly myself' : 'Lean back'}</button>` : ''}<button data-to="again">Front page</button></div>
       <fieldset>${RANGE.map(([k, n, a, b]) => `<label>${n}<input type="range" name="${k}" min="${a}" max="${b}" step="0.05"></label>`).join('')}${TICK.map(([k, n]) => `<label>${n}<input type="checkbox" name="${k}"></label>`).join('')}${thumbs ? '<label>Move the phone to look<input type="checkbox" name="tilt"></label>' : ''}</fieldset>`; board.hidden = false;
     board.querySelectorAll<HTMLInputElement>('input').forEach(i => { if (i.name === 'tilt') { i.checked = hands.tilt; i.addEventListener('change', () => void hands.setTilt(i.checked).then(v => { i.checked = v; })); return; } const k = i.name as keyof Settings, box = i.type === 'checkbox'; if (box) i.checked = settings[k] as boolean; else i.value = String(settings[k]); i.addEventListener('input', () => { Object.assign(settings, { [k]: box ? i.checked : Number(i.value) }); saveSettings(settings); }); }); board.querySelector<HTMLElement>('.main')?.focus({ preventScroll: true });
   };
-  const title = () => { board.innerHTML = `<h1>The Space <br>Tour</h1><p>One rocket. Twenty-one worlds. Four other galaxies. Everything is open and nothing can go wrong. You are the astronaut.</p><div class="buttons"><button class="main" data-to="launch" disabled>Fuelling</button><button data-to="space" disabled>Skip the launch</button><button data-to="lean" disabled>Lean back and watch</button><button data-to="home">Back to Bad Day</button></div><small>${thumbs ? 'Best with headphones.' : 'Best in the dark, with headphones.'}</small>`; board.hidden = false; }; title();
-  board.addEventListener('click', e => { const b = (e.target as Element).closest<HTMLButtonElement>('button'); if (!b || b.disabled) return; const to = b.dataset.to; if (to === 'home') home(); else if (to === 'again') location.reload(); else if (to === 'play') play(); else if (to === 'map') { play(); openMap(); } else if (to === 'auto') { journey.auto(!journey.leaning); play(); } else if (to === 'launch' || to === 'space' || to === 'lean') { play(); journey.start(to === 'space' ? 'space' : 'pad'); journey.auto(to === 'lean'); } });
+  /** The front page. At its foot: how to keep it on this device. */
+  const copy = () => { const f = board.querySelector('.copy'); if (!f) return; const s = phone.state; f.innerHTML = s.update ? '<button class="tiny" data-to="again">A new version is ready</button>' : s.canInstall ? '<button class="tiny" data-to="install">Install it</button>' : s.offline && s.apple && !s.installed ? 'To keep it: Share, then Add to Home Screen.' : s.offline ? 'It works without internet.' : ''; }; phone.on(copy);
+  const title = () => { board.classList.add('front'); board.innerHTML = front(thumbs); copy(); board.hidden = false; }; title();
+  /** Whoever picked the spacewalk is let out once the ship lies beside the station. Seconds to look at it first. */
+  let hatch = 0;
+  board.addEventListener('click', e => { const b = (e.target as Element).closest<HTMLButtonElement>('button'); if (!b || b.disabled) return; const to = b.dataset.to, go = b.dataset.go as PlaceId | undefined; if (go) { board.classList.remove('front'); play(); journey.start('space'); journey.auto(false); if (go !== 'earth') journey.travel(go); hatch = go === 'station' ? 3 : 0; } else if (to === 'install') phone.install(); else if (to === 'home') home(); else if (to === 'again') location.reload(); else if (to === 'play') play(); else if (to === 'map') { play(); openMap(); } else if (to === 'auto') { journey.auto(!journey.leaning); play(); } else if (to === 'launch' || to === 'lean') { board.classList.remove('front'); play(); journey.start('pad'); journey.auto(to === 'lean'); } });
   hudRoot.addEventListener('pointerdown', e => { const b = (e.target as Element).closest<HTMLElement>('[data-do]'); if (!b) return; e.preventDefault(); const d = b.dataset.do!; if (d === 'jump' || d === 'hurry') { b.classList.add('down'); hands.hold(d, true); const up = () => { b.classList.remove('down'); hands.hold(d, false); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); }; addEventListener('pointerup', up); addEventListener('pointercancel', up); } else hands.want(d as Parameters<typeof hands.want>[0]); });
   document.addEventListener('gesturestart', e => e.preventDefault()); addEventListener('pointerup', e => { if (e.pointerType === 'touch' && mode === 'play') sound.unlock(); }); addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !thumbs) byThumb(true); }, true);
   addEventListener('keydown', e => { if (mode === 'map') { e.preventDefault(); if (e.code === 'Escape' || e.code === 'KeyM' || e.code === 'Tab') shut(); else chart.key(e.code); } });
@@ -65,7 +72,7 @@ function start(): void {
   let aside = 1; const shift = (dt: number) => { if (mode !== 'title') aside = Math.max(0, aside - dt / 3); if (aside > 0 && journey.launch) { const k = aside * aside * (3 - 2 * aside), w = innerWidth, h = innerHeight; if (w > h) journey.launch.cam.setViewOffset(w, h, -w * 0.2 * k, 0, w, h); } else if (journey.launch?.cam.view?.enabled) journey.launch.cam.clearViewOffset(); };
   /** One picture. */
   function frame(raw: number, own?: Partial<Press>, draw = true): void {
-    const dt = clampDt(raw); if (mode === 'paused') { post.render(raw); return; } const s = journey.show, afoot = s.stage === 'outside' || (s.stage === 'visit' && (s.phase === 'walk' || s.phase === 'out')), p = own ? { ...none, ...own } : mode === 'play' ? hands.read(dt, afoot) : none; if (thumbs !== thumbsWere) thumbsWere = thumbs;
+    const dt = clampDt(raw); if (mode === 'paused') { post.render(raw); return; } const s = journey.show, afoot = s.stage === 'outside' || (s.stage === 'visit' && (s.phase === 'walk' || s.phase === 'out')), p = own ? { ...none, ...own } : mode === 'play' ? { ...hands.read(dt, afoot) } : none; if (hatch > 0 && mode === 'play') { if (p.x || p.y || p.go) hatch = 0; else if (s.act === 'Go outside' && (hatch -= dt) <= 0) p.go = true; } if (thumbs !== thumbsWere) thumbsWere = thumbs;
     journey.frame(dt, p, innerHeight * sharp.scale, innerWidth / innerHeight); shift(dt); { const t = kit.ship.told; t.speed = s.speed; t.step = s.stepName; t.goal = s.goal; t.way = s.way.split(',')[0]; t.dials = s.dials.length || !s.place ? s.dials : cards[s.place] ??= placeCard(s.place); t.auto = s.auto; t.phase = s.phase; t.place = s.place ? PLACES.find(q => q.id === s.place)?.name ?? '' : ''; kit.ship.s.x = p.x; kit.ship.s.y = p.y; } if (draw) { post.view(journey.scene, journey.cam); post.render(dt); } if (mode !== 'title') { hud.update(s, dt, thumbs); birds.update(s.nav, s.birds, s.card, s.chosen, dt, thumbs); if (journey.high !== highWas) { /* Over the map the mouse is free. Back behind the ship it steers again. */ highWas = hands.high = journey.high; if (highWas) { if (document.pointerLockElement) document.exitPointerLock(); } else if (!manual && mode === 'play' && !thumbs) void grab(); } hudRoot.classList.toggle('launching', s.stage === 'launch' || (s.stage === 'outside' && s.phase !== 'walk')); hudRoot.classList.toggle('free', !thumbs && free); } hush += dt; if (mode !== 'title') sound.update(s, dt);
     // The bang of a parting rocket goes through the hand too.
     if (thumbs && settings.shake && s.heard.bolt > 0.3 && boltWas <= 0.3 && s.stage === 'launch') navigator.vibrate?.(60); boltWas = s.heard.bolt;
@@ -90,4 +97,4 @@ function start(): void {
     to(id: PlaceId) { journey.travel(id); }, cost(n = 20) { manual = true; const px = new Uint8Array(4), t = performance.now(); for (let i = 0; i < n; i++) { frame(1 / 60, {}); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t) / n; },
   }; (window as unknown as { __tour: typeof api }).__tour = api; }
 }
-try { start(); } catch (e) { console.error(e); $('menu').hidden = false; $('menu').innerHTML = '<section><h1>NO<br>SIGNAL</h1><p>The space tour needs WebGL. Try updating your browser or graphics driver.</p></section>'; }
+try { start(); } catch (e) { console.error(e); $('menu').hidden = false; $('menu').innerHTML = '<section><h1>NO<br>SIGNAL</h1><p>The universe needs WebGL. Try updating your browser or graphics driver.</p></section>'; }

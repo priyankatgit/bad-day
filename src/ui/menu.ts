@@ -24,7 +24,7 @@ export function createMenu(root: HTMLElement, settings: Settings, on: { play(): 
   const airStats = (f: Flight | Space, where = 'Time in the air') => list([['Ships brought down', String(f.stats.downed)], [where, `${Math.floor(f.stats.time / 60)}:${String(Math.floor(f.stats.time % 60)).padStart(2, '0')}`]], 'stats');
   const chapters = `<nav><span>Or go straight to</span>${CHAPTERS.map(([c, name]) => `<button class="chapter" data-chapter="${c}">${name}</button>`).join('')}</nav>`;
   // The space tour starts the page again under its own address, so it has the whole memory of a phone to itself.
-  const tour = '<button class="tour" data-tour>The space tour<small>Launch, land on every world, and walk</small></button>';
+  const tour = '<button class="tour" data-tour>The whole universe<small>Launch, land on every world, and walk</small></button>';
   const bind = () => root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[name]').forEach(i => {
     if (i.name === 'name') { i.value = settings.name; i.addEventListener('input', () => { settings.name = cleanName(i.value); on.change(settings); }); i.addEventListener('change', () => { i.value = settings.name; }); return; }
     const k = i.name as keyof Settings, box = i instanceof HTMLInputElement && i.type === 'checkbox';
@@ -45,7 +45,7 @@ export function createMenu(root: HTMLElement, settings: Settings, on: { play(): 
       if (air) { body.dead = `<h1>MAYDAY<br>MONDAY</h1><p>The sky got you. You take off again from this wave.</p><button>Fly again</button>${airStats(air)}`; body.won = `<h1>THE SKY<br>IS YOURS</h1><p>One ship is left, and it is very big.</p><button>Fly again</button>${chapters}${airStats(air)}`; }
       if (space) { body.dead = `<h1>LOST<br>IN SPACE</h1><p>${['The swarm got you.', 'The door is still open.', 'It has one good shot left. So do you.'][space.part]} What you broke stays broken.</p><button>Try again</button>${airStats(space, 'Time in space')}`; body.won = `<h1>IT IS<br>TUESDAY</h1><p>The door is shut. The coffee is cold. Nobody will ever believe you.</p><button>Play it all again</button>${chapters}${airStats(space, 'Time in space')}`; }
       root.innerHTML = `<section${screen === 'paused' ? ' class="small"' : ''}>${body[screen]}</section>`; root.hidden = false; bind(); foot();
-      root.querySelectorAll<HTMLElement>('[data-chapter]').forEach(n => n.addEventListener('click', () => on.chapter?.(n.dataset.chapter as Chapter))); root.querySelector('[data-tour]')?.addEventListener('click', () => { location.hash = '#tour'; location.reload(); }); const b = root.querySelector('button')!; b.addEventListener('click', () => (screen === 'dead' || screen === 'won' ? on.retry() : on.play())); b.focus({ preventScroll: true });
+      root.querySelectorAll<HTMLElement>('[data-chapter]').forEach(n => n.addEventListener('click', () => on.chapter?.(n.dataset.chapter as Chapter))); root.querySelector('[data-tour]')?.addEventListener('click', () => { history.replaceState(null, '', location.pathname + location.search); location.reload(); }); const b = root.querySelector('button')!; b.addEventListener('click', () => (screen === 'dead' || screen === 'won' ? on.retry() : on.play())); b.focus({ preventScroll: true });
     },
     hide() { root.hidden = true; root.innerHTML = ''; },
   };

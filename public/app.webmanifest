@@ -1,6 +1,6 @@
 {
-  "name": "BAD DAY", "short_name": "Bad Day", "id": "./", "start_url": "./", "scope": "./",
-  "description": "A film you can play. Free, every gun, unlimited ammo.",
-  "display": "fullscreen", "display_override": ["fullscreen", "standalone"], "orientation": "landscape", "background_color": "#06040c", "theme_color": "#06040c", "categories": ["games"],
+  "name": "The Whole Universe", "short_name": "Universe", "id": "./", "start_url": "./", "scope": "./",
+  "description": "Be the astronaut. 21 worlds, four other galaxies, one rocket. Free, and it works without internet.",
+  "display": "fullscreen", "display_override": ["fullscreen", "standalone"], "orientation": "landscape", "background_color": "#01020a", "theme_color": "#01020a", "categories": ["games", "education"],
   "icons": [{ "src": "icons/192.png", "sizes": "192x192", "type": "image/png" }, { "src": "icons/512.png", "sizes": "512x512", "type": "image/png" }, { "src": "icons/round.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }]
 }

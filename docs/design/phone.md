@@ -1,4 +1,4 @@
-# Bad Day: on the phone
+# The Whole Universe: on the phone
 
 Status: built (26 December 2026). Not yet measured on a real phone.
 
@@ -38,8 +38,8 @@ Status: built (26 December 2026). Not yet measured on a real phone.
 - `src/pwa/boot.ts` runs before the game: shows the loading screen, then starts the game. It looks for a new version even if the game itself fails to start, so a broken version can always be replaced.
 - `src/pwa/sw.ts` answers every request from the stored version, and falls back to the internet.
 - `src/ui/touch.ts` and `src/sim/assist.ts`: thumbs and the helping hand.
-- The live game is https://bad-day-game.pages.dev. Cloudflare Pages builds every push to `main` (`npm run build`, folder `dist`, Node from `.node-version`) and puts it live, so tests have to pass before a push.
-- The same push also goes to https://priyankatgit.github.io/bad-day/ through `.github/workflows/pages.yml`, because some networks cut off every `pages.dev` address. A phone keeps the copy, and gets its updates, from the address it was installed from.
+- The live game is https://the-whole-universe.pages.dev. The address before that, bad-day-game.pages.dev, still gets every version, and sends its visitors here (`movedTo` in `src/brand.ts`). Cloudflare Pages builds every push to `main` (`npm run build`, folder `dist`, Node from `.node-version`) and puts it live, so tests have to pass before a push.
+- The same push also goes to https://priyankatgit.github.io/the-whole-universe/ through `.github/workflows/pages.yml`, because some networks cut off every `pages.dev` address. A phone keeps the copy, and gets its updates, from the address it was installed from.
 - Nothing depends on the host. Cloudflare Pages, Vercel or any place that serves plain files with https.
 
 ## Light enough for a phone

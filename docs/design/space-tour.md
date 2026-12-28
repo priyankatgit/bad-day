@@ -1,4 +1,4 @@
-# Bad Day: the space tour
+# The Whole Universe: how it is made
 
 Status: built (28 December 2026). Not yet played on a real phone.
 
@@ -27,7 +27,8 @@ The owner's words: "make them experience, if it is possible by humankind, how it
 
 | Decision | Why |
 |---|---|
-| A chapter of its own beside the story, on the first screen | It is calm; the story is angry. Neither should wait for the other |
+| The front page is space. The monster game it began with, Bad Day, is one small button at its foot | It outgrew the game, and the owner wanted people to arrive in space. It is calm; the monster game is angry. Neither should wait for the other |
+| The opening is one picture that moves: the Sun coming up behind the Earth while everything loads | It is the first thing anybody sees, and it is seen before a single line of the game has run. Only places and opacity change, so it never stutters |
 | No failing, ever. Trouble costs comfort (shaking, glowing, alarms), not the trip | "Open the gate for all things" |
 | Mostly seen from outside, close behind the ship; V changes to the window seat | A landing is a film shot only if you can see the ship in it |
 | One kind of ground for every world: heights worked out in code, seen from space down to the pebbles without a cut | Nothing to download, and the same ground can be walked on and tested |
