@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { createWalk, type Legs } from '../src/tour/walk';
+import { clearOfShip, createWalk, type Legs } from '../src/tour/walk';
 import { WORLDS, WORLD_IDS } from '../src/tour/worlds';
 
 const rest: Legs = { x: 0, z: 0, run: false, jump: false }, flat = () => 0;
@@ -15,4 +15,10 @@ describe('walking on other worlds', () => {
   test('a stone is walked round, or stood upon', () => { const s = [{ x: 0, z: -6, r: 1.2, top: 1 }], k = createWalk(WORLDS.mars, flat, () => s); k.place(0, 0, 0); for (let i = 0; i < 500; i++) { k.step(1 / 60, { ...rest, z: -1 }); if (k.me.y < 0.5) expect(Math.hypot(k.me.x - s[0].x, k.me.z - s[0].z)).toBeGreaterThan(1.1); } });
   test('the sea lets you wade and holds you at the edge of the deep', () => { const k = createWalk(WORLDS.earth, (_x, z) => 1 + z * 0.1); k.place(0, 0, 0); for (let i = 0; i < 3000; i++) k.step(1 / 60, { ...rest, z: -1 }); expect(k.me.wet).toBeGreaterThan(0.6); expect(k.me.wet).toBeLessThan(1.3); });
   test('a slow picture gives the same walk as a fast one', () => { const go = (dt: number) => { const k = createWalk(WORLDS.venus, () => 5); k.place(0, 0, 0.3); for (let t = 0; t < 4; t += dt) k.step(dt, { ...rest, z: -1, run: true }); return k.me; }; const a = go(1 / 60), b = go(1 / 24); expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeLessThan(0.8); });
+});
+
+describe('the lens behind your back', () => {
+  test('ducks under the ship and never sits inside it', () => { for (let x = -4; x <= 4; x += 0.25) for (let z = -9; z <= 9; z += 0.5) { const e = clearOfShip({ x, y: 102.4, z }, 100); if (Math.abs(x) < 2.6 && Math.abs(z) < 7.6) expect(e.y).toBeLessThan(101.75); } });
+  test('does so softly, and leaves you alone further away', () => { let last = 0; for (let x = 9; x >= 0; x -= 0.05) { const y = clearOfShip({ x, y: 102.4, z: 0 }, 100).y; if (x < 9) expect(Math.abs(y - last)).toBeLessThan(0.12); last = y; } expect(clearOfShip({ x: 6, y: 102.4, z: 0 }, 100).y).toBe(102.4); });
+  test('does not pull you down when you jump high over it', () => { expect(clearOfShip({ x: 0, y: 108, z: 0 }, 100).y).toBe(108); });
 });

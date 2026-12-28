@@ -1,6 +1,6 @@
 # Bad Day: the space tour
 
-Status: being built (28 December 2026).
+Status: built (28 December 2026). Not yet played on a real phone.
 
 ## Why
 
@@ -39,14 +39,18 @@ The owner, 28 December 2026: the Earth flickered in strange colours from high up
 - **One lens, one depth.** `src/tour/lens.ts` keeps ships in the near half of the depth and the ground in the far half, and does so by itself after every change. When one line of code undid that, the Earth was drawn over the rocket.
 - **Judge moving pictures, not single ones.** A still picture hides flicker and jumps. Compare neighbouring frames, and look at every handover as a strip of twelve.
 - **Whatever is seen from far away must be read smoothed.** Fine maps step back when one dot covers more than they can show.
-- **Two stages meet in the same picture.** Free flight and every visit join over the edge of the world: the nose 33 degrees down, at a height of 0.36 of its radius, the Sun in the same place. `overWorld` in `src/tour/fly.ts` works that out, and the launch ends there too.
-- **Never lose the subject.** The boosters are followed down, then the lens climbs back along the fire to the rocket. The Earth stays in view until it stands there whole.
+- **Two stages meet in the same picture.** Free flight and every visit join over the edge of the world: the nose 33 degrees down, at a height of 0.36 of its radius, the Sun in the same place. `overWorld` in `src/tour/fly.ts` works that out, and the launch ends there too. The visit wears the very globe you flew up to, and lets it fade as its own ground comes near; `src/tour/cover.ts` does that. The ship keeps its pose from one stage to the next (`src/tour/glide.ts`).
+- **Never lose the subject.** The boosters are followed down, then the lens climbs back along the fire to the rocket. The Earth stays in view until it stands there whole. On arrival the lens steps back, the ship goes low into a corner, and the world fills the window.
+- **Every world shows its best face.** You arrive over Mars with the great canyon, over the Moon with its dark seas. The faces are painted from what probes saw, not from chance.
+- **A pattern that is blown by wind must not wind up.** Stretching one picture for minutes tears it. The bands of the gas giants fade between two short phases.
+- **Take over anywhere.** The tour that flies itself starts from where you are, not from the top of its list, and it finds its way again if somebody turned the ship away.
+- **The right size of stone.** On Titan the Huygens probe saw pebbles as large as a hand. A boulder there is a mistake, however good it looks.
 
 ## Approaches considered
 
 - **Ready-made planet maps from NASA:** the most exact from far away, but tens of megabytes, and blurred when you stand on them. The whole game is 3 MB.
 - **One endless seamless universe:** no hidden joins, but numbers that large break the picture on a phone, and most of the time would be spent in empty black.
-- **Places joined by hidden cuts (chosen):** space, air and ground are separate stages. The cut always hides inside something real: plasma, cloud or the tunnel of light. The film already works this way.
+- **Places joined by hidden cuts (chosen):** space, air and ground are separate stages. The two stages meet in the same picture, or inside something real: cloud or the tunnel of light.
 
 ## The crew asks
 
@@ -63,6 +67,7 @@ The owner, 28 December 2026: the whole tour should be next level on a phone. So 
 - Everything that costs time per dot is worked out once on a small map or at the corners: the sky, the haze, the clouds (drawn small and built up over several pictures). The same picture then runs on a phone's chip and on a slow laptop.
 - Thumbs first: every action has a large button near the thumb that needs it, and nothing important hides under a thumb.
 - Files may be fetched ahead of time. The game already stores every file of a new version when it starts, so the whole tour works offline. Worlds are prepared before you reach them: the next one is made while you look out of the window.
+- Sideways is the main way to hold it. Upright works too: the lens steps back so the whole ship fits, and nothing on screen covers anything else.
 
 ## What is true, and where it was checked
 

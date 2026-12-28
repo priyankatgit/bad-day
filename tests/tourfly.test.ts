@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createFlight, near, toward } from '../src/tour/fly';
+import { ahead, clearWay, createFlight, near, toward } from '../src/tour/fly';
 import { placesFor, STEPS, type Spot } from '../src/tour/map';
 
 const DAY = new Date('2026-12-28T12:00:00Z'), home = placesFor('home', DAY), at = (id: string) => home.find(p => p.id === id)!, none = { x: 0, y: 0, faster: false, slower: false }, dist = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -15,4 +15,9 @@ describe('flying', () => {
   it('gives the same flight at 30 and at 120 pictures a second', () => { const run = (n: number) => { const f = createFlight(home, 'earth'); f.goTo('mars'); for (let i = 0; i < n * 4; i++) f.step(1 / n, none); return f.s.p; }; expect(dist(run(30), run(120))).toBeLessThan(1.2); });
   it('holds still beside a place when it has arrived, and keeps looking at it', () => { const { f } = fly('saturn'); const p = [...f.s.p]; for (let i = 0; i < 60; i++) f.step(1 / 30, none); expect(dist(p, f.s.p)).toBeLessThan(at('saturn').r * 0.7); const [yaw] = toward(f.s.p, at('saturn').at); expect(Math.abs(Math.atan2(Math.sin(yaw - f.s.yaw), Math.cos(yaw - f.s.yaw)))).toBeLessThan(0.6); });
   it('works without anything around', () => { const f = createFlight([] as Spot[], ''); f.s.step = 4; f.step(1, none); expect(f.s.v).toBeGreaterThan(0); });
+});
+describe('the way out before a leap', () => {
+  const miss = (p: readonly number[], yaw: number, pitch: number, b: Spot) => { const d = ahead(yaw, pitch), o = [b.at[0] - p[0], b.at[1] - p[1], b.at[2] - p[2]], t = o[0] * d[0] + o[1] * d[1] + o[2] * d[2]; return t <= 0 ? Infinity : Math.hypot(o[0] - d[0] * t, o[1] - d[1] * t, o[2] - d[2] * t) / b.r; };
+  it('never leads through a world, whichever you stand before', () => { for (const id of ['earth', 'saturn', 'moon', 'sun', 'io', 'pluto']) { const { f } = fly(id, id === 'earth' ? 'mars' : 'earth'), w = clearWay(f.s.p, f.s.yaw, f.s.pitch, home); for (const b of home) expect(miss(f.s.p, w.yaw, w.pitch, b)).toBeGreaterThan(1.4); } });
+  it('turns as little as it can, and not at all when the way is free', () => { const w = clearWay([0, 0, 0], 0.4, 0.1, []); expect(w).toEqual({ yaw: 0.4, pitch: 0.1 }); const b = { ...at('mars'), at: [0, 0, -10] as [number, number, number], r: 1 }, v = clearWay([0, 0, 0], 0, 0, [b]); expect(miss([0, 0, 0], v.yaw, v.pitch, b)).toBeGreaterThan(1.4); expect(Math.hypot(v.yaw, v.pitch)).toBeLessThan(0.6); });
 });

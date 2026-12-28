@@ -10,6 +10,11 @@ export function toward(from: V3, to: V3): [number, number] { const d = sub(to, f
 export function overWorld(up: number, round: number, sun: V3, nose = 0): { u: V3; yaw: number; pitch: number } {
   const D = Math.PI / 180, right = Math.sin(round * D) * Math.cos(up * D), front = Math.cos(round * D) * Math.cos(up * D), way = front < 0 ? -1 : 1, yaw = wrap(Math.atan2(sun[0], -sun[2]) - Math.atan2(right, way * Math.sqrt(Math.max(0, 1 - right * right)))), level = -Math.atan2(way * Math.sin(up * D), Math.abs(front)); return { yaw, pitch: level - nose * D, u: [-Math.sin(yaw) * Math.sin(level), Math.cos(level), Math.cos(yaw) * Math.sin(level)] };
 }
+/** The nearest way to look in which no world stands: there the ship turns its nose before it leaps. */
+export function clearWay(p: V3, yaw: number, pitch: number, all: Spot[]): { yaw: number; pitch: number } {
+  const free = (y: number, q: number) => { const d = ahead(y, q); return all.every(b => { const o = sub(b.at, p), t = dot(o, d); return t <= 0 || len([o[0] - d[0] * t, o[1] - d[1] * t, o[2] - d[2] * t]) > b.r * (b.id === 'saturn' ? 3 : 1.6) + t * 0.02; }); };
+  if (free(yaw, pitch)) return { yaw, pitch }; for (let off = 0.08; off < 3.2; off += 0.08) for (const a of [0, Math.PI, 0.6, Math.PI - 0.6, -0.6, Math.PI + 0.6, Math.PI / 2, -Math.PI / 2]) { const y = yaw + Math.cos(a) * off, q = hold(pitch + Math.sin(a) * off, 1.2); if (free(y, q)) return { yaw: y, pitch: q }; } return { yaw, pitch };
+}
 /** The place you are beside, if you are close enough to go down. */
 export function near(s: Pilot, all: Spot[]): Spot | null { let best: Spot | null = null, k = 1; for (const b of all) { const d = len(sub(s.p, b.at)) / b.r, most = b.kind === 'star' ? 2.6 : b.r < 0.5 ? 6.5 : 4.6; const how = d / most * (b.of ? 0.6 : 1); if (d < most && how < k) { best = b; k = how; } } return best; }
 /** How close the ship stops: near enough to fill the window, far enough to see it whole. */

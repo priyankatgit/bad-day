@@ -11,6 +11,7 @@ export function createAuto(route: PlaceId[] = ROUTE) {
   return {
     get next(): PlaceId | null { return route[i] ?? null; },
     /** The player went somewhere on their own: carry on from there. */ skip(to: PlaceId) { const k = route.indexOf(to); if (k >= 0) { i = k; sent = to; did = ''; } },
+    /** Takes over in open space. here: the place beside the ship or ahead of it, done: you have just been there. */ join(here: PlaceId | null, done: boolean) { const k = here ? route.indexOf(here) : -1; if (k >= 0) i = done ? (k + 1) % route.length : k; sent = null; did = ''; },
     step(_dt: number, s: Seen): Wish {
       const w: Wish = { hands: {}, go: false, view: false, over: false }, id = route[i]; if (!id) { w.over = true; return w; } if (s.busy || s.stage === 'other') return w; const leave = () => { i++; sent = null; did = ''; };
       if (s.stage === 'visit') {
@@ -21,9 +22,12 @@ export function createAuto(route: PlaceId[] = ROUTE) {
         } return w;
       }
       if (s.stage === 'pillars') { if (s.t > 30) { leave(); return this.step(0, { ...s, stage: 'space', t: 9, arrived: false, place: null }); } return w; }
-      if (s.stage === 'hole') { if (s.t > 27 && once('fall')) { w.go = true; leave(); } return w; }
+      if (s.stage === 'hole') { /* The fall takes a while. It is over when the ship is home. */ if (s.t > 27 && once('fall')) w.go = true; return w; }
+      if (id === 'hole' && did === 'fall') { leave(); return w; }
       if (sent !== id) { if (s.t > 2.5) { sent = id; did = ''; w.travel = id; } return w; }
       if (s.arrived && s.t > 6 && (s.place === id || s.place === null)) { if (id === 'sun') { if (once('dive')) w.go = true; else if (s.t > 8) leave(); } else if (once('land')) w.go = true; }
+      // Past the Sun the ship is beside nothing: a moment to breathe, then on. And if something turned it away, it is sent again.
+      else if (!s.arrived && did === 'dive') { if (s.t > 3) leave(); } else if (!s.arrived && s.t > 80) { sent = null; did = ''; }
       return w;
     },
   };

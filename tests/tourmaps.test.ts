@@ -1,6 +1,7 @@
 import { DataUtils } from 'three';
 import { expect, test } from 'vitest';
 import { height } from '../src/tour/heights';
+import { mean } from '../src/tour/ground';
 import { drawn, half, inside, makeMap, readMap, snap, weight, type MapAsk } from '../src/tour/maps';
 
 const ask = (o: Partial<MapAsk> = {}): MapAsk => ({ id: 'moon', x: 0, z: 0, t: 8, n: 64, sun: [1, 0, 0.3], ...o });
@@ -27,3 +28,4 @@ test('you stand on the ground as it is drawn: blended from the maps there are, w
   expect(drawn([null, wide, fine], 3, 3, rest)).toBeCloseTo(readMap(fine.h, fine, 3, 3), 6); expect(drawn([null, wide, fine], 90, 0, rest)).toBeCloseTo(readMap(wide.h, wide, 90, 0), 6); expect(drawn([null, wide, null], 3, 3, rest)).toBeCloseTo(readMap(wide.h, wide, 3, 3), 6);
   let last = drawn([null, wide, fine], 40, 0, rest); for (let x = 40.1; x < 80; x += 0.1) { const h = drawn([null, wide, fine], x, 0, rest); expect(Math.abs(h - last)).toBeLessThan(0.4); last = h; }
 });
+test('the average height of a map is what the ground beyond it is built on', () => { const m = makeMap(ask({ id: 'ember', t: 2500, n: 64 })); let s = 0; for (const h of m.h) s += h; expect(Math.abs(mean(m.h) - s / m.h.length)).toBeLessThan(120); expect(mean([])).toBe(0); expect(mean([5, 5, 5])).toBe(5); });

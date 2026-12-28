@@ -3,7 +3,7 @@ import type { Post } from '../render/post';
 import { createWarmer } from '../render/warm';
 import { createAuto, type Seen } from './auto';
 import { edgeOf } from './fall';
-import { ahead, toward } from './fly';
+import { ahead, clearWay, toward } from './fly';
 import { POLE, wayOver, type Way } from './cover';
 import { createLaunch, type Launch } from './launch';
 import { NOSE, OUT } from './liftoff';
@@ -38,8 +38,9 @@ export function createJourney(r: THREE.WebGLRenderer, post: Post, kit: Kit, on: 
   const travel = (id: PlaceId) => {
     if (stage === 'pad' || stage === 'launch') return; const to = PLACE[id]; if (stage === 'visit') { asked = id; if (visit && visit.phase === 'walk') visited = 1; else if (visit?.phase === 'gone' || !visit) set(id); return; } asked = null; set(id); void to;
   };
+  let /** The free way before a leap. */ out: { yaw: number; pitch: number } | null = null, /** Where the ship has just come up from. */ been: PlaceId | null = null;
   const set = (id: PlaceId) => {
-    const to = PLACE[id].region, from: RegionId = stage === 'pillars' || stage === 'hole' ? stage : space.region; if (to === from && stage === 'space') { if (id !== 'pillars' && id !== 'hole') space.flight.goTo(id); return; }
+    been = null; const to = PLACE[id].region, from: RegionId = stage === 'pillars' || stage === 'hole' ? stage : space.region; if (to === from && stage === 'space') { if (id !== 'pillars' && id !== 'hole') space.flight.goTo(id); return; }
     target = { region: to, place: id }; half = false; const door = REGIONS[to].worm || REGIONS[from].worm;
     // From home the way to other galaxies leads through the wormhole. Everywhere else it opens in front of the ship.
     if (stage === 'space' && from === 'home' && door) { space.flight.goTo('wormhole'); return; } if (stage === 'space') { go('leap'); return; } if (door) { throughWorm(); return; } arrive();
@@ -73,7 +74,7 @@ export function createJourney(r: THREE.WebGLRenderer, post: Post, kit: Kit, on: 
     /** All shaders are made ready while the rocket waits on the pad. */
     async warm() { await warm.glance(space.scene, space.cam, () => { space.board(); return () => launch?.land.scene.add(kit.ship.root); }); },
     start(from: 'pad' | 'space') { if (stage !== 'pad') return; if (from === 'pad') go('launch'); else { melt(); toSpace(); } },
-    auto(v: boolean) { leaning = v; if (v) { const p = stage === 'visit' ? made : space.flight.goal?.id ?? null; if (p && auto.next !== p && stage === 'visit') auto.skip(p); } }, get leaning() { return leaning; },
+    auto(v: boolean) { leaning = v; if (v) { if (stage === 'visit' || stage === 'dive') { if (made) auto.skip(made); } else if (stage === 'pillars' || stage === 'hole') auto.skip(stage); else if (stage === 'space') { const q = space.flight.goal?.id, p = (q === 'wormhole' ? target?.place : q ?? space.read.near?.id) ?? null; auto.join(p as PlaceId | null, p === 'earth' || p === been); } else if (target) auto.skip(target.place); } }, get leaning() { return leaning; },
     /** The next frame of wherever we are. Afterwards scene and cam are ready to be drawn. */
     frame(dt: number, hands: Press, height: number, wide: number) {
       aspect = wide; t += dt; boom = Math.max(0, boom - dt); while (old.length) old.shift()!.dispose(); let k: Press = hands;
@@ -88,14 +89,14 @@ export function createJourney(r: THREE.WebGLRenderer, post: Post, kit: Kit, on: 
         const v = visit!; if (visited && v.phase === 'walk') { k = { ...k, go: true }; visited = 0; } v.land.cam.aspect = wide; const was = v.phase; v.frame(dt, k, height, k.hurry ? 2.6 : 1); const w = v.world, q = v.read, phase: string = v.phase; if (was !== 'walk' && phase === 'walk' && !seenWorlds.has(w.id)) { seenWorlds.add(w.id); on.title(w.name, w.imagined ?? w.hello); }
         const fact = v.facts, talk = phase === 'walk' && fact >= 0 && v.t < 1e9 && factFresh(v) ? w.facts[fact] : ''; Object.assign(show, { phase, line: q.line || talk, seat: v.seat, heard: v.heard, rush: phase === 'fall' ? 0.35 + 0.4 * v.heard.heat : phase === 'lift' ? 0.55 : 0.12, place: w.id, care: q.care, speed: phase === 'walk' || phase === 'out' ? '' : speedText(q.speed), stepName: phase === 'fall' ? (q.auto ? 'The autopilot has it' : 'You have it') : phase === 'lift' ? 'Going up' : w.name, note: '', act: phase === 'walk' ? 'Take off' : '' });
         show.dials = phase === 'walk' || phase === 'out' ? [['Your weight', weight(w.g / 9.81)], ['Air', bars(w.bar)], ['Temperature', w.temp[0] === w.temp[1] ? degrees(w.temp[0]) : `${signed(w.temp[0])} to ${signed(w.temp[1])} °C`]] : [['Height', metres(q.alt)], ['Your weight', weight(q.press)], ['Outside', degrees(q.temp)], ['Air', bars(q.bar)]];
-        if (v.phase === 'gone') { const id = made, sun: [number, number] = [w.light.up, w.light.round]; melt(0); const pose = v.pose(); v.unwear(); space.seat = v.seat; leave(id as PlaceId, sun, edgeOf(w)); space.board(pose); old.push(v); visit = null; made = null; go('space'); if (asked) { const a = asked; asked = null; drift = null; set(a); } } return;
+        if (v.phase === 'gone') { const id = made, sun: [number, number] = [w.light.up, w.light.round]; melt(0); const pose = v.pose(); v.unwear(); space.seat = v.seat; leave(id as PlaceId, sun, edgeOf(w)); space.board(pose); old.push(v); visit = null; made = null; been = id as PlaceId; go('space'); if (asked) { const a = asked; asked = null; drift = null; set(a); } } return;
       }
       if (wonder && (stage === 'worm' || stage === 'pillars' || stage === 'hole')) {
         wonder.cam.aspect = wide; wonder.frame(dt, k, height); if (gloom > 0) { gloom = Math.max(0, gloom - dt / 1.2); post.fx.fade = S(0, 1, gloom); } const w = wonder.read; const h = still(); h.engine = stage === 'worm' ? 0.5 : 0.2 + 0.5 * w.fall; h.rough = w.fall * 0.8; h.inside = 1; Object.assign(show, { line: w.line, heard: h, seat: wonder.seat, rush: stage === 'worm' ? 0.9 : 0.4 + 0.6 * w.fall, stepName: stage === 'worm' ? 'In the wormhole' : REGIONS[stage as RegionId].title, speed: '', note: '', act: stage === 'hole' && w.fall === 0 && t > 6 ? 'Fall in' : '', leap: stage === 'worm' ? 0.6 : 0, place: stage === 'worm' ? null : stage });
         if (w.done) { if (stage === 'hole') { target = { region: 'home', place: 'earth' }; throughWorm(); post.melt = 0; post.fx.fade = gloom = 1; on.title('Inside', 'Nobody knows. From here on, we imagined it'); } else if (stage === 'worm') arrive(); } return;
       }
       // Space.
-      let leap = 0; const f = space.flight; space.cam.aspect = wide; if (stage === 'leap') { leap = half ? S(2.8, 0, t) : S(0, 3.4, t); if (half && kit.bodies.busy && t > 0.4) { t = 0.4; leap = 1; } if (!half) { f.hands(); k = { ...k, faster: false, slower: false }; if (t > 3.5) { if (target && (REGIONS[target.region].worm || REGIONS[space.region].worm)) throughWorm(); else arrive(); return; } } else if (t >= 2.8) { const g = target; target = null; go('space'); if (g) f.goTo(g.place); } }
+      let leap = 0; const f = space.flight; space.cam.aspect = wide; if (stage === 'leap') { leap = half ? S(2.8, 0, t) : S(1.3, 4.7, t); if (!half) { /* First the nose swings away from the world in front, then it goes. */ if (!out || t <= dt * 1.5) { out = clearWay(f.s.p, f.s.yaw, f.s.pitch, space.all); /* Leaving: the lens goes back behind the ship. */ f.goTo(''); } const e = Math.min(1, dt * 2.6) * S(0, 0.7, t), dy = Math.atan2(Math.sin(out.yaw - f.s.yaw), Math.cos(out.yaw - f.s.yaw)); f.s.yaw += dy * e; f.s.pitch += (out.pitch - f.s.pitch) * e; f.s.lean += (Math.max(-1, Math.min(1, dy * 1.6)) - f.s.lean) * Math.min(1, dt * 3); } if (half && kit.bodies.busy && t > 0.4) { t = 0.4; leap = 1; } if (!half) { f.hands(); k = { ...k, faster: false, slower: false }; if (t > 4.8) { out = null; if (target && (REGIONS[target.region].worm || REGIONS[space.region].worm)) throughWorm(); else arrive(); return; } } else if (t >= 2.8) { const g = target; target = null; go('space'); if (g) f.goTo(g.place); } }
       if (stage === 'dive' && sink) {
         const n = sink; n.rate += ((warmed && visit ? 1 : n.g < 0.55 ? 1 : Math.max(0, 0.96 - n.g) * 1.4) - n.rate) * Math.min(1, dt * 2.5); n.g = Math.min(1, n.g + dt * n.rate / n.long); const w = n.g * n.g * n.g * (n.g * (6 * n.g - 15) + 10), p = round(n.e, n.u, n.d, n.v, n.far, w), [yaw, pitch] = toward(p, n.e.at), face = S(0, 0.35, n.g), over = S(0.28, 0.8, n.g), y0 = turned(n.yaw, yaw, face), p0 = n.pitch + (pitch - n.pitch) * face;
         f.hands(); f.s.p = p; f.s.yaw = turned(y0, n.way.yaw, over); f.s.pitch = p0 + (n.way.pitch - p0) * over; f.s.roll = turned(0, n.way.roll, over); f.s.v = 2.5 * Math.sin(Math.PI * n.g); f.s.lean = 0; f.s.step = n.g > 0.72 ? 0 : 1; k = { ...k, x: 0, y: 0, faster: false, slower: false, go: false };
