@@ -8,6 +8,7 @@ import { createBodies } from './bodies';
 import { createChart } from './chart';
 import { openLog } from './log';
 import { createHands } from './hands';
+import { createBirdHud } from './birdhud';
 import { createHud } from './hud';
 import { createJourney, type Press } from './journey';
 import { PLACES, type PlaceId } from './map';
@@ -32,7 +33,7 @@ function start(): void {
   let mode: 'title' | 'play' | 'map' | 'paused' = 'title', thumbs = pocket, thumbsWere = false, ready = false, awake = false, lamp: { release(): Promise<void> } | null = null, manual = false, settled = false, most = 1, free = true, hush = 0;
   const ship = createShip(r, pocket), kit = { ship, suit: createSuit(ship.detail, pocket), bodies: createBodies(r), small: pocket, shake: () => (settings.shake ? 1 : 0), flashes: () => settings.flashes }, hud = createHud(hudRoot, 9);
   const log = openLog(), journey = createJourney(r, post, kit, { title: (a, b) => hud.title(a, b), map: t => openMap(t), been: id => log.been(id), heard: (id, s) => log.heard(id, s) }), hands = createHands(hud.glass, { map: () => openMap(), auto: () => journey.auto(!journey.leaning), pause: () => pause(), sensitivity: () => settings.sensitivity });
-  hudRoot.className = 'tour idle'; const chart = createChart(chartRoot, { go: id => { shut(); if (journey.leaning) journey.auto(false); journey.travel(id); }, close: () => shut(), way: id => journey.pick(id), log });
+  hudRoot.className = 'tour idle'; const birds = createBirdHud(hudRoot, { choose: id => { if (journey.leaning) journey.auto(false); journey.choose(id); }, level: i => journey.look(i) }); let highWas = false; const chart = createChart(chartRoot, { go: id => { shut(); if (journey.leaning) journey.auto(false); journey.travel(id); }, close: () => shut(), way: id => journey.pick(id), log });
 
   const byThumb = (on: boolean) => { thumbs = on; hands.thumbs = on; document.body.classList.toggle('touch', on); }; byThumb(pocket);
   const wide = () => { if (!document.fullscreenElement && !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) void document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => (screen.orientation as unknown as { lock?(o: string): Promise<void> }).lock?.('landscape')).catch(() => {}); };
@@ -54,9 +55,9 @@ function start(): void {
   hudRoot.addEventListener('pointerdown', e => { const b = (e.target as Element).closest<HTMLElement>('[data-do]'); if (!b) return; e.preventDefault(); const d = b.dataset.do!; if (d === 'jump' || d === 'hurry') { b.classList.add('down'); hands.hold(d, true); const up = () => { b.classList.remove('down'); hands.hold(d, false); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); }; addEventListener('pointerup', up); addEventListener('pointercancel', up); } else hands.want(d as Parameters<typeof hands.want>[0]); });
   document.addEventListener('gesturestart', e => e.preventDefault()); addEventListener('pointerup', e => { if (e.pointerType === 'touch' && mode === 'play') sound.unlock(); }); addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !thumbs) byThumb(true); }, true);
   addEventListener('keydown', e => { if (mode === 'map') { e.preventDefault(); if (e.code === 'Escape' || e.code === 'KeyM' || e.code === 'Tab') shut(); else chart.key(e.code); } });
-  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { free = false; return; } if (!free) { free = true; if (mode === 'play' && !manual) pause(); } });
+  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { free = false; return; } if (!free) { free = true; if (mode === 'play' && !manual && !journey.high) pause(); } });
   document.addEventListener('fullscreenchange', () => { if (thumbs && !document.fullscreenElement && mode === 'play') pause(); }); addEventListener('blur', () => { if (!manual && mode === 'play') pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && !manual) pause(); });
-  canvas.addEventListener('click', () => { if (mode === 'play' && !thumbs) void grab(); });
+  canvas.addEventListener('click', () => { if (mode === 'play' && !thumbs && !journey.high) void grab(); });
 
   const sharp = pocket ? createSharp(Math.min(devicePixelRatio, 1.5), 0.8) : createSharp(weak ? 0.8 : 1, 0.6), resize = () => post.resize(innerWidth, innerHeight, sharp.scale); addEventListener('resize', resize); resize();
   const none: Press = { x: 0, y: 0, lookX: 0, lookY: 0, run: false, jump: false, go: false, view: false }; let boltWas = 0;
@@ -65,7 +66,7 @@ function start(): void {
   /** One picture. */
   function frame(raw: number, own?: Partial<Press>, draw = true): void {
     const dt = clampDt(raw); if (mode === 'paused') { post.render(raw); return; } const s = journey.show, afoot = s.stage === 'visit' && (s.phase === 'walk' || s.phase === 'out'), p = own ? { ...none, ...own } : mode === 'play' ? hands.read(dt, afoot) : none; if (thumbs !== thumbsWere) thumbsWere = thumbs;
-    journey.frame(dt, p, innerHeight * sharp.scale, innerWidth / innerHeight); shift(dt); { const t = kit.ship.told; t.speed = s.speed; t.step = s.stepName; t.goal = s.goal; t.way = s.way.split(',')[0]; t.dials = s.dials.length || !s.place ? s.dials : cards[s.place] ??= placeCard(s.place); t.auto = s.auto; t.phase = s.phase; t.place = s.place ? PLACES.find(q => q.id === s.place)?.name ?? '' : ''; kit.ship.s.x = p.x; kit.ship.s.y = p.y; } if (draw) { post.view(journey.scene, journey.cam); post.render(dt); } if (mode !== 'title') { hud.update(s, dt, thumbs); hudRoot.classList.toggle('launching', s.stage === 'launch'); hudRoot.classList.toggle('free', !thumbs && free); } hush += dt; if (mode !== 'title') sound.update(s, dt);
+    journey.frame(dt, p, innerHeight * sharp.scale, innerWidth / innerHeight); shift(dt); { const t = kit.ship.told; t.speed = s.speed; t.step = s.stepName; t.goal = s.goal; t.way = s.way.split(',')[0]; t.dials = s.dials.length || !s.place ? s.dials : cards[s.place] ??= placeCard(s.place); t.auto = s.auto; t.phase = s.phase; t.place = s.place ? PLACES.find(q => q.id === s.place)?.name ?? '' : ''; kit.ship.s.x = p.x; kit.ship.s.y = p.y; } if (draw) { post.view(journey.scene, journey.cam); post.render(dt); } if (mode !== 'title') { hud.update(s, dt, thumbs); birds.update(s.nav, s.birds, s.card, s.chosen, dt, thumbs); if (journey.high !== highWas) { /* Over the map the mouse is free. Back behind the ship it steers again. */ highWas = hands.high = journey.high; if (highWas) { if (document.pointerLockElement) document.exitPointerLock(); } else if (!manual && mode === 'play' && !thumbs) void grab(); } hudRoot.classList.toggle('launching', s.stage === 'launch'); hudRoot.classList.toggle('free', !thumbs && free); } hush += dt; if (mode !== 'title') sound.update(s, dt);
     // The bang of a parting rocket goes through the hand too.
     if (thumbs && settings.shake && s.heard.bolt > 0.3 && boltWas <= 0.3 && s.stage === 'launch') navigator.vibrate?.(60); boltWas = s.heard.bolt;
   }

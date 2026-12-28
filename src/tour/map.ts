@@ -80,6 +80,12 @@ export const lightTime = (km: number): number => km / LIGHT;
 const three = (n: number) => { const p = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(n, 1))) - 2); return Math.round(n / p) * p; }, comma = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 0 });
 export function timeText(s: number): string { if (s < 1) return 'less than a second'; if (s < 90) return `${s < 10 ? s.toFixed(1) : Math.round(s)} seconds`; const m = Math.floor(s / 60); if (m < 60) return `${m} min ${Math.round(s - m * 60)} s`; const all = Math.round(s / 60), h = Math.floor(all / 60); if (h < 48) return `${h} h ${all - h * 60} min`; return `${comma(h / 24)} days`; }
 export function distanceText(km: number): string { if (km < 10) return `${km.toFixed(1)} km`; if (km < 1e6) return `${comma(three(km))} km`; const m = km / 1e6; if (m < 1000) return `${m < 10 ? m.toFixed(1) : Math.round(m)} million km`; return `${(m / 1000).toFixed(1)} billion km`; }
+/** Kilometres in a light-year. */
+export const LY = LIGHT * 86400 * 365.25;
+/** How long the way takes at the speed you have now. The true time, which is why people have stayed so near. */
+export function tripText(km: number, kmh: number): string { const s = km / Math.max(kmh, 1e-6) * 3600, y = s / 86400 / 365.25; if (y < 2) return timeText(s); const n = (v: number) => (v < 10 ? v.toFixed(1).replace('.0', '') : comma(three(v))); return y < 1e6 ? `${y < 10 ? n(y) : comma(three(y))} years` : y < 1e9 ? `${n(y / 1e6)} million years` : `${n(y / 1e9)} billion years`; }
+/** Light-years, as people say them. */
+export function lyText(ly: number): string { return ly >= 1e6 ? `${(ly / 1e6).toFixed(ly < 1e7 ? 1 : 0)} million light-years` : `${comma(ly < 100 ? Math.round(ly) : three(ly))} light-years`; }
 export function speedText(kmh: number): string { const c = kmh / 3600 / LIGHT; if (c < 0.05) return `${comma(three(kmh))} km/h`; if (c < 0.995) return `${Math.round(c * 100)}% of light speed`; if (c < 1.5) return 'light speed'; return `${comma(three(c))} × light speed`; }
 
 export interface Speed { name: string; kmh: number; /** How fast the picture goes, in Earths a second. */ units: number; note: string }
