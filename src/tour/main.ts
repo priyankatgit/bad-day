@@ -29,7 +29,7 @@ function start(): void {
   const hudRoot = layer('tour'), chartRoot = layer('chart'), board = layer('board'); board.className = 'board'; hudRoot.classList.add('idle');
   const cards: Partial<Record<PlaceId, [string, string][]>> = {};
   let mode: 'title' | 'play' | 'map' | 'paused' = 'title', thumbs = pocket, thumbsWere = false, ready = false, awake = false, lamp: { release(): Promise<void> } | null = null, manual = false, settled = false, most = 1, free = true, hush = 0;
-  const kit = { ship: createShip(r, pocket), suit: createSuit(), bodies: createBodies(r), small: pocket, shake: () => (settings.shake ? 1 : 0), flashes: () => settings.flashes }, hud = createHud(hudRoot, 9);
+  const ship = createShip(r, pocket), kit = { ship, suit: createSuit(ship.detail, pocket), bodies: createBodies(r), small: pocket, shake: () => (settings.shake ? 1 : 0), flashes: () => settings.flashes }, hud = createHud(hudRoot, 9);
   const journey = createJourney(r, post, kit, { title: (a, b) => hud.title(a, b), map: t => openMap(t) }), hands = createHands(hud.glass, { map: () => openMap(), auto: () => journey.auto(!journey.leaning), pause: () => pause(), sensitivity: () => settings.sensitivity });
   hudRoot.className = 'tour idle'; const chart = createChart(chartRoot, { go: id => { shut(); if (journey.leaning) journey.auto(false); journey.travel(id); }, close: () => shut(), way: id => journey.pick(id) });
 
