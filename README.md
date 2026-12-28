@@ -10,7 +10,7 @@ No shop, no adverts, no sign-up, nothing locked.</p>
 
 <h2 align="center"><a href="https://bad-day-game.pages.dev">▶ Play now</a></h2>
 
-<p align="center">On a computer or a phone. About 3 MB, once. After that it plays without internet.<br>
+<p align="center">On a computer or a phone. About 3.5 MB, once. After that it plays without internet.<br>
 Does the link not open? Some networks block it. <a href="https://priyankatgit.github.io/bad-day/">Play it here instead</a>.</p>
 
 ---
@@ -28,6 +28,42 @@ Type what ruined your day. The city's neon signs will announce it, and then it w
 
 One story, from the first shot to the last, with no loading screens between the chapters.
 
+## The space tour
+
+Some days you do not want to fight. You want to leave.
+
+Press **The space tour** in the first menu. The rocket stands on the pad before sunrise, and you are in it.
+
+| | |
+|---|---|
+| ![A rocket with two white boosters lifts off before sunrise](docs/media/tour-launch.webp) | ![An astronaut beside the golden Apollo 11 landing stage, the Earth above the hills](docs/media/tour-moon.webp) |
+| **Launch.** The push, the boosters falling back to Earth, then silence | **The Moon.** Walk up to what Apollo 11 left there. Jump, and wait to come down |
+| ![An astronaut and the rover Opportunity in front of pale cliffs on Mars](docs/media/tour-mars.webp) | ![Saturn as a thin crescent with its rings, over ice fountains on Enceladus](docs/media/tour-enceladus.webp) |
+| **Mars.** Opportunity was planned for 90 days and drove for almost 15 years | **Enceladus.** Fountains of ice, Saturn, and one small bright dot: home |
+| ![A spacecraft lands on a deck that hangs among the cloud towers of Jupiter](docs/media/tour-jupiter.webp) | ![A spacecraft in front of a black hole and its bent, glowing disc](docs/media/tour-black-hole.webp) |
+| **Jupiter.** There is no ground, so your deck hangs under a balloon. Then sink, to where the last probe fell silent | **The black hole.** Go round it. Or go in |
+
+- **21 worlds to stand on**, each with its own gravity, sky, weather and trouble on the way down, taken from what real probes met.
+- **The Sun, the Pillars of Creation, a black hole, and a wormhole** to four other galaxies.
+- **Nothing to win, nothing locked, and no way to die.** Let go of the controls and the autopilot flies.
+- **Lean back** (T): the ship makes the whole journey by itself while you watch.
+- **Look at something for a moment** and it tells you its story. A logbook in the star map keeps every place and every story.
+- **What is known and what is imagined** are kept apart. The facts were checked against NASA and ESA, and where nobody has ever looked, the screen says so. Where each one comes from: [the design notes](docs/design/space-tour.md).
+
+| | In space | On the way down | On foot |
+|---|---|---|---|
+| Mouse or arrows | Steer | Keep to the ring | Look |
+| W A S D | W faster, S slower | | Walk |
+| Space | | Hold to hurry | Jump, hold for the jet |
+| E | Land | | Take off |
+| M | Star map and logbook | | Star map and logbook |
+| V | Window seat | Window seat | See yourself |
+| H | | | Where is home? |
+| G | | | Sink deeper, on worlds of gas |
+| T | Lean back | Lean back | Lean back |
+
+With thumbs there is a button for each of these.
+
 ## Eight guns for eight kinds of bad day
 
 | | | |
@@ -43,8 +79,8 @@ One story, from the first shot to the last, with no loading screens between the 
 
 ## What makes it unusual
 
-- **Almost nothing in it is a file.** The planets, the city, the creatures, the ships, the explosions and the whole orchestra are made by code while the game starts. The only recordings are twelve gunshots.
-- **About 3 MB in all.** Smaller than one photo from a phone.
+- **Almost nothing in it is a file.** The planets, the ground you walk on, the city, the creatures, the ships, the explosions and the whole orchestra are made by code while the game starts. The only recordings are twelve gunshots.
+- **About 3.5 MB in all**, with every world of the space tour in it. Smaller than one photo from a phone.
 - **It plays offline.** The first visit downloads it. After that it opens without internet, and it only asks the server one small question: is there a newer version?
 - **It can be installed** like an app, on a computer or a phone, with thumb controls for touch screens.
 - **It plays itself in the tests.** Test pilots play every chapter from start to end to prove that it can be won.
@@ -75,7 +111,7 @@ Then open http://localhost:5173
 
 Slow on a laptop with two graphics cards? Windows Settings, System, Display, Graphics, pick the browser, Options, High performance.
 
-## Controls
+## Controls in the story
 
 | | On the roof | Flying |
 |---|---|---|
@@ -107,6 +143,7 @@ npm run build    # the finished files, in dist
 
 | Folder | What is in it |
 |---|---|
+| `src/tour` | The space tour. Its code is only loaded when you open it |
 | `src/sim` | The rules. No drawing |
 | `src/render`, `src/cinema` | The pictures |
 | `src/audio` | Sounds and music, built note by note |

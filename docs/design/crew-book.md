@@ -62,6 +62,8 @@ Picture and sound run on one timetable, `src/cinema/timeline.ts`. Every cut fall
 - **Cinematographer.** A camera made for a man-sized target is far too close for a giant. Step back until the whole face fits.
 - **Editor.** Something that big must not vanish. Let it fall, land out of sight, and send the dust back to us.
 - **Producer.** An enemy shot slower than the player's ship is no danger at all. Let the test pilots play every fight before a person does.
+- **Science adviser.** A pretty mistake is still a mistake. Saturn stood in front of the Sun and glowed as if lit from our side. As the thin crescent it has to be, it became the best picture of the tour.
+- **Continuity.** Two scenes only join if both show the same thing from the same place at the same moment: ship, world, Sun and speed.
 
 ## The owner's notes so far
 

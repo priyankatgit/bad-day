@@ -16,7 +16,9 @@ The owner's words: "make them experience, if it is possible by humankind, how it
 4. **Land.** Come close and press E. You fall into the air of that world. Each one has its own trouble, taken from what real probes met. Keep the ship in the bright ring with the mouse or arrows. Let go, and the autopilot catches it: you are never sent back.
 5. **Walk.** The hatch opens. Real gravity: on the Moon you jump six times as far. Real sky colour, real size of the Sun, real weather. Short facts appear as you go. E takes off again.
 6. **Further.** A wormhole opens to four galaxies. The black hole can be circled, and entered.
-7. **Auto tour.** One switch, and the ship does all of it by itself, world after world. Touch the controls at any moment to take over.
+7. **Look closer.** Rest your eyes on something in the sky or on the ground, and it tells you what it is. H turns your head to where home is. On the Moon, Mars, Venus and Titan the real machines that people left there stand a short walk away. A logbook in the star map keeps every place and every story.
+8. **Sink.** On the worlds of gas, G lets the deck go down, into the dark and the heat, to where the last probe fell silent, and up again.
+9. **Auto tour.** One switch, and the ship does all of it by itself, world after world. Touch the controls at any moment to take over.
 
 ## Decisions
 
@@ -29,6 +31,10 @@ The owner's words: "make them experience, if it is possible by humankind, how it
 | Gas worlds have no ground, so you stand on the ship's own deck, hanging under a balloon among the clouds | True: there is nothing to stand on |
 | The tour opens as its own start of the page, under its own address (#tour) | The city and the film are not loaded, so a phone has all its memory for the worlds |
 | Distances are squeezed, but the numbers on screen are the real ones | Otherwise Mars is months away |
+| On gas worlds the deck can sink, and stops at 22.7 bar | That is where the Galileo probe sent its last word. What lies deeper would crush anything |
+| The machines are the real ones, in their real state: the landing stage without its cabin, the rover with dust on its panels | An explorer finds things. True things are the best to find |
+| Stories come only when you look, one at a time, and are never read out | Curiosity is yours. A lesson would spoil it |
+| The badge on the suit is one word in `src/tour/patch.ts` | The owner asked for the emblem of India's space agency. If it may not be used, one word brings the flag or our own badge |
 | Worlds around other suns say "imagined from what is known" | Nobody has seen them |
 | No ticking, no clock sounds. Engine, wind and weather carry the sound, and our own organ theme grows with the speed | The owner's rule from the film |
 
@@ -45,6 +51,18 @@ The owner, 28 December 2026: the Earth flickered in strange colours from high up
 - **A pattern that is blown by wind must not wind up.** Stretching one picture for minutes tears it. The bands of the gas giants fade between two short phases.
 - **Take over anywhere.** The tour that flies itself starts from where you are, not from the top of its list, and it finds its way again if somebody turned the ship away.
 - **The right size of stone.** On Titan the Huygens probe saw pebbles as large as a hand. A boulder there is a mistake, however good it looks.
+
+## Rules for detail, from the owner's second look
+
+The owner, 28 December 2026: "just think about like building a Hollywood class movie, detailing is most important and realistic experience."
+
+- **Put the lens right against it.** Anything the player can walk up to is judged from one metre away: the ship, the suit, the engines, the old machines. If it looks like a drawing there, it is not finished.
+- **Every part has a reason.** Tiles are black where the heat comes, nozzles are stained by fire, handrails stand where a hand would need them.
+- **Things sit in the ground.** A shadow under them, dust on them, their feet a little below the surface. Without that they float.
+- **Light comes from one place.** A world with the Sun behind it is a thin crescent, however pretty the full disc was. Nothing glows on its dark side.
+- **No star shines through a world.** Three.js paints solid things before see-through ones, whatever order you give them. A world hung in the sky has to be painted among the stars, after them.
+- **Clouds end in round heads.** A cloud cut off flat by the top of its layer looks like stone. A cloud with a hard rim against the ground looks like paper.
+- **Fountains follow the throw.** Lava on Io and ice on Enceladus fly along true arcs for the gravity there. Flames that lick upwards look like a campfire.
 
 ## Approaches considered
 
@@ -88,6 +106,15 @@ All numbers live in `src/tour/worlds.ts`. Checked on 28 December 2026.
 | TRAPPIST-1e, 55 Cancri e (about 1,540 °C on its day side) | NASA exoplanet catalogue, Webb mission |
 | Launch times: loudest push at 1:12, boosters away at 2:09, core stage away at 8:14, 8.8 million pounds of thrust | NASA, Artemis II launch day, 1 April 2026 |
 | Black holes: Sagittarius A* has 4 million Suns; near the edge, 6 hours in orbit make you 36 minutes younger | NASA black hole pages and visualisation |
+| No ground on Jupiter, Saturn, Uranus and Neptune | NASA facts pages of each planet, science.nasa.gov |
+| How far down a machine has worked in Jupiter: 58 minutes, 22.7 atmospheres | science.nasa.gov/mission/galileo-jupiter-atmospheric-probe |
+| WASP-17 b: about 1,300 light-years, about 1,500 °C, clouds of tiny quartz crystals | science.nasa.gov/exoplanet-catalog/wasp-17-b, and Webb's report of the crystals at science.nasa.gov/missions/webb |
+| Apollo 11: landed 20 July 1969, the landing stage and the tracks still seen from orbit; its laser mirror is still in use | science.nasa.gov/resource/apollo-11-landing-site, jpl.nasa.gov |
+| Opportunity: planned for 90 days, worked almost 15 years, 45.16 km, last word 10 June 2018 | science.nasa.gov/mission/mer-opportunity |
+| Venera 13: 1 March 1982, built for 32 minutes, worked 127 | en.wikipedia.org/wiki/Venera_13 |
+| Huygens: landed 14 January 2005, still the farthest landing | science.nasa.gov/mission/cassini/spacecraft/huygens-probe |
+| Enceladus: 101 fountains, about 400 metres a second, Cassini flew through them | jpl.nasa.gov, science.nasa.gov/saturn/moons/enceladus |
+| Io: lava fountains | science.nasa.gov/jupiter/jupiter-moons/io |
 | Andromeda 2.5 million light-years, Whirlpool 31, Sombrero 28, Cartwheel about 500; the Pillars 7,000 light-years | NASA, Hubble and Webb pages |
 
 ## What is imagined, and said so on screen
@@ -98,3 +125,7 @@ All numbers live in `src/tour/worlds.ts`. Checked on 28 December 2026.
 - The wormhole. None has ever been found.
 - What is inside a black hole. NASA is clear that a black hole is not a way to somewhere else; the way out is ours.
 - The ship, and how fast it goes.
+
+Imagined too, without a word on screen: the deck under the balloon and that it could hold a ship, and where exactly the fountains of Io and Enceladus stand.
+
+Often told, but not said in the game, because no good source was found or it is not settled: diamond rain, a planet made of diamond (55 Cancri e), footprints on the Moon that last millions of years, the flag of Apollo 11 lying on its side, the last words of Opportunity.
