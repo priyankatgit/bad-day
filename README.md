@@ -118,6 +118,21 @@ Where you live stays on your device. Nobody is told.
 
 <p align="center"><img src="docs/media/tour-pillars-wide.webp" width="100%" alt="The spacecraft flies towards the Pillars of Creation, brown towers of dust in blue and orange gas"></p>
 
+**Live through the life of a star.** Take a cold cloud of gas, as much as you like, and let it fall. A moment of silence, and it lights up. Dust becomes worlds, one of them gets seas, and by night its cities shine. Billions of years go by in minutes. Then the star swells, swallows its nearest worlds, and breathes itself out in glowing shells. Give it more gas, and it ends in an explosion as bright as a galaxy, with a pulsar left in the middle, or a black hole. Give it less, and it still shines when all brighter stars have gone out.
+
+<p align="center"><img src="docs/media/tour-star-dawn-wide.webp" width="100%" alt="A star comes up behind a dark world: a thin golden ring of air, and rays of light over its edge"></p>
+
+| | |
+|---|---|
+| ![A young star in a glowing ring of dust, with dark roads swept clean by new worlds](docs/media/tour-star-young.webp) | ![A huge orange star, and a small burnt world in front of it](docs/media/tour-star-giant.webp) |
+| **A young star.** What is left over becomes worlds, and each sweeps its own road clean | **A red giant.** One day our Sun will look like this |
+| ![A look into a red star: glowing layers of gold, green, blue and violet round a white middle](docs/media/tour-star-layers.webp) | ![A ball of glowing gas with a blue edge, flying apart](docs/media/tour-star-supernova.webp) |
+| **The last day of a heavy star.** Layer in layer, down to the iron | **Supernova.** For some weeks, one star shines like a whole galaxy |
+| ![A small blue-white star with two beams of light and shining rings, in torn red gas](docs/media/tour-star-pulsar.webp) | ![A black hole with a bright bent ring in torn red gas](docs/media/tour-star-hole.webp) |
+| **A pulsar.** Heavier than the Sun, and as small as a city | **A black hole.** What it gave away is still out there. Some of it is you |
+
+The music is written to every second of it: our own theme, for church organ, strings and choir. It climbs, holds its breath, and then the light comes. Use headphones.
+
 **Beyond Neptune there is a door.** Behind it wait four real galaxies, each with a world to land on. Nobody knows what is there, so these four worlds are imagined.
 
 <p align="center"><img src="docs/media/tour-galaxy.webp" width="100%" alt="The spacecraft over a dark blue ocean world, with the glowing disc of another galaxy behind it"></p>
@@ -126,7 +141,7 @@ Where you live stays on your device. Nobody is told.
 
 <p align="center"><img src="docs/media/tour-black-hole-wide.webp" width="100%" alt="The spacecraft in front of a black hole and its glowing disc, bent over the top by gravity"></p>
 
-**Everything in one place.** One button, "Where to?", opens every world and everything there is to do: the rooms of the station, a spacewalk, tonight's sky, the view from above, the launch once more, the film. Choose, and the ship takes you there and does it. You never have to go back to the start.
+**Everything in one place.** One button, "Where to?", opens every world and everything there is to do: the rooms of the station, a spacewalk, tonight's sky, the life of a star, the view from above, the launch once more, the film. Choose, and the ship takes you there and does it. You never have to go back to the start.
 
 <p align="center"><img src="docs/media/tour-menu-wide.webp" width="100%" alt="The menu, Where to: the Sun and the planets in a row over a dimmed view of space, with the names of the other lists above"></p>
 
@@ -140,6 +155,7 @@ Where you live stays on your device. Nobody is told.
 
 - **21 worlds to stand on**, each with its own gravity, sky, weather and trouble on the way down, taken from what real probes met.
 - **The Sun, the Pillars of Creation, a black hole, and a wormhole** to four other galaxies.
+- **The life of a star**, from a cold cloud to a white dwarf, a pulsar or a black hole. You choose how much gas it gets, and that decides everything.
 - **The space station, the Webb telescope, a comet, the asteroid belt and Voyager 1**, each with its own story, on the way.
 - **A ship you can walk into**, up its steps and through its rooms to the pilots' seats, on every world.
 - **Tonight's sky over your own town**, with a telescope, on a hill by the sea.

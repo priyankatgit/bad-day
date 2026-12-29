@@ -4,15 +4,16 @@ import { clean, PLACES } from '../src/tour/map';
 
 const here = (x: Partial<Here> = {}): Here => ({ stage: 'space', act: '', also: '', leaning: false, high: false, film: true, home: false, place: null, ...x }), ids = (x: Partial<Here> = {}) => offers(here(x)).map(o => o.id);
 describe('everything is in the menu', () => {
-  it('offers all there is to do while you fly, the station first', () => { expect(ids()).toEqual(['inside', 'walk', 'tonight', 'above', 'lean', 'drift', 'view', 'launch', 'film', 'settings']); });
+  it('offers all there is to do while you fly, the station first', () => { expect(ids()).toEqual(['inside', 'walk', 'tonight', 'life', 'above', 'lean', 'drift', 'view', 'launch', 'film', 'settings']); });
   it('offers the same from the ground, from the tether, from the hill and from the black hole, only never what you are doing now', () => {
-    expect(ids({ stage: 'visit', act: 'Take off', also: 'Sink deeper' })).toEqual(['act', 'also', 'inside', 'walk', 'tonight', 'above', 'lean', 'drift', 'view', 'launch', 'film', 'settings']);
+    expect(ids({ stage: 'visit', act: 'Take off', also: 'Sink deeper' })).toEqual(['act', 'also', 'inside', 'walk', 'tonight', 'life', 'above', 'lean', 'drift', 'view', 'launch', 'film', 'settings']);
     const out = ids({ stage: 'outside', also: 'Back to the ship' }); expect(out).not.toContain('walk'); expect(out).toContain('also'); expect(out).toContain('tonight'); expect(out).toContain('launch'); expect(out).toContain('inside');
     const rooms = ids({ stage: 'outside', indoors: true, act: 'Ring the bell', also: 'Back to the ship' }); expect(rooms).not.toContain('inside'); expect(rooms).not.toContain('view'); for (const x of ['act', 'also', 'walk', 'tonight', 'lean', 'launch']) expect(rooms, x).toContain(x);
     const hill = ids({ stage: 'tonight', also: 'Back to the ship' }); expect(hill).not.toContain('tonight'); expect(hill).not.toContain('view'); expect(hill).toContain('walk'); expect(hill).toContain('above'); expect(hill).toContain('launch');
     const hole = ids({ stage: 'hole', act: 'Fall in' }); expect(hole[0]).toBe('act'); expect(hole).toContain('walk'); expect(hole).not.toContain('above');
+    const star = ids({ stage: 'star', act: 'Let it fall', also: 'More gas' }); expect(star).not.toContain('life'); expect(star).not.toContain('view'); expect(star.slice(0, 2)).toEqual(['act', 'also']); for (const x of ['walk', 'above', 'lean', 'launch']) expect(star, x).toContain(x); expect(ids({ stage: 'pillars', also: 'Live the life of a star' })).not.toContain('also');
   });
-  it('says nothing twice', () => { expect(ids({ act: 'Go outside' })).not.toContain('act'); expect(ids({ act: 'Land on Earth', also: 'Tonight’s sky' })).toEqual(['act', 'inside', 'walk', 'tonight', 'above', 'lean', 'drift', 'view', 'launch', 'film', 'settings']); });
+  it('says nothing twice', () => { expect(ids({ act: 'Go outside' })).not.toContain('act'); expect(ids({ act: 'Land on Earth', also: 'Tonight’s sky' })).toEqual(['act', 'inside', 'walk', 'tonight', 'life', 'above', 'lean', 'drift', 'view', 'launch', 'film', 'settings']); });
   it('leaves flying somewhere to the places themselves', () => { for (const act of ['Fly round it', 'Fly to Mars', 'Leap to TRAPPIST-1e', 'Set course for Amber', 'Go through the wormhole', 'Go in', 'Turn upside down', 'Turn back up']) expect(ids({ act }), act).not.toContain('act'); expect(ids({ act: 'Fly through its fire' })).toContain('act'); });
   it('says where the buttons of the moment belong', () => { expect(offers(here({ stage: 'visit', place: 'mars', act: 'Take off' }))[0].where).toBe('Mars, here and now'); });
   it('shows the way home only where the Earth stands in the sky', () => { expect(ids({ stage: 'visit', home: true })).toContain('home'); expect(ids({ stage: 'visit' })).not.toContain('home'); });

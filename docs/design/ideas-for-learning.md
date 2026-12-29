@@ -4,10 +4,7 @@ The owner, 29 December 2026: what else could we add "so even kids who love space
 
 Nothing here is decided. It is a list to choose from, with an order we would suggest.
 
-**Kept for later.** The owner, 29 December 2026: "just note down this idea, will do it later". Nothing of it is being built now. When it is time, two things stand first in line:
-
-1. **The hammer and the feather,** number 1 in the list below. Small, and good for children and adults alike.
-2. **The suits, and out through the airlock,** which would finish the space station. It stands in the order of work in [station-inside.md](station-inside.md).
+**Where it stands.** The owner, 29 December 2026: first number 5, the life of a star, then number 1, the hammer and the feather. The star is built, see [life-of-a-star.md](life-of-a-star.md). The hammer and the feather come next. The rest waits, and so do **the suits, and out through the airlock,** which would finish the space station; that stands in the order of work in [station-inside.md](station-inside.md).
 
 ## One rule for all of them
 
@@ -23,7 +20,7 @@ No tests, no points, no schoolmaster. A question that stays open is worth more t
 | 2 | **Race a beam of light.** Send a flash from the Earth and fly beside it in real time: 1.3 seconds to the Moon, 8 minutes to the Sun. Then one touch, and four years to the next star go by | How empty space is, and that looking far is looking back in time | Small |
 | 3 | **Stand in the shadow.** A total eclipse, first from a hill, where it goes dark in the middle of the day and birds fall silent, then from the Moon, where you see the small black spot run over the Earth | Eclipses, the phases of the Moon, the great luck that Moon and Sun look the same size | Middle |
 | 4 | **Tip the Earth.** Take its axis in your hand. Watch the summer walk from north to south, stop it, tip it to 90 degrees | Why there are seasons, which most adults get wrong | Middle |
-| 5 | **The life of a star,** in one shot of four minutes: a cloud in the Pillars falls together, lights up, shines, swells, and ends as a white dwarf, or as a black hole if you gave it more to begin with | Where the iron in your blood comes from | Large |
+| 5 | **The life of a star** (built), in one shot: a cloud in the Pillars falls together, lights up, shines, swells, and ends as a white dwarf, or as a black hole if you gave it more to begin with | Where the iron in your blood comes from | Large |
 | 6 | **Where people have been.** Apollo 11, Chandrayaan-3 near the south pole of the Moon, the Mars rovers, Huygens on Titan, each at its true place, with what they found | Real people did this, from many countries | Middle |
 | 7 | **How big is it?** The Earth in your hand, then Jupiter beside it, the Sun, the largest star we know. Each one pushes the last one out of the picture | Scale, the one thing that no book can show | Small |
 | 8 | **Take something away.** What if there were no Moon? No Jupiter? No air for one minute? | How everything hangs together | Middle |
@@ -37,7 +34,7 @@ The largest step for children is not another world but another language. All wor
 ## Music that teaches
 
 - **Seven worlds** is the first piece made from real numbers. In the same way could follow: the beat of a pulsar, the hum of the Sun, the chirp of two black holes that met, each marked as "made to be heard".
-- An eclipse, or the life of a star, deserves its own piece, written to the picture as in the cinema.
+- The life of a star has its own piece, written to the picture as in the cinema. An eclipse deserves one too.
 
 ## For a class
 

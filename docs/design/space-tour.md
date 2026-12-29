@@ -286,6 +286,14 @@ All numbers live in `src/tour/worlds.ts`. Checked on 28 December 2026.
 | Castor is six stars | jpl.nasa.gov, Castor the 6 star system; aasnova.org |
 | Betelgeuse: 548 light-years. Older measurements say 640 to 720 | sci.news, en.wikipedia.org/wiki/Betelgeuse |
 | Deneb: nobody knows exactly, 1,300 to 2,600 light-years | en.wikipedia.org/wiki/Deneb, earthsky.org |
+| The Sun: a red giant in about five billion years, about 100 times wider, then glowing shells for some 10,000 years, then a white dwarf about as wide as the Earth | science.nasa.gov, The Life Cycle of a Sun-like Star; imagine.gsfc.nasa.gov, Life Cycles of Stars |
+| From the falling cloud to a grown star like the Sun: about 50 million years | space.com, How was the Sun formed; Cambridge University Press says 30 to 50 |
+| Hydrogen begins to burn at 10 to 15 million degrees | science.nasa.gov, Types of Stars; imagine.gsfc.nasa.gov |
+| Red dwarfs: about three of four stars, none of them bright enough for bare eyes | earthsky.org; en.wikipedia.org/wiki/Red_dwarf |
+| A star of a tenth of a Sun shines for about six trillion years, grows hotter, and never becomes a giant. None has died yet | iopscience.iop.org, The End of the Main Sequence; Adams and others 2004 |
+| A star of 25 Suns lives about seven million years, and burns silicon to iron in about a day. The heart falls in within about a second | www2.lbl.gov, Nuclear Science wall chart; arxiv.org/pdf/1107.2234 |
+| Up to about 20 Suns a neutron star is left, about 20 kilometres wide and heavier than the Sun. From there on a black hole | science.nasa.gov, Neutron Stars Are Weird; imagine.gsfc.nasa.gov, Pulsars |
+| Where the oxygen, the nitrogen and the iron come from | science.nasa.gov, Where Your Elements Came From; chandra.harvard.edu/chemistry; arxiv.org/pdf/astro-ph/0601326 |
 | The Indian names of the stars | en.wikipedia.org/wiki/Nakshatra; Journal of Astronomical History and Heritage 22, 2019 (Agastya, Dhruva) |
 
 ## What is imagined, and said so on screen
@@ -298,6 +306,8 @@ All numbers live in `src/tour/worlds.ts`. Checked on 28 December 2026.
 - The ship, and how fast it goes.
 - That a visitor may catch the lost bag, which fell back into the air long ago, and roll out the last wing with one touch. The path over the ground, from the Indian Ocean over India to the Himalaya, is chosen for the view, and time runs about 20 times faster.
 - The comet: its kind is real, this one is not. And the rocks of the belt stand far closer together than they do in truth.
+
+In the life of a star the numbers are real, and the sizes are made for the eye: what else is changed stands in [life-of-a-star.md](life-of-a-star.md).
 
 Imagined too, without a word on screen: the deck under the balloon and that it could hold a ship, and where exactly the fountains of Io and Enceladus stand.
 

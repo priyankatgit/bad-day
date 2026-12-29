@@ -10,7 +10,7 @@ export interface Seen { stage: 'space' | 'visit' | 'pillars' | 'hole' | 'other';
 export interface Wish { hands: Partial<Hands>; go: boolean; travel?: PlaceId; view: boolean; over: boolean }
 /** Flies the tour while you lean back. It only says what hands would do; the ship does the rest. */
 export function createAuto(route: PlaceId[] = ROUTE) {
-  let i = 0, sent: PlaceId | null = null, did = '', viewed = 0, sunk = false, homed = false, walked = false; const once = (k: string) => { if (did === k) return false; did = k; return true; };
+  let i = 0, sent: PlaceId | null = null, did = '', viewed = 0, /** The life of a star: 1 asked for, 2 seen. */ lived = 0, sunk = false, homed = false, walked = false; const once = (k: string) => { if (did === k) return false; did = k; return true; };
   return {
     get next(): PlaceId | null { return route[i] ?? null; },
     /** The player went somewhere on their own: carry on from there. */ skip(to: PlaceId) { const k = route.indexOf(to); if (k >= 0) { i = k; sent = to; did = ''; } },
@@ -24,7 +24,7 @@ export function createAuto(route: PlaceId[] = ROUTE) {
           const t = s.t, h = w.hands, far = WAITS.includes(id); /* First to the machine that waits there, and a good look at it. */ if (far && t > 5 && !walked) { walked = true; h.find = true; } if (far && ((t > 17 && viewed === 0) || (t > 26 && viewed === 1))) { viewed++; w.view = true; } if (far) { if (t > 37 && t < 37.3) h.jump = true; } else { if (t > 3 && t < 13) h.y = 0.75; if (t > 4 && t < 9) h.lookX = 0.0035; if (t > 13 && t < 19) { h.lookX = 0.006; h.lookY = t < 16 ? 0.0022 : -0.0022; } if (t > 20 && t < 30) { h.y = 0.9; h.lookX = -0.002; } h.jump = (t > 21 && t < 21.3) || (t > 25 && t < 25.3); if ((t > 12 && viewed === 0) || (t > 31 && viewed === 1)) { viewed++; w.view = true; } } /* On Jupiter the deck sinks as far as it can, and there is time to stand there. */ const deep = id === 'jupiter'; if (deep && t > 32 && t < 32.6 && !sunk) { sunk = true; h.deeper = true; } /* The last look on every world goes home. */ if (t > (deep ? 105 : far ? 41 : 33) && !homed) { homed = true; h.home = true; } if (t > (deep ? 117 : far ? 51 : 43) && once('lift')) { if (i === route.length - 1) { w.over = true; return w; } w.go = true; leave(); }
         } return w;
       }
-      if (s.stage === 'pillars') { if (s.t > 30) { leave(); return this.step(0, { ...s, stage: 'space', t: 9, arrived: false, place: null }); } return w; }
+      if (s.stage === 'pillars') { /* This is where stars are born: it sees one of them live, from beginning to end. */ if (!lived && s.t > 16) { lived = 1; w.hands.deeper = true; return w; } if (lived === 1 && s.t < 15) lived = 2; if (s.t > (lived === 2 ? 12 : 40)) { lived = 0; leave(); return this.step(0, { ...s, stage: 'space', t: 9, arrived: false, place: null }); } return w; }
       if (s.stage === 'hole') { /* The fall takes a while. It is over when the ship is home. */ if (s.t > 27 && once('fall')) w.go = true; return w; }
       if (id === 'hole' && did === 'fall') { leave(); return w; }
       if (sent !== id) { if (s.t > 2.5) { sent = id; did = ''; w.travel = id; } return w; }
