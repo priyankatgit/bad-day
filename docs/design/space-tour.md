@@ -294,6 +294,9 @@ All numbers live in `src/tour/worlds.ts`. Checked on 28 December 2026.
 | A star of 25 Suns lives about seven million years, and burns silicon to iron in about a day. The heart falls in within about a second | www2.lbl.gov, Nuclear Science wall chart; arxiv.org/pdf/1107.2234 |
 | Up to about 20 Suns a neutron star is left, about 20 kilometres wide and heavier than the Sun. From there on a black hole | science.nasa.gov, Neutron Stars Are Weird; imagine.gsfc.nasa.gov, Pulsars |
 | Where the oxygen, the nitrogen and the iron come from | science.nasa.gov, Where Your Elements Came From; chandra.harvard.edu/chemistry; arxiv.org/pdf/astro-ph/0601326 |
+| Apollo 15, 2 August 1971: a hammer of 1.32 kilograms and a falcon's feather land together. As far as anyone knows both still lie there | nssdc.gsfc.nasa.gov, The Apollo 15 Hammer-Feather Drop; science.nasa.gov |
+| A feather at home sinks at about half a metre a second | highered.mheducation.com, Giambattista and others, chapter 4 |
+| Wind near the ground: 0.3 metres a second on Titan, up to 1 on Venus | science.nasa.gov, The Way the Wind Blows on Titan; eos.org, on Venera 9 and 10 |
 | The Indian names of the stars | en.wikipedia.org/wiki/Nakshatra; Journal of Astronomical History and Heritage 22, 2019 (Agastya, Dhruva) |
 
 ## What is imagined, and said so on screen
@@ -307,7 +310,7 @@ All numbers live in `src/tour/worlds.ts`. Checked on 28 December 2026.
 - That a visitor may catch the lost bag, which fell back into the air long ago, and roll out the last wing with one touch. The path over the ground, from the Indian Ocean over India to the Himalaya, is chosen for the view, and time runs about 20 times faster.
 - The comet: its kind is real, this one is not. And the rocks of the belt stand far closer together than they do in truth.
 
-In the life of a star the numbers are real, and the sizes are made for the eye: what else is changed stands in [life-of-a-star.md](life-of-a-star.md).
+In the life of a star the numbers are real, and the sizes are made for the eye: what else is changed stands in [life-of-a-star.md](life-of-a-star.md). How the hammer and the feather fall, and what is ours in it: [hammer-and-feather.md](hammer-and-feather.md).
 
 Imagined too, without a word on screen: the deck under the balloon and that it could hold a ship, and where exactly the fountains of Io and Enceladus stand.
 

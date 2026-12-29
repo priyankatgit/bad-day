@@ -61,7 +61,7 @@ function start(): void {
   const deal = (id: Deed) => {
     if (id === 'settings') { pause(); return; } if (id === 'tonight') { chart.hide(); ask(true); return; } if (id === 'film') { chart.hide(); mode = 'film'; sound.unlock(); sound.quiet(); watch(true); return; }
     shut(); if (id === 'lean') { journey.auto(!journey.leaning); return; } if (id === 'act' || id === 'view' || id === 'home') { hands.want(id); return; } if (id === 'also') { hands.want('deeper'); return; }
-    if (journey.leaning) journey.auto(false); if (id === 'drift') { journey.dream(); hud.title('Drift', `Breathe with the light. ${thumbs ? 'Touch' : 'Click'} to fly on`); } else if (id === 'walk' || id === 'inside') journey.travel('station', true, id === 'inside'); else if (id === 'life') journey.life(); else if (id === 'launch') journey.again(); else if (journey.stage === 'space') hands.want('bird'); else journey.above();
+    if (journey.leaning) journey.auto(false); if (id === 'drift') { journey.dream(); hud.title('Drift', `Breathe with the light. ${thumbs ? 'Touch' : 'Click'} to fly on`); } else if (id === 'walk' || id === 'inside') journey.travel('station', true, id === 'inside'); else if (id === 'life') journey.life(); else if (id === 'drop') journey.toss(); else if (id === 'launch') journey.again(); else if (journey.stage === 'space') hands.want('bird'); else journey.above();
   };
 
   const byThumb = (on: boolean) => { thumbs = on; hands.thumbs = on; document.body.classList.toggle('touch', on); }; byThumb(pocket);

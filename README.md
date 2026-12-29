@@ -10,7 +10,7 @@ No shop, no adverts, no sign-up, nothing locked.</p>
 
 <h2 align="center"><a href="https://the-whole-universe.pages.dev">▶ Launch</a></h2>
 
-<p align="center">On a computer or a phone. About 4.2 MB, once. After that it works without internet.<br>
+<p align="center">On a computer or a phone. About 4.3 MB, once. After that it works without internet.<br>
 Does the link not open? Some networks block it. <a href="https://priyankatgit.github.io/the-whole-universe/">Try it here instead</a>.</p>
 
 ---
@@ -59,6 +59,15 @@ Where you live stays on your device. Nobody is told.
 |---|---|
 | ![An astronaut climbs the steps to the open door of the ship on Mars, low sun behind](docs/media/tour-steps.webp) | ![Inside the ship: a bunk with an orange curtain, lamps along the ceiling, and the doorway to the pilots' seats](docs/media/tour-cabin.webp) |
 | **Every step is a real step.** Heel, knee, push, and heavier or lighter on every world | **Inside.** Somebody slept here, and pulled the blanket straight in a hurry |
+
+**Drop a hammer and a feather.** In 1971 an astronaut did it on the Moon, live on television. Here you can do it on all 21 worlds. Weight and air decide, nothing else. On the Moon both land together. On the Earth the hammer wins. On Titan the feather hangs in the air for a quarter of a minute.
+
+<p align="center"><img src="docs/media/tour-drop-wide.webp" width="100%" alt="An astronaut on the Moon with open hands: a hammer and a feather fall side by side, the golden Apollo 11 landing stage behind"></p>
+
+| | |
+|---|---|
+| ![A hammer and a feather side by side in the air over blue ice, in front of an astronaut and the ship](docs/media/tour-drop-enceladus.webp) | ![A striped feather hangs in the orange sky of Titan](docs/media/tour-drop-titan.webp) |
+| **Enceladus.** Let go, and wait. They need five seconds, and not one of them is faster | **Titan.** Thick air and hardly any weight. With wings on your arms you could fly here |
 
 **Between the worlds, you are not alone.** People live in a house that falls round the Earth. A golden mirror hides from the Sun. A comet lets go of its dust. And one light-day from home, a small machine from 1977 is still on its way. Your ship goes round each of them, turns its lamps on, and lets it tell its story.
 
@@ -158,6 +167,7 @@ The music is written to every second of it: our own theme, for church organ, str
 - **The life of a star**, from a cold cloud to a white dwarf, a pulsar or a black hole. You choose how much gas it gets, and that decides everything.
 - **The space station, the Webb telescope, a comet, the asteroid belt and Voyager 1**, each with its own story, on the way.
 - **A ship you can walk into**, up its steps and through its rooms to the pilots' seats, on every world.
+- **A hammer and a feather** to drop on every one of them. Guess first, then look.
 - **Tonight's sky over your own town**, with a telescope, on a hill by the sea.
 - **A spacewalk** beside the station, on a line, with work to do and seven stories to find.
 - **The rooms of the station**, to float through by night, with a bell to ring, a ball of water to play with, a belt to run on, twelve stories, and the great window at the end.
@@ -177,8 +187,9 @@ The music is written to every second of it: our own theme, for church organ, str
 | M | Where to? | | Where to? | Where to? | Where to? |
 | B | Bird's eye view (then drag, wheel, and touch a place) | | | | |
 | V | Window seat | Window seat | See yourself | See yourself, or turn upside down inside | |
+| F | | | Drop a hammer and a feather | | |
 | H | | | Where is home? | Back to the ship | |
-| G | Tonight's sky, beside the Earth. Go inside, beside the station | | Sink deeper, on worlds of gas | Back to the ship | Up to the ship |
+| G | Tonight's sky, beside the Earth. Go inside, beside the station | | Drop a hammer and a feather. On worlds of gas: sink deeper | Back to the ship | Up to the ship |
 | T | Lean back | Lean back | Lean back | Lean back | Lean back |
 
 With thumbs there is a button for each of these. At night, it is best with headphones.
@@ -186,7 +197,7 @@ With thumbs there is a button for each of these. At night, it is best with headp
 ## What makes it unusual
 
 - **Almost nothing in it is a file.** The planets, the ground you walk on, the ship, your spacesuit, the space station, the clouds and the whole orchestra are made by code while it starts.
-- **About 4.2 MB in all**, with every world in it. About as much as one photo from a phone.
+- **About 4.3 MB in all**, with every world in it. About as much as one photo from a phone.
 - **It works offline.** The first visit downloads it. After that it opens without internet, and it only asks the server one small question: is there a newer version?
 - **It can be installed** like an app, on a computer or a phone, with thumb controls for touch screens.
 - **The numbers are real.** Gravity, air, heat, distances and where the planets stand today come from NASA and ESA, and the tests check them.

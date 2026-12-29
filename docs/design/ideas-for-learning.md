@@ -4,7 +4,7 @@ The owner, 29 December 2026: what else could we add "so even kids who love space
 
 Nothing here is decided. It is a list to choose from, with an order we would suggest.
 
-**Where it stands.** The owner, 29 December 2026: first number 5, the life of a star, then number 1, the hammer and the feather. The star is built, see [life-of-a-star.md](life-of-a-star.md). The hammer and the feather come next. The rest waits, and so do **the suits, and out through the airlock,** which would finish the space station; that stands in the order of work in [station-inside.md](station-inside.md).
+**Where it stands.** The owner, 29 December 2026: first number 5, the life of a star, then number 1, the hammer and the feather. Both are built, see [life-of-a-star.md](life-of-a-star.md) and [hammer-and-feather.md](hammer-and-feather.md). The rest waits, and so do **the suits, and out through the airlock,** which would finish the space station; that stands in the order of work in [station-inside.md](station-inside.md).
 
 ## One rule for all of them
 
@@ -16,7 +16,7 @@ No tests, no points, no schoolmaster. A question that stays open is worth more t
 
 | | What you do | What stays with you | Size |
 |---|---|---|---|
-| 1 | **Drop it.** On any world, let go of a hammer and a feather. On the Moon they land together, as on Apollo 15. On Jupiter the feather sails off with the wind | Weight, air, and why both matter | Small |
+| 1 | **Drop it** (built). On any world, let go of a hammer and a feather. On the Moon they land together, as on Apollo 15. On Jupiter the feather sails off with the wind | Weight, air, and why both matter | Small |
 | 2 | **Race a beam of light.** Send a flash from the Earth and fly beside it in real time: 1.3 seconds to the Moon, 8 minutes to the Sun. Then one touch, and four years to the next star go by | How empty space is, and that looking far is looking back in time | Small |
 | 3 | **Stand in the shadow.** A total eclipse, first from a hill, where it goes dark in the middle of the day and birds fall silent, then from the Moon, where you see the small black spot run over the Earth | Eclipses, the phases of the Moon, the great luck that Moon and Sun look the same size | Middle |
 | 4 | **Tip the Earth.** Take its axis in your hand. Watch the summer walk from north to south, stop it, tip it to 90 degrees | Why there are seasons, which most adults get wrong | Middle |

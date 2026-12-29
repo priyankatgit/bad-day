@@ -95,3 +95,5 @@
 /* The life of a star: on an upright phone its name stands above the numbers, and on one held sideways the two buttons stand side by side, so that neither of them lies under what is said. */
 @media (max-width: 760px) and (orientation: portrait) { .touch .tour.born .gauge { left: var(--l); transform: none; text-align: left; } .touch .tour.born .dials { top: calc(var(--t) + 80px); } }
 @media (orientation: landscape) { .touch .tour.born:has(.act.on:not(.also)) .act:not(.also) { left: calc(50% - 98px); } .touch .tour.born:has(.act.on:not(.also)) .also { left: calc(50% + 104px); bottom: var(--b); } }
+/* The lens has gone out of your eyes to show you something: the buttons are away, and what is said moves down to their place. */
+.tour .line { transition: opacity .5s, bottom .6s; } .tour.filming .line { bottom: max(7%, calc(var(--b) + 34px)); } .touch .tour.filming .line { bottom: calc(var(--b) + 150px); } @media (orientation: landscape) { .touch .tour.filming .line { bottom: calc(var(--b) + 6px); } }

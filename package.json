@@ -1,8 +1,8 @@
 {
   "name": "the-whole-universe",
   "private": true,
-  "version": "2.10.0",
-  "news": "Live through the life of a star",
+  "version": "2.11.0",
+  "news": "Drop a hammer and a feather on any world",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5173 --strictPort",
