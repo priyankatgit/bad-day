@@ -109,6 +109,12 @@ Where you live stays on your device. Nobody is told.
 
 <p align="center"><img src="docs/media/tour-menu-wide.webp" width="100%" alt="The menu, Where to: the Sun and the planets in a row over a dimmed view of space, with the names of the other lists above"></p>
 
+**Drift.** Nothing to do and nowhere to be. All writing fades away, and the worlds pass slowly while each picture melts into the next. A soft ring of light grows and shrinks at the pace of a slow breath, and the music breathes with it. One touch, and you are flying again.
+
+<p align="center"><img src="docs/media/tour-drift.webp" width="100%" alt="The Sun coming up behind the dark Earth, seen from space, with a thin line of glowing air along its edge"></p>
+
+**Music for the mood.** Five pieces, all our own, written note by note while you listen, so no two journeys sound the same: cinema, calm, a night song, first light, and the song of seven worlds. The last one is made from real numbers. The seven planets of the star TRAPPIST-1 each sound once in every one of their years, and a longer year is a deeper note. By itself the music follows the place; in Settings you can choose.
+
 ## What waits for you
 
 - **21 worlds to stand on**, each with its own gravity, sky, weather and trouble on the way down, taken from what real probes met.
@@ -119,6 +125,7 @@ Where you live stays on your device. Nobody is told.
 - **A spacewalk** beside the station, on a line, with work to do and seven stories to find.
 - **A compass, a round map and a bird's eye view** from your ship to the farthest galaxy, so you always know where you are and which way to turn.
 - **Nothing to win, nothing locked, and no way to die.** Let go of the controls and the autopilot flies.
+- **Drift**, with calm music, for when you only want to look and breathe.
 - **Lean back** (T): the ship makes the whole journey by itself while you watch.
 - **Look at something for a moment** and it tells you its story. A logbook in the menu keeps every place and every story.
 - **What is known and what is imagined** are kept apart. The facts were checked against NASA and ESA, and where nobody has ever looked, the screen says so. Where each one comes from: [the design notes](docs/design/space-tour.md).

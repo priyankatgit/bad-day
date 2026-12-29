@@ -13,7 +13,7 @@ export interface Post {
   /** Chooses what is drawn. The film uses its own scenes. */
   view(scene: THREE.Scene, camera: THREE.Camera): void;
   /** Keeps the picture on screen now, so the next place can grow out of it. melt 1 shows only the kept picture. */
-  keep(): void; melt: number; /** How far the kept picture comes towards you while it melts: 1 on the way to another place, 0 when both show the same thing. */ zoom: number;
+  keep(): void; melt: number; /** How far the kept picture comes towards you while it melts: 1 on the way to another place, 0 when both show the same thing. */ zoom: number; /** A slower melt, in seconds. 0: as usual. */ slow: number;
   render(dt: number): void; /** scale: points drawn for each unit of the page. fine: points of the finished picture. */ resize(w: number, h: number, scale: number, fine?: number): void;
   /** Rows of pixels the world is really drawn with. The last step always fills the whole screen, sharp. */
   readonly height: number;
@@ -73,7 +73,7 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
   const f = FILM(false), film = new ShaderPass(f.material), { fx, lens, shock } = f; composer.addPass(film);
   const kept = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }), copy = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { t: { value: null } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 v; void main(){ gl_FragColor = texture2D(t, v); }', depthTest: false }));
   return {
-    fx, lens, shock, melt: 0, zoom: 1, get height() { return kept.height; },
+    fx, lens, shock, melt: 0, zoom: 1, slow: 0, get height() { return kept.height; },
     keep() { composer.renderToScreen = false; this.render(0); composer.renderToScreen = true; (copy.material as THREE.ShaderMaterial).uniforms.t.value = composer.readBuffer.texture; const old = renderer.getRenderTarget(); renderer.setRenderTarget(kept); copy.render(renderer); renderer.setRenderTarget(old); film.uniforms.tKeep.value = kept.texture; },
     view(s, c) { main.scene = s; main.camera = c; },
     render(dt) {

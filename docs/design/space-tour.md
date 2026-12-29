@@ -118,6 +118,33 @@ The owner, 29 December 2026: when there is a new version, a nice window with "Up
 - **An answer that comes late** is kept for a moment where nothing is interrupted: the front page, or the pause.
 - **What is new, in a few words,** stands as `news` in `package.json`. It has to be written anew for every version.
 
+## Music for the mood, and drifting
+
+The owner, 29 December 2026: "give different music experience as well, to give more engagement, like space and a healing vibe."
+
+**Five pieces, one orchestra** (`src/tour/moods.ts`). All of them are written while they play, by the same instruments, so no file is loaded and none ever repeats exactly.
+
+| Piece | How it is made | Where it plays by itself |
+|---|---|---|
+| Cinema | The theme of the tour, which grows with what happens | The launch, always. Whatever is fast |
+| Calm | Wide chords that open for four seconds and close for six, a few piano notes far apart | Drifting, and every second place you come to |
+| Night song | A lullaby in slow threes that slows down at the end of each line, and then is silent for a while | Tonight's sky |
+| First light | The same way of playing as Cinema in a bright key, with a tune that climbs | The spacewalk, and now and then between worlds |
+| Seven worlds | The planets of TRAPPIST-1, each sounding once in every one of its years. The shortest year, 1.51 days, takes four seconds. A year twice as long is a note one octave deeper | Everywhere round TRAPPIST-1 |
+
+- **It never cuts.** One piece goes while the next one comes, over a few seconds.
+- **No clock.** A test looks for anything struck again and again at even steps and fails if it finds it.
+- **What is fast or dangerous is never sung to sleep**, unless you have chosen that yourself. On foot the calm piece leaves long gaps, so that the wind of the world is heard.
+- **A choice in Settings**, and you hear it at once, there in the pause.
+- We say "calm", never "healing" or anything a doctor would say. Six slow breaths a minute, longer out than in, feel good to many people. More than that we do not promise.
+
+**Drift** (`src/tour/still.ts`). Not a tour and not a screen saver, but one slow shot after the other: the Earth into the evening, Saturn and its rings, the Moon with the Earth behind it, the Sun coming up over the lights of the cities, Neptune, Mars low over its ground, Jupiter. About eight minutes, then it begins again.
+
+- No ship, no words, no numbers, and nothing small in the way. Only the worlds, the stars and the light.
+- Each move is soft at both ends, never faster than a degree or two a second, and each picture melts into the next for four and a half seconds.
+- The ring of light leads your breath for a minute and a half. Then it goes too, and leaves you alone with the picture. It follows the music where there is music.
+- One touch, click or key wakes you, and does only that. The ship glides from where you are to its place beside that world.
+
 ## Light speed
 
 The owner, 28 December 2026: "it doesn't seem anything, it looks more static. Create that aura." What was only stars running past is now a sequence with a wall in the middle:
@@ -203,6 +230,7 @@ All numbers live in `src/tour/worlds.ts`. Checked on 28 December 2026.
 | The Sun: 5,500 °C at the surface, corona up to 2 million °C; closest visit 6.2 million km at about 700,000 km/h | NASA, Parker Solar Probe |
 | Blue sunsets on Mars | NASA, Curiosity in Gale crater |
 | Where the planets stand today | JPL, approximate positions of the planets, ssd.jpl.nasa.gov/planets/approx_pos.html |
+| The years of the seven planets of TRAPPIST-1 in days, and that each is close to a simple ratio with the next | NASA/JPL, "Astronomers confirm orbital details of TRAPPIST-1's least understood planet"; Luger and others 2017, arxiv.org/abs/1703.04166 |
 | TRAPPIST-1e, 55 Cancri e (about 1,540 °C on its day side) | NASA exoplanet catalogue, Webb mission |
 | Launch times: loudest push at 1:12, boosters away at 2:09, core stage away at 8:14, 8.8 million pounds of thrust | NASA, Artemis II launch day, 1 April 2026 |
 | Black holes: Sagittarius A* has 4 million Suns; near the edge, 6 hours in orbit make you 36 minutes younger | NASA black hole pages and visualisation |
