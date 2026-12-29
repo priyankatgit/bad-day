@@ -1,7 +1,7 @@
 {
   "name": "the-whole-universe",
   "private": true,
-  "version": "2.13.0",
+  "version": "2.13.1",
   "news": "How big is it? From the Moon to one of the largest stars, in one row",
   "type": "module",
   "scripts": {
