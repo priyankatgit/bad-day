@@ -10,6 +10,10 @@ test('the name is the same everywhere', () => {
   expect(page).toContain(`<title>${NAME}</title>`); expect(page).toContain(`apple-mobile-web-app-title" content="${SHORT}"`); expect(page).toContain(`og:title" content="${NAME}"`); expect(app.name).toBe(NAME); expect(app.short_name).toBe(SHORT); expect(SHORT.length).toBeLessThanOrEqual(14); expect(readme).toMatch(new RegExp(`<h1[^>]*>${NAME}</h1>`, 'i'));
   expect(page.match(/<h1 class="film">(.*?)<\/h1>/)![1].replace('</small>', ' ').replace(/<[^>]+>/g, '')).toBe(NAME);
 });
+test('the first screen says who made it, and only on the way to space', () => {
+  const page = read('index.html'), by = page.match(/<small class="by">(.*?)<\/small>/)![1], css = read('src/ui/style.css'); expect(by.replace(/<svg.*?<\/svg>/, '♥')).toBe('Made with ♥ by Priyank, for everyone who looks up'); expect(by).toContain('aria-label="love"');
+  expect(page.indexOf('class="by"')).toBeGreaterThan(page.indexOf('id="load"')); expect(css).toMatch(/#load \.by[^{]*\{ display: none; \}/); /* Where something went wrong its buttons stand there. */ expect(css).toMatch(/#load\.stuck \.by \{ display: none; \}/);
+});
 test('space comes first, and Bad Day is one small button', () => {
   const page = read('index.html'); expect(page).toContain(`location.hash === '${BAD_DAY}'`); const h = front(false); expect(h.match(/bad day/gi)).toHaveLength(1); expect(h.indexOf('data-to="launch"')).toBeGreaterThan(0); expect(h.indexOf('data-to="launch"')).toBeLessThan(h.indexOf('data-to="home"'));
   expect(read('README.md').search(/bad day/i)).toBeGreaterThan(read('README.md').indexOf('</h1>'));
