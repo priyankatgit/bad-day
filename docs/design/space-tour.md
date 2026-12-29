@@ -22,6 +22,7 @@ The owner's words: "make them experience, if it is possible by humankind, how it
 10. **Go outside.** Beside the space station, E opens the hatch. You float out on a line, with small jets on your back, over a turning Earth. There is a lost bag to catch, a wing to roll out, and seven stories. One press brings you home.
 11. **Rise.** B, or a touch on the round map, lifts the lens off the ship. In one unbroken pull you see the planets, the neighbouring suns, the Milky Way, and other galaxies. Touch a place: a course is drawn, with its direction, distance and time. One press, and the ship flies it while you watch from above. The lens sinks back by itself when you arrive.
 12. **Auto tour.** One switch, and the ship does all of it by itself, world after world. Touch the controls at any moment to take over.
+13. **Begin at home.** Choose your town and stand on a hill under tonight's real sky. Look through the telescope, then fly to what you see. From space, G beside the Earth brings you there too.
 
 ## Decisions
 
@@ -147,6 +148,21 @@ The owner's wish: something to see while the rocket is being fuelled, something 
 
 What is chosen for the view: the speed, and that all these places lie on one line. What is true: Saturn's hexagon, its shadow on the rings and theirs on it, the thin bright line of light through its air, the two large arms of our galaxy, and how a black hole bends the light of its own disc.
 
+## Tonight's sky, over your own home
+
+The owner's wish: see which planets are up where you live, then fly to one. It is the one part of the journey that anybody can check by opening a window.
+
+- **It has to be right.** The Sun, the Moon and the planets are worked out for this minute and this town (`heavens.ts`) and tested against JPL Horizons: within 0.05 degrees, Saturn within 0.08. That is a tenth of the width of the full Moon. The four large moons of Jupiter stand on the side where a telescope shows them tonight.
+- **All the stars that the bare eye can see.** 5,080 of them, down to magnitude 6, packed into 40 KB (`starlist.ts`, made by `scripts/stars.mjs`). They twinkle more and turn redder near the ground, as real ones do. The Moon drowns the faint ones.
+- **Where you live is yours.** You choose your town from a list. The page never asks the device where it is, and nothing leaves it. It works without internet.
+- **A telescope, not a list.** Look at a planet, press once, and you put your eye to the glass. Jupiter waits far out until you have seen its moons. Press again and you fly there, and the picture of the eyepiece melts into space.
+- **The night in one strip.** From before sunset to after sunrise, with a line for each planet while it is up. Pull it, or let the night pass in 75 seconds. When stars turn and the hill stands still, the steady picture has to know which is which (`uSky` in `steady.ts`), or the stars tear.
+- **The right night at any hour.** In the morning it shows the night that is coming, never the one that is over. In the far north in June the Sun does not set, and the page says so.
+- **Sound.** A mild breeze, the sea far below, and small singers in the grass: one long even purr, only where and when the night is warm. Nothing that ticks.
+- **Ready in four seconds.** At night no mountain throws a shadow, so the three maps of the ground are made side by side (`start` in `ground.ts`). One after another, it took thirteen.
+
+What is changed for the eye: the Moon is drawn 1.6 to 3.6 times as large as it is, because on a screen it would be a few dots. The Milky Way is as a camera sees it, brighter than to the eye. The hill is ours, and the same for every town.
+
 ## What is true, and where it was checked
 
 All numbers live in `src/tour/worlds.ts`. Checked on 28 December 2026.
@@ -193,6 +209,17 @@ All numbers live in `src/tour/worlds.ts`. Checked on 28 December 2026.
 | Where Voyager 1 stands: 17 h 14.6 min, +12.4 degrees, 173 times as far as the Sun | theskylive.com/voyager1-info, skyandtelescope.org |
 | How the sky looks near light speed | "What would a relativistic interstellar traveller see", Physics FAQ, math.ucr.edu/home/baez/physics; arxiv.org/abs/1703.05575 |
 | Gas between the stars becomes a beam at such speeds | arxiv.org/abs/physics/0610030 |
+| Where the planets stand | JPL, approximate positions of the planets, ssd.jpl.nasa.gov/planets/approx_pos.html, tested against JPL Horizons |
+| The Moon, Jupiter's moons, the clock of the stars | Jean Meeus, Astronomical Algorithms, tested against JPL Horizons |
+| The stars: place, brightness, colour | Bright Star Catalogue, 5th edition, heasarc.gsfc.nasa.gov |
+| Antares: Mars could go round inside it | skyandtelescope.org, public.nrao.edu |
+| Altair turns in less than ten hours | en.wikipedia.org/wiki/Altair, jpl.nasa.gov/images/pia04204-altair |
+| Achernar, one of the flattest stars known | eso.org/public/news/eso0316 |
+| Regulus: much faster, and it would fly apart. Sources say 86 to 96 percent of the way there | astronomy.com, The Lion's pumpkin-shaped heart; arxiv.org |
+| Castor is six stars | jpl.nasa.gov, Castor the 6 star system; aasnova.org |
+| Betelgeuse: 548 light-years. Older measurements say 640 to 720 | sci.news, en.wikipedia.org/wiki/Betelgeuse |
+| Deneb: nobody knows exactly, 1,300 to 2,600 light-years | en.wikipedia.org/wiki/Deneb, earthsky.org |
+| The Indian names of the stars | en.wikipedia.org/wiki/Nakshatra; Journal of Astronomical History and Heritage 22, 2019 (Agastya, Dhruva) |
 
 ## What is imagined, and said so on screen
 

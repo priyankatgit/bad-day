@@ -10,7 +10,7 @@ No shop, no adverts, no sign-up, nothing locked.</p>
 
 <h2 align="center"><a href="https://the-whole-universe.pages.dev">▶ Launch</a></h2>
 
-<p align="center">On a computer or a phone. About 3.8 MB, once. After that it works without internet.<br>
+<p align="center">On a computer or a phone. About 3.9 MB, once. After that it works without internet.<br>
 Does the link not open? Some networks block it. <a href="https://priyankatgit.github.io/the-whole-universe/">Try it here instead</a>.</p>
 
 ---
@@ -26,6 +26,19 @@ Does the link not open? Some networks block it. <a href="https://priyankatgit.gi
 | ![From the film: the cratered Moon, and the Earth far behind it](docs/media/film-moon.webp) | ![From the film: the whole Milky Way seen from outside](docs/media/film-milky-way.webp) |
 
 Then the rocket stands on the pad before sunrise, and you are in it.
+
+**Or begin at home.** Say where you live, and stand on a quiet hill at night with a telescope beside you. Every star and every planet is where it really is over your own town tonight. Let the night pass in a minute. Put your eye to the glass and find the four moons that Galileo found in 1610. Then press once more, and fly there.
+
+<p align="center"><img src="docs/media/night-dusk-wide.webp" width="100%" alt="A telescope on a hill by the sea after sunset, with a thin Moon and Jupiter close together in a deep blue sky"></p>
+
+| | |
+|---|---|
+| ![The Milky Way rises over a dark hill, with the lines of the Scorpion and the Archer](docs/media/night-milky-way.webp) | ![The half-lit Moon in the round picture of a telescope, mountains standing out along the shadow](docs/media/night-moon.webp) |
+| **The sky over your town.** Five thousand real stars, all that the bare eye can see. Rest your eyes on a bright one, and it tells you when its light set out | **The Moon.** Look where the shadow begins: there the mountains stand out |
+| ![Jupiter in the telescope with Io, Europa, Ganymede and Callisto](docs/media/night-jupiter.webp) | ![Saturn and its rings in the telescope](docs/media/night-saturn.webp) |
+| **Jupiter.** Its great moons, each where it stands at this very hour | **Saturn.** The first time you see it, you will not forget it |
+
+Where you live stays on your device. Nobody is told.
 
 **First, home gets small.** The push in your back, the boosters falling away behind you, the sky turning from blue to black. Then silence.
 
@@ -98,6 +111,7 @@ Then the rocket stands on the pad before sunrise, and you are in it.
 - **The Sun, the Pillars of Creation, a black hole, and a wormhole** to four other galaxies.
 - **The space station, the Webb telescope, a comet, the asteroid belt and Voyager 1**, each with its own story, on the way.
 - **A ship you can walk into**, up its steps and through its rooms to the pilots' seats, on every world.
+- **Tonight's sky over your own town**, with a telescope, on a hill by the sea.
 - **A spacewalk** beside the station, on a line, with work to do and seven stories to find.
 - **A compass, a round map and a bird's eye view** from your ship to the farthest galaxy, so you always know where you are and which way to turn.
 - **Nothing to win, nothing locked, and no way to die.** Let go of the controls and the autopilot flies.
@@ -105,25 +119,25 @@ Then the rocket stands on the pad before sunrise, and you are in it.
 - **Look at something for a moment** and it tells you its story. A logbook in the star map keeps every place and every story.
 - **What is known and what is imagined** are kept apart. The facts were checked against NASA and ESA, and where nobody has ever looked, the screen says so. Where each one comes from: [the design notes](docs/design/space-tour.md).
 
-| | In space | On the way down | On foot | Outside, at the station |
-|---|---|---|---|---|
-| Mouse or arrows | Steer | Keep to the ring | Look | Look |
-| W A S D | W faster, S slower | | Walk | Float, towards where you look |
-| Space | | Hold to hurry | Jump, hold for the jet | Up |
-| E | Land, or go outside | | Board and take off | Catch the bag, roll out the wing |
-| M | Star map and logbook | | Star map and logbook | Star map and logbook |
-| B | Bird's eye view (then drag, wheel, and touch a place) | | | |
-| V | Window seat | Window seat | See yourself | See yourself |
-| H | | | Where is home? | Back to the ship |
-| G | | | Sink deeper, on worlds of gas | Back to the ship |
-| T | Lean back | Lean back | Lean back | Lean back |
+| | In space | On the way down | On foot | Outside, at the station | On the hill at night |
+|---|---|---|---|---|---|
+| Mouse or arrows | Steer | Keep to the ring | Look | Look | Look, wheel to come closer |
+| W A S D | W faster, S slower | | Walk | Float, towards where you look | |
+| Space | | Hold to hurry | Jump, hold for the jet | Up | Let the night pass |
+| E | Land, or go outside | | Board and take off | Catch the bag, roll out the wing | The telescope, then fly there |
+| M | Star map and logbook | | Star map and logbook | Star map and logbook | |
+| B | Bird's eye view (then drag, wheel, and touch a place) | | | | |
+| V | Window seat | Window seat | See yourself | See yourself | |
+| H | | | Where is home? | Back to the ship | |
+| G | Tonight's sky, beside the Earth | | Sink deeper, on worlds of gas | Back to the ship | Up to the ship |
+| T | Lean back | Lean back | Lean back | Lean back | Lean back |
 
 With thumbs there is a button for each of these. At night, it is best with headphones.
 
 ## What makes it unusual
 
 - **Almost nothing in it is a file.** The planets, the ground you walk on, the ship, your spacesuit, the space station, the clouds and the whole orchestra are made by code while it starts.
-- **About 3.8 MB in all**, with every world in it. Smaller than one photo from a phone.
+- **About 3.9 MB in all**, with every world in it. Smaller than one photo from a phone.
 - **It works offline.** The first visit downloads it. After that it opens without internet, and it only asks the server one small question: is there a newer version?
 - **It can be installed** like an app, on a computer or a phone, with thumb controls for touch screens.
 - **The numbers are real.** Gravity, air, heat, distances and where the planets stand today come from NASA and ESA, and the tests check them.

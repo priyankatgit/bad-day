@@ -1,0 +1,18 @@
+import { guessHere, HOMES, keepHome, readHome, seek, type Home } from './homes';
+
+const safe = (t: string) => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+/** The page that asks where you live. It never asks the device, and it tells nobody. */
+export function createDwell(board: HTMLElement, on: { pick(h: Home): void; up(h: Home): void; back(): void }) {
+  let home: Home = guessHere(), list: Home[] = [], shown = false; try { home = readHome(localStorage) ?? home; } catch { /* A private window forgets. */ }
+  const fill = (q: string) => { list = seek(q); const box = board.querySelector('.towns'); if (!box) return; const near = q ? list : [home, ...HOMES.filter(h => h !== home && h.zone === home.zone), ...HOMES.filter(h => h !== home && h.zone !== home.zone)]; box.innerHTML = near.length ? near.slice(0, q ? 60 : 200).map(h => `<button type="button" data-town="${HOMES.indexOf(h)}" class="${h === home ? 'on' : ''}">${safe(h.name)}<small>${safe(h.land)}</small></button>`).join('') : '<p>No town like that. Try the next big one.</p>'; };
+  const take = (h: Home) => { home = h; try { keepHome(h, localStorage); } catch { /* A private window forgets. */ } board.querySelectorAll<HTMLElement>('[data-town]').forEach(b => b.classList.toggle('on', Number(b.dataset.town) === HOMES.indexOf(h))); const n = board.querySelector('.mine'); if (n) n.textContent = `${h.name}, ${h.land}`; on.pick(h); };
+  board.addEventListener('click', e => { if (!shown) return; const b = (e.target as Element).closest<HTMLElement>('button'); if (!b) return; if (b.dataset.town) { take(HOMES[Number(b.dataset.town)]); return; } if (b.dataset.dwell === 'up' && !(b as HTMLButtonElement).disabled) on.up(home); else if (b.dataset.dwell === 'back') on.back(); });
+  board.addEventListener('dblclick', e => { if (!shown || !(e.target as Element).closest('[data-town]')) return; const b = board.querySelector<HTMLButtonElement>('[data-dwell=up]'); if (b && !b.disabled) on.up(home); });
+  board.addEventListener('keydown', e => { if (!shown) return; e.stopPropagation(); if (e.key === 'Enter' && (e.target as Element).tagName === 'INPUT') { e.preventDefault(); if (list[0] && list[0] !== home && (e.target as HTMLInputElement).value) take(list[0]); const b = board.querySelector<HTMLButtonElement>('[data-dwell=up]'); if (b && !b.disabled) on.up(home); } else if (e.key === 'Escape') on.back(); });
+  return {
+    get home() { return home; }, get open() { return shown; },
+    show(ready: boolean, back: string) { shown = true; board.classList.remove('front'); board.classList.add('dwell'); board.innerHTML = `<h1>Tonight’s sky</h1><p>Every planet and every star you will see stands over your own town tonight. Where do you live?</p><div class="seek"><input type="search" placeholder="Find your town" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Find your town"></div><div class="towns" role="list"></div><p class="mine">${safe(home.name)}, ${safe(home.land)}</p><div class="buttons"><button class="main" data-dwell="up" ${ready ? '' : 'disabled'}>${ready ? 'Look up' : 'Finding a hill'}</button><button data-dwell="back">${back}</button></div><small>It stays on this device. Nobody is told.</small>`; board.hidden = false; const i = board.querySelector('input')!; i.addEventListener('input', () => fill(i.value)); fill(''); },
+    ready() { const b = board.querySelector<HTMLButtonElement>('[data-dwell=up]'); if (b && shown) { b.disabled = false; b.textContent = 'Look up'; } }, hide() { shown = false; board.classList.remove('dwell'); board.hidden = true; },
+  };
+}
+export type Dwell = ReturnType<typeof createDwell>;

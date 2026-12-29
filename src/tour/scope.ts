@@ -1,0 +1,33 @@
+import * as THREE from 'three';
+import { F, made, partsMaterial, type Detail, type Finish } from './detail';
+import { block, bolts, join, rod, tiny, V, type P3, type Part } from './parts';
+
+/** A telescope as it stands in a garden: a white tube, brass, and three legs of oiled wood. Its front looks to -z, like a lens. */
+export const HUB = 1.36;
+const WOOD: Finish = { c: [0.3, 0.155, 0.065], rough: 0.52, metal: 0 }, BRASS: Finish = { c: [0.78, 0.53, 0.2], rough: 0.26, metal: 1 }, WHITE: Finish = { c: [0.72, 0.71, 0.68], rough: 0.24, metal: 0 }, BLACK: Finish = { c: [0.03, 0.03, 0.032], rough: 0.42, metal: 0.3 };
+const flat = (a: P3, b: P3, wide: number, deep: number): Part => { const d = V(...b).sub(V(...a)), g = new THREE.BoxGeometry(wide, d.length(), deep); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())); return g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); };
+export function createScope(detail: Detail, small: boolean) {
+  const seg = small ? 24 : 40, root = new THREE.Group(), head = new THREE.Group(), tube = new THREE.Group(), m = partsMaterial(detail, { uGlow: { value: 0 }, uLit: { value: 0.5 }, uDirt: { value: 0 }, uDirtCol: { value: new THREE.Color(0, 0, 0) } }), all: THREE.Mesh[] = [];
+  const add = (to: THREE.Object3D, l: Part[]) => { const x = new THREE.Mesh(join(l), m); x.castShadow = x.receiveShadow = true; x.layers.enable(5); to.add(x); all.push(x); return x; };
+  // The tube, from the glass in front to the eyepiece.
+  const body: Part[] = [made(rod([0, 0, 0.4], [0, 0, -0.58], 0.05, 0.05, seg), WHITE), made(rod([0, 0, -0.56], [0, 0, -0.84], 0.064, 0.064, seg), WHITE), made(rod([0, 0, -0.832], [0, 0, -0.848], 0.0665, 0.0665, seg), BRASS), made(rod([0, 0, -0.842], [0, 0, -0.8495], 0.055, 0.055, seg), F.glass), made(rod([0, 0, -0.545], [0, 0, -0.572], 0.0675, 0.0675, seg), BRASS), made(rod([0, 0, 0.385], [0, 0, 0.415], 0.0535, 0.0535, seg), BRASS), made(rod([0, 0, 0.41], [0, 0, 0.5], 0.05, 0.034, seg), BLACK), made(rod([0, 0, 0.49], [0, 0, 0.6], 0.032, 0.032, seg), BRASS), made(rod([0, 0, 0.6], [0, 0, 0.7], 0.021, 0.021, 24), F.chrome),
+    made(rod([-0.062, -0.022, 0.53], [0.062, -0.022, 0.53], 0.006, 0.006, 10), F.chrome), ...[-1, 1].map(s => made(rod([s * 0.052, -0.022, 0.53], [s * 0.07, -0.022, 0.53], 0.019, 0.019, 18), BLACK)),
+    made(block(0.046, 0.05, 0.05, 0.005).translate(0, 0.003, 0.722), BLACK), made(rod([0, 0.02, 0.722], [0, 0.066, 0.722], 0.02, 0.02, 20), F.chrome), made(rod([0, 0.06, 0.722], [0, 0.112, 0.722], 0.019, 0.022, 20), BLACK), made(rod([0, 0.108, 0.722], [0, 0.124, 0.722], 0.022, 0.019, 20), F.rubber),
+    // The little one on top, to find the way.
+    made(rod([0.034, 0.088, 0.33], [0.034, 0.088, 0.02], 0.0125, 0.0125, 16), BLACK), made(rod([0.034, 0.088, 0.04], [0.034, 0.088, -0.03], 0.0175, 0.0175, 16), BLACK), made(rod([0.034, 0.088, 0.38], [0.034, 0.088, 0.32], 0.0145, 0.0145, 16), F.rubber), ...[0.09, 0.27].flatMap(z => [made(rod([0.034, 0.088, z - 0.006], [0.034, 0.088, z + 0.006], 0.022, 0.022, 18), BRASS), made(flat([0.022, 0.044, z], [0.034, 0.072, z], 0.012, 0.012), BRASS)]),
+    ...[-0.17, 0.13].flatMap(z => [made(rod([0, 0, z - 0.013], [0, 0, z + 0.013], 0.0555, 0.0555, seg), BRASS), tiny(made(rod([0, 0.05, z], [0, 0.072, z], 0.007, 0.007, 10), BRASS))]), made(block(0.03, 0.018, 0.36, 0.004).translate(0, -0.062, -0.02), BLACK)];
+  add(tube, body); tube.position.y = 0.13; head.add(tube);
+  // The fork it lies in, and the plate it turns on.
+  add(head, [...[-1, 1].flatMap(s => [made(flat([s * 0.058, -0.03, 0], [s * 0.075, 0.13, 0], 0.012, 0.05), BRASS), made(rod([s * 0.06, 0.13, 0], [s * 0.092, 0.13, 0], 0.023, 0.023, 20), BRASS), made(rod([s * 0.09, 0.13, 0], [s * 0.112, 0.13, 0], 0.016, 0.02, 16), BLACK)]), made(rod([0, -0.045, 0], [0, -0.018, 0], 0.078, 0.078, 32), BRASS), made(rod([0.05, -0.03, 0.02], [0.13, -0.05, 0.3], 0.004, 0.004, 8), F.chrome), made(rod([0.13, -0.05, 0.3], [0.135, -0.052, 0.36], 0.011, 0.011, 14), WOOD)]); head.position.y = HUB; root.add(head);
+  const legs: Part[] = [made(rod([0, HUB - 0.13, 0], [0, HUB - 0.045, 0], 0.052, 0.06, 28), BRASS), made(rod([0, HUB - 0.2, 0], [0, HUB - 0.12, 0], 0.03, 0.03, 20), BLACK)]; for (let i = 0; i < 3; i++) {
+    const a = (i * 120 + 30) * Math.PI / 180, x = Math.cos(a), z = Math.sin(a), at = (r: number, y: number, s = 0): P3 => [x * r - z * s, y, z * r + x * s]; for (const s of [-1, 1]) legs.push(made(flat(at(0.06, HUB - 0.09, s * 0.026), at(0.42, 0.42, s * 0.026), 0.017, 0.034), WOOD)); legs.push(made(flat(at(0.32, 0.68), at(0.6, -0.06), 0.03, 0.026), WOOD), made(rod(at(0.585, -0.02), at(0.62, -0.13), 0.016, 0.005, 12), BRASS), made(rod(at(0.4, 0.47, -0.048), at(0.4, 0.47, 0.048), 0.011, 0.011, 12), BRASS), tiny(made(rod(at(0.4, 0.47, 0.045), at(0.4, 0.47, 0.07), 0.018, 0.018, 12), BLACK)), made(flat(at(0.02, 0.6), at(0.335, 0.655), 0.02, 0.006), BRASS)); }
+  // The tray between the legs: a box of eyepieces, and a small red lamp, which leaves your eyes used to the dark.
+  legs.push(made(new THREE.CylinderGeometry(0.15, 0.15, 0.014, 3).rotateY(Math.PI / 3).translate(0, 0.612, 0), WOOD), made(block(0.1, 0.035, 0.06, 0.005).translate(-0.03, 0.637, 0.02), BLACK), made(rod([0.06, 0.62, -0.02], [0.06, 0.668, -0.02], 0.012, 0.012, 14), BLACK), made(rod([0.06, 0.668, -0.02], [0.06, 0.688, -0.02], 0.011, 0.009, 14), { c: [1, 0.05, 0.012], rough: 1, metal: 0, kind: 3 })); legs.push(tiny(made(bolts(0.055, 0, 6, 0.005, 0.004).rotateX(-Math.PI / 2).translate(0, HUB - 0.05, 0), F.chrome)));
+  add(root, legs); const lamp = new THREE.PointLight(0xff2a12, 0, 5, 1.7); lamp.position.set(0.16, 0.9, -0.12); root.add(lamp);
+  const q = new THREE.Vector3(); let up = 35, round = 0;
+  return { root, lamp, /** The tube alone, and how much room it takes. It moves by itself, and the picture has to know. */ tube: { o: tube as THREE.Object3D, a: new THREE.Vector3(0, 0.03, -0.85), b: new THREE.Vector3(0, 0.03, 0.74), r: 0.14 }, get up() { return up; }, get round() { return round; },
+    /** Turns its front to a place in the sky, in degrees. */ aim(u: number, a: number) { up = u; round = a; head.rotation.y = -a * Math.PI / 180; tube.rotation.x = u * Math.PI / 180; },
+    /** A place on the tube, along its length, seen from its foot. */ along(z: number, high = 0): THREE.Vector3 { root.updateMatrixWorld(); return q.set(0, high, z).applyEuler(tube.rotation).add(tube.position).applyEuler(head.rotation).add(head.position); },
+    dispose() { for (const x of all) x.geometry.dispose(); m.dispose(); } };
+}
+export type Scope = ReturnType<typeof createScope>;

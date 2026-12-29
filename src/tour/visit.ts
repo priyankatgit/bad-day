@@ -25,7 +25,7 @@ import type { World } from './worlds';
 export interface Hands { x: number; y: number; lookX: number; lookY: number; run: boolean; jump: boolean; go: boolean; view: boolean; /** Down into the gas, or up again. */ deeper?: boolean; /** Turn the head to where home is. */ home?: boolean; /** Walk to what waits here, by itself. */ find?: boolean }
 export interface Kit { ship: Ship; suit: Suit; bodies: Bodies; small: boolean; shake(): number; flashes(): boolean }
 /** What the ears need to know. All 0 to 1, but press. */
-export interface Heard { engine: number; heat: number; air: number; wind: number; rough: number; inside: number; step: number; stepHard: number; /** 1: your boots are on steel. */ metal: number; jet: number; bolt: number; door: number; press: number; /** How far down in a giant planet, 0 to 1. */ deep: number; /** A story opens. */ found: number }
+export interface Heard { engine: number; heat: number; air: number; wind: number; rough: number; inside: number; step: number; stepHard: number; /** 1: your boots are on steel. */ metal: number; jet: number; bolt: number; door: number; press: number; /** How far down in a giant planet, 0 to 1. */ deep: number; /** A story opens. */ found: number; /** How much the grass sings at night. */ night?: number }
 export type Phase = 'fall' | 'out' | 'walk' | 'in' | 'lift' | 'gone';
 const S = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180;
 interface Shot { eye: THREE.Vector3; to: THREE.Vector3; up: THREE.Vector3; fov: number }

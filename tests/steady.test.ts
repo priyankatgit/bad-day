@@ -29,6 +29,10 @@ describe('the steady picture', () => {
     const a = cam(V(0, 0, -1)), b = cam(V(0.02, 0, -1)), F = new THREE.Quaternion().setFromAxisAngle(V(0.2, 1, 0).normalize(), 0.4), G = new THREE.Quaternion().setFromAxisAngle(V(0.2, 1, 0).normalize(), 0.41), bolt = V(3, 1, -12), ea = V(0, 0, 1), eb = V(0.1, 0, 0.9), m = follow(sight(a, { turn: F, eye: ea }), sight(b, { turn: G, eye: eb }));
     same(m.world, bolt.clone().sub(eb).applyQuaternion(G), b, a, bolt.clone().sub(ea).applyQuaternion(F));
   });
+  it('follows the stars when a night passes in a minute, while the hill stands still', () => {
+    const a = cam(V(0, 0.4, -1)), b = cam(V(0.03, 0.41, -1)), pole = V(0, 0.4, -1).normalize(), F = new THREE.Quaternion().setFromAxisAngle(pole, 1.2), G = new THREE.Quaternion().setFromAxisAngle(pole, 1.21), star = V(0.2, 0.5, -1), rock = V(2, 0, -9), m = follow(sight(a, { sky: F }), sight(b, { sky: G }));
+    const v = star.clone().applyQuaternion(G).applyMatrix4(b.matrixWorldInverse), q = new THREE.Vector4(v.x, v.y, v.z, 0).applyMatrix4(m.sky), s = star.clone().applyQuaternion(F).multiplyScalar(1000).project(a); expect(q.x / q.w).toBeCloseTo(s.x, 5); expect(q.y / q.w).toBeCloseTo(s.y, 5); same(m.world, rock, b, a, rock);
+  });
   it('fills the points of a sharp phone, and asks no more of a weak chip than it can give', () => {
     const phone = density(390, 844, 3, 'phone'); expect(phone.fine).toBe(2.5); expect(phone.start).toBeGreaterThanOrEqual(1.5); expect(phone.least).toBeGreaterThanOrEqual(1);
     const weak = density(1920, 1080, 1, 'weak'); expect(weak.fine).toBe(1); expect(weak.start).toBeLessThan(0.8); expect(weak.least).toBeGreaterThanOrEqual(0.5);
