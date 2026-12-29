@@ -59,7 +59,7 @@ function row(): Tone[][] {
 }
 /** Race a beam of light. The piano leaves with the flash, is on the Moon with it and comes back with it. Beside the light a figure runs and gets nowhere. The Sun is the first great light, the night after it belongs to one voice, and the whole organ waits for the galaxies. Then nothing, and then a quiet piece that goes on for as long as you look for your star. */
 function flash(): Tone[][] {
-  const out: Tone[][] = []; for (const [leg, bars] of LEGS) for (let i = 0; i < (leg === 'yours' ? 240 : bars); i++) { const n = out.length, k = (i + 1) / bars; out.push(leg === 'back' ? [] : leg === 'home' ? bar(JOURNEY, [0, 1, 6, 7][i], n, { pedal: 0.2 + 0.05 * i, strings: 0.14 + 0.07 * i, choir: i > 1 ? 0.12 : 0, tune: i === 1 ? { flute: 0.24 } : {}, far: i < 1, up: 1.5 })
+  const out: Tone[][] = []; for (const [leg, bars] of LEGS) for (let i = 0; i < (leg === 'yours' ? 240 : bars); i++) { const n = out.length, k = (i + 1) / bars; out.push(leg === 'back' ? (i < 2 ? [] : bar(DAWN, 4 + i, n, { pedal: 0.1 + 0.07 * (i - 1), strings: 0.08 + 0.08 * (i - 1), choir: 0, up: 1.4 })) : leg === 'home' ? bar(JOURNEY, [0, 1, 6, 7][i], n, { pedal: 0.2 + 0.05 * i, strings: 0.14 + 0.07 * i, choir: i > 1 ? 0.12 : 0, tune: i === 1 ? { flute: 0.24 } : {}, far: i < 1, up: 1.5 })
     : leg === 'moon' ? bar(DAWN, [0, 1, 3, 4][i], n, { pedal: 0.3, strings: i ? 0.2 + 0.06 * i : 0.08, choir: i > 1 ? 0.16 : 0, piano: i ? [] : [[62, 0, 0.9], [81, THERE, 0.8], [62, 2 * THERE, 0.8], [74, 2 * THERE, 0.6]], up: i ? 1 : 0.4 })
     : leg === 'ride' ? bar(JOURNEY, i, n, { pedal: 0.4 - 0.02 * i, deep: i ? 0 : 0.4, strings: i < 4 ? 0.34 : 0.16, run: i < 4 ? 0.46 : 0.46 - 0.1 * (i - 3), steps: i < 2 ? 12 : 6, tune: i < 4 ? { flute: 0.4 } : {}, choir: i > 3 ? 0.14 : 0, up: i ? 1 : 0.4 })
     : leg === 'run' ? bar(JOURNEY, [4, 6, 7][i], n, { pedal: 0.5 + 0.4 * k, deep: 0.7 * k, strings: 0.4 + 0.5 * k, choir: 0.2 + 0.6 * k, full: 0.4 * Math.max(0, k - 0.4), run: 0.5 + 0.4 * k, tune: { strings: 0.5 * k, flute: 0.4 }, climb: [4 + i, 0.4 + 0.5 * k] })
@@ -84,5 +84,5 @@ export function waiting(n: number, gas: number): Tone[] {
 /** The bar of music that belongs to this moment, or -1 when all has been played. */
 export const barAt = (f: Song, t: number): number => { const n = Math.floor(t / BAR + 1e-6); return n < hymn(f).length ? n : -1; };
 /** True where nothing may be heard. */
-export const silent = (f: Song, t: number): boolean => { if (f === 'size') return nowAt(t).part === 'back'; if (f === 'light') return flown(t).leg === 'back'; const c = chapterAt(f, t).chapter; return c === 'hush' || c === 'still'; };
+export const silent = (f: Song, t: number): boolean => { if (f === 'size') return nowAt(t).part === 'back'; if (f === 'light') { const x = flown(t); return x.leg === 'back' && x.k < 0.5; } const c = chapterAt(f, t).chapter; return c === 'hush' || c === 'still'; };
 export const startsAt = (f: Fate, c: Chapter): number => startOf(f, c) * BAR;

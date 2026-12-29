@@ -14,6 +14,7 @@ From the menu, from anywhere. A flash leaves the Earth, and you fly beside it: f
 | Proxima Centauri | 4 years and 3 months | Dark for a long time, and then a small red star |
 | The Milky Way | 100,000 years from edge to edge | The way comes into sight only when you are far outside |
 | Andromeda | 2.5 million years | The next large galaxy |
+| Home again | no clock | Both galaxies in one picture, then the fall into ours, between its stars. The space between them is empty, so the lens never flies straight through it |
 | Yours | your age | See below |
 
 "Farther" goes on at once, one picture melting into the other. Leaning back it runs by itself.
@@ -41,7 +42,7 @@ The age stays in the picture. It is not saved and not sent anywhere.
 
 ## Music
 
-Our own theme for organ, strings and choir, written to the bars of the flight (`flash()` in `src/tour/hymn.ts`). Beside the light there is almost nothing. It opens at the Sun, thins out behind Voyager, opens again over the galaxy, and ends quietly for the last picture.
+Our own theme for organ, strings and choir, written to the bars of the flight (`flash()` in `src/tour/hymn.ts`). Beside the light there is almost nothing. It opens at the Sun, thins out behind Voyager, opens again over the galaxy, is greatest at Andromeda, falls silent on the way home, and comes back softly for the last picture.
 
 ## Where it lives
 

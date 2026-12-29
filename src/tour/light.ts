@@ -9,7 +9,7 @@ export const C = 299792.458, AU = 149597871, SUN = 695700, EARTH = 6371, MOON = 
 /** The next star: how far, and how large. Then our galaxy and its neighbour. */
 export const NEXT = 4.2465 * LY, DWARF = 0.154 * SUN, ISLE = 50000 * LY, CORE = 26000 * LY, OTHER = 2.5e6 * LY, OTHERS = 76000 * LY, NEPTUNE = 30.07 * AU;
 export type Leg = 'home' | 'moon' | 'ride' | 'run' | 'sun' | 'worlds' | 'voyager' | 'night' | 'next' | 'galaxy' | 'other' | 'back' | 'yours';
-export const LEGS: readonly [Leg, number][] = [['home', 4], ['moon', 4], ['ride', 7], ['run', 3], ['sun', 3], ['worlds', 3], ['voyager', 3], ['night', 5], ['next', 3], ['galaxy', 5], ['other', 6], ['back', 3], ['yours', 1]];
+export const LEGS: readonly [Leg, number][] = [['home', 4], ['moon', 4], ['ride', 7], ['run', 3], ['sun', 3], ['worlds', 3], ['voyager', 3], ['night', 5], ['next', 3], ['galaxy', 5], ['other', 6], ['back', 4], ['yours', 1]];
 const FROM = new Map<Leg, number>(); { let n = 0; for (const [l, b] of LEGS) { FROM.set(l, n); n += b; } }
 export const startOf = (l: Leg): number => FROM.get(l)!, longOf = (l: Leg): number => LEGS.find(x => x[0] === l)![1] * BAR;
 /** Which part it is, how many seconds of it are over, and how much, 0 to 1. The last one never ends. */
@@ -64,7 +64,7 @@ export function poseAt(t: number, long: number, age = FIRST): Pose {
     case 'night': return k < 0.24 ? between(map(), ride(60000, 13), smooth(k / 0.24)) : ride(60000, mix(13, 167, smooth((k - 0.46) / 0.2)));
     case 'next': return ride(60000, mix(167, 13, smooth((s - 4.2) / 2.6))); case 'galaxy': return between(ride(60000, 13), map(0.36), smooth(k / 0.34));
     case 'other': return between(map(mix(0.36, 0.5, smooth(k / 0.4))), { at: L, far: fit(1.5 * OTHERS, 1.3), round: 148, up: 24 }, smooth((k - 0.3) / 0.5));
-    case 'back': return between({ at: L, far: fit(1.5 * OTHERS, 1.3), round: 148, up: 24 }, bubble(age), smooth(k)); default: return { ...bubble(age), round: 72 + s * 0.9 };
+    /* The space between two galaxies is empty. So it first draws back until both of them stand in the picture, and then falls into ours. */ case 'back': { const both: Pose = { ...map(0.5), at: 0.5 * OTHER }; return k < 0.36 ? between({ at: L, far: fit(1.5 * OTHERS, 1.3), round: 148, up: 24 }, both, smooth(k / 0.36)) : between(both, bubble(age), smooth((k - 0.36) / 0.64)); } default: return { ...bubble(age), round: 72 + s * 0.9 };
   }
 }
 /** Where that is, in kilometres: x along the light, y up, z towards us. */
