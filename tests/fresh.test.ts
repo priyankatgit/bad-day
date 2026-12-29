@@ -32,3 +32,4 @@ test('Tab stays between the two buttons, and what was chosen before is chosen ag
   document.getElementById('under')!.focus(); const a = askFresh(document.body, { version: '2.5.0' }); press('Tab'); expect(document.activeElement).toBe(buttons()[1]); press('Tab'); expect(document.activeElement).toBe(buttons()[0]); vi.advanceTimersByTime(GUARD + 1); press('Escape'); await a; expect(document.activeElement?.id).toBe('under');
 });
 test('it is never there twice', () => { void askFresh(document.body, { version: '1' }); void askFresh(document.body, { version: '1' }); expect(document.querySelectorAll('#fresh').length).toBe(1); });
+test('the news of this version fits into the window whole', async () => { const { readFileSync } = await import('node:fs'), { news } = JSON.parse(readFileSync('package.json', 'utf8')) as { news: string }; expect(looksLike({ ...ONE, news })?.news).toBe(news); });
