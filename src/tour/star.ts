@@ -57,7 +57,7 @@ const HOLE = (steps: number) => `${NOISE} varying vec2 vQ; uniform vec3 uCam; un
       p = o; if (left < .03) break; }
     float al = lost ? 1. : 1. - left; al *= uShow; gl_FragColor = vec4(col * uShow, al); }`;
 
-export interface Read { /** A name, large, in the moment it appears. */ title?: [string, string, number?] | null; /** Small names beside what is no longer the main thing. */ marks?: Mark[]; line: string; act: string; also: string; name: string; dials: [string, string][]; /** How loud the ears may be: a deep rumble, and the moment of the great light. */ rough: number; bang: number; /** Back to where you came from. */ leave: boolean }
+export interface Read { /** A name, large, in the moment it appears. */ title?: [string, string, number?] | null; /** Small names beside what is no longer the main thing. */ marks?: Mark[]; line: string; act: string; also: string; name: string; /** A number that runs, large. */ big?: string; dials: [string, string][]; /** How loud the ears may be: a deep rumble, and the moment of the great light. */ rough: number; bang: number; /** Back to where you came from. */ leave: boolean }
 /** The hymn that belongs to the picture: which star, and how many seconds since the cloud was let go. Before that, t is below zero. */
 export interface Beat { fate: Song; t: number; gas: number }
 const OTHERS: { far: number; r: number; at: number; pace: number; a: number; b: number; band: number }[] = [{ far: 2.5, r: 0.11, at: 1.9, pace: 0.05, a: 0x8a7b70, b: 0x4d4440, band: 0 }, { far: 4.3, r: 0.21, at: -1.35, pace: 0.028, a: 0xe0c690, b: 0xb08850, band: 0.8 }, { far: 13.4, r: 0.8, at: 2.75, pace: 0.006, a: 0xd8b48c, b: 0x8a5638, band: 1 }, { far: 18.5, r: 0.36, at: 3.9, pace: 0.004, a: 0x86b6d4, b: 0x4f7fb0, band: 1 }];

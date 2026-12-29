@@ -109,3 +109,10 @@
 .tour.sized::before { opacity: .9; } .tour.sized :is(.dials, .title, .line, .gauge) { text-shadow: 0 0 4px #000c, 0 0 14px #000a; }
 /* Sideways the sentence has the middle, below the star, and the buttons stand in the corners, under the thumbs. */
 @media (max-height: 520px) and (orientation: landscape) { .touch .tour.sized.born:has(.act) .line { bottom: calc(var(--b) + 2px); max-width: calc(100vw - var(--l) - var(--r) - 360px); font-size: 15px; } .touch .tour.sized.born:has(.act.on:not(.also)) .act:not(.also), .touch .tour.sized.born:has(.act) .act:not(.also) { left: auto; right: var(--r); transform: none; bottom: var(--b); padding: 11px 22px; font-size: 16px; } .touch .tour.sized.born:has(.act.on:not(.also)) .also, .touch .tour.sized.born:has(.act) .also { left: var(--l); right: auto; transform: none; bottom: var(--b); padding: 11px 20px; } }
+/* Beside the light a clock runs, and it is the main thing: large, and never in the way of the name of a place. */
+.tour.lit.named .marks { opacity: 1; } .tour.lit .gauge b { font-size: clamp(30px, 3.5vw, 60px); } .tour.lit .gauge { max-width: 46vw; } .touch .tour.sized.lit .gauge { left: var(--l); right: auto; top: var(--t); transform: none; text-align: left; } .touch .tour.lit .gauge b { font-size: 25px; } .tour.lit .gauge p { color: #fff; opacity: .86; } .touch .tour.lit .gauge p { font-size: 14px; }
+@media (orientation: portrait) { .touch .tour.sized.lit .gauge { left: 50%; transform: translateX(-50%); text-align: center; top: calc(var(--t) + 56px); max-width: 92vw; } .touch .tour.lit .gauge b { font-size: 32px; } .touch .tour.sized.lit .title { top: calc(var(--t) + 128px); } }
+/* On a large screen two buttons stand one over the other, and the sentence over both. */
+body:not(.touch) .tour.sized:has(.also.on) .line { bottom: calc(var(--b) + 104px); }
+@media (max-height: 520px) and (orientation: landscape) { .touch .tour.sized.lit .title b { font-size: 21px; letter-spacing: .2em; text-indent: .2em; } }
+@media (orientation: portrait) { .touch .tour.sized:has(.also.on) .line { bottom: calc(var(--b) + 108px); } }

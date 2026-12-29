@@ -1,8 +1,8 @@
 {
   "name": "the-whole-universe",
   "private": true,
-  "version": "2.13.1",
-  "news": "How big is it? From the Moon to one of the largest stars, in one row",
+  "version": "2.14.0",
+  "news": "New: race a beam of light. 1.3 seconds to the Moon, 8 minutes to the Sun, then on to the next galaxy. And at the end, the star that your own light is reaching now.",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5173 --strictPort",

@@ -17,7 +17,7 @@ No tests, no points, no schoolmaster. A question that stays open is worth more t
 | | What you do | What stays with you | Size |
 |---|---|---|---|
 | 1 | **Drop it** (built). On any world, let go of a hammer and a feather. On the Moon they land together, as on Apollo 15. On Jupiter the feather sails off with the wind | Weight, air, and why both matter | Small |
-| 2 | **Race a beam of light.** Send a flash from the Earth and fly beside it in real time: 1.3 seconds to the Moon, 8 minutes to the Sun. Then one touch, and four years to the next star go by | How empty space is, and that looking far is looking back in time | Small |
+| 2 | **Race a beam of light** ([built](light-beam.md)). Send a flash from the Earth and fly beside it in real time: 1.3 seconds to the Moon, 8 minutes to the Sun. Then one touch, and four years to the next star go by | How empty space is, and that looking far is looking back in time | Small |
 | 3 | **Stand in the shadow.** A total eclipse, first from a hill, where it goes dark in the middle of the day and birds fall silent, then from the Moon, where you see the small black spot run over the Earth | Eclipses, the phases of the Moon, the great luck that Moon and Sun look the same size | Middle |
 | 4 | **Tip the Earth.** Take its axis in your hand. Watch the summer walk from north to south, stop it, tip it to 90 degrees | Why there are seasons, which most adults get wrong | Middle |
 | 5 | **The life of a star** (built), in one shot: a cloud in the Pillars falls together, lights up, shines, swells, and ends as a white dwarf, or as a black hole if you gave it more to begin with | Where the iron in your blood comes from | Large |

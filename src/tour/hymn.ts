@@ -1,5 +1,6 @@
 import type { Voice } from '../audio/orchestra';
 import { chapterAt, PLAN, startOf, type Chapter, type Fate } from './life';
+import { LEGS, nowAt as flown, THERE } from './light';
 import { BACK, HOME, nowAt, ROW, STARTS, UP } from './sizes';
 import { BAR, DAWN, JOURNEY, STEP, type Score, type Tone } from './theme';
 
@@ -56,10 +57,25 @@ function row(): Tone[][] {
     out.push(bar(sun ? DAWN : JOURNEY, sun ? j : n % 8, n, { pedal: 0.22 + 0.7 * k, deep: on(5, 0.35 + 0.6 * k), strings: 0.12 + 0.86 * k, choir: on(3, 0.2 + 0.75 * k), run: on(2, 0.3 + 0.6 * k), steps: s < 5 ? 6 : 12, full: sun ? 0.42 : on(8, 0.25 + 0.72 * k), wide: on(10, 0.55), tune: { flute: s ? 0.34 + 0.16 * k : 0, strings: on(4, 0.2 + 0.5 * k), full: on(9, 0.85 * k) }, climb: s > 7 ? [Math.min(10, n - STARTS[8]), 0.25 + 0.7 * k] : undefined, up: n ? (last ? 0.4 : 0.7) : 1.6, far: n < 1, stop: last })); } });
   for (let i = 0; i < BACK; i++) out.push([]); for (let i = 0; i < HOME; i++) out.push(bar(DAWN, [0, 1, 5, 6, 0][i], out.length, { pedal: 0.3 - 0.03 * i, strings: 0.34 * (1 - i / HOME), choir: i && i < 4 ? 0.14 : 0, piano: LAST[[0, 1, 5, 6, 7][i]], up: 1.3 })); return out;
 }
-export type Song = Fate | 'size';
+/** Race a beam of light. The piano leaves with the flash, is on the Moon with it and comes back with it. Beside the light a figure runs and gets nowhere. The Sun is the first great light, the night after it belongs to one voice, and the whole organ waits for the galaxies. Then nothing, and then a quiet piece that goes on for as long as you look for your star. */
+function flash(): Tone[][] {
+  const out: Tone[][] = []; for (const [leg, bars] of LEGS) for (let i = 0; i < (leg === 'yours' ? 240 : bars); i++) { const n = out.length, k = (i + 1) / bars; out.push(leg === 'back' ? [] : leg === 'home' ? bar(JOURNEY, [0, 1, 6, 7][i], n, { pedal: 0.2 + 0.05 * i, strings: 0.14 + 0.07 * i, choir: i > 1 ? 0.12 : 0, tune: i === 1 ? { flute: 0.24 } : {}, far: i < 1, up: 1.5 })
+    : leg === 'moon' ? bar(DAWN, [0, 1, 3, 4][i], n, { pedal: 0.3, strings: i ? 0.2 + 0.06 * i : 0.08, choir: i > 1 ? 0.16 : 0, piano: i ? [] : [[62, 0, 0.9], [81, THERE, 0.8], [62, 2 * THERE, 0.8], [74, 2 * THERE, 0.6]], up: i ? 1 : 0.4 })
+    : leg === 'ride' ? bar(JOURNEY, i, n, { pedal: 0.4 - 0.02 * i, deep: i ? 0 : 0.4, strings: i < 4 ? 0.34 : 0.16, run: i < 4 ? 0.46 : 0.46 - 0.1 * (i - 3), steps: i < 2 ? 12 : 6, tune: i < 4 ? { flute: 0.4 } : {}, choir: i > 3 ? 0.14 : 0, up: i ? 1 : 0.4 })
+    : leg === 'run' ? bar(JOURNEY, [4, 6, 7][i], n, { pedal: 0.5 + 0.4 * k, deep: 0.7 * k, strings: 0.4 + 0.5 * k, choir: 0.2 + 0.6 * k, full: 0.4 * Math.max(0, k - 0.4), run: 0.5 + 0.4 * k, tune: { strings: 0.5 * k, flute: 0.4 }, climb: [4 + i, 0.4 + 0.5 * k] })
+    : leg === 'sun' ? bar(DAWN, i, n, { pedal: 0.9, deep: 0.8 - 0.1 * i, strings: 0.9, choir: 0.85, full: 0.7 - 0.1 * i, run: 0.55, tune: { full: 0.7, strings: 0.5, flute: 0.3 }, up: i ? 0.5 : 0.2 })
+    : leg === 'worlds' ? bar(DAWN, 3 + i, n, { pedal: 0.55, strings: 0.6, choir: 0.4, run: 0.62, tune: { flute: 0.6, strings: 0.24 } })
+    : leg === 'voyager' ? bar(DAWN, [6, 0, 1][i], n, { pedal: 0.44, strings: 0.44 - 0.06 * i, choir: 0.34 - 0.08 * i, run: 0.4 - 0.12 * i, steps: 6, tune: i ? { flute: 0.4 } : {}, piano: i === 1 ? [[69, 0, 0.7], [74, 6 * STEP, 0.7]] : [], up: 0.9 })
+    : leg === 'night' ? bar(JOURNEY, [0, 1, 2, 5, 7][i], n, { pedal: 0.3 - 0.02 * i, strings: i === 4 ? 0.34 : i ? 0.05 : 0.16, choir: i === 4 ? 0.2 : 0, tune: i > 0 && i < 4 ? { flute: 0.34 } : {}, up: 1.3 })
+    : leg === 'next' ? bar(DAWN, 5 + i, n, { pedal: 0.6, strings: 0.6, choir: 0.62, full: 0.16, run: 0.36, steps: 6, tune: { flute: 0.5 }, up: 0.5 })
+    : leg === 'galaxy' ? (i < 3 ? bar(JOURNEY, [0, 6, 7][i], n, { pedal: 0.5 + 0.16 * i, deep: 0.3 * i, strings: 0.5 + 0.2 * i, choir: 0.3 + 0.24 * i, full: 0.2 * i, run: 0.6 + 0.14 * i, tune: { strings: 0.3 + 0.16 * i, flute: 0.4 }, climb: [5 + i, 0.4 + 0.25 * i] }) : bar(DAWN, i - 3, n, { pedal: 1, deep: 0.9, strings: 1, choir: 0.95, full: 0.85, run: 0.7, tune: { full: 0.85, strings: 0.6, flute: 0.4 }, up: i === 3 ? 0.18 : 0.5 }))
+    : leg === 'other' ? (i < 2 ? bar(DAWN, 2 + i, n, { pedal: 0.6 - 0.1 * i, strings: 0.56 - 0.1 * i, choir: 0.6 - 0.1 * i, run: 0.3, steps: 6, tune: { flute: 0.5 }, up: 0.9 }) : bar(CADENCE, i - 2, n, { pedal: 0.7 + 0.1 * (i - 1), deep: 0.5 + 0.15 * (i - 1), strings: 0.9, choir: 0.8 + 0.07 * (i - 2), full: 0.4 + 0.2 * (i - 1), run: 0.8, wide: 0.3 * (i - 1), tune: { full: 0.6 + 0.12 * (i - 2), strings: 0.7, flute: 0.4 }, climb: [6 + i - 1, 0.6], up: 0.5, stop: i === bars - 1 }))
+    : bar(DAWN, i % 8, n, { pedal: 0.24, strings: 0.24 + 0.06 * Math.sin(i * 0.7), choir: i % 4 > 1 ? 0.16 : 0, piano: i % 16 < 8 ? LAST[i % 8] : [], tune: i % 16 > 11 ? { flute: 0.26 } : {}, up: 1.4 })); } return out;
+}
+export type Song = Fate | 'size' | 'light';
 const written = new Map<Song, Tone[][]>();
 /** The whole of it: one list of notes for every bar. */
-export function hymn(f: Song): Tone[][] { let h = written.get(f); if (!h) { h = f === 'size' ? row() : []; if (f !== 'size') for (const [c, bars] of PLAN[f]) for (let i = 0; i < bars; i++) h.push(page(f, c, i, h.length, bars)); written.set(f, h); } return h; }
+export function hymn(f: Song): Tone[][] { let h = written.get(f); if (!h) { h = f === 'size' ? row() : f === 'light' ? flash() : []; if (f !== 'size' && f !== 'light') for (const [c, bars] of PLAN[f]) for (let i = 0; i < bars; i++) h.push(page(f, c, i, h.length, bars)); written.set(f, h); } return h; }
 /** Before the cloud is let go: one held note, a chord far away, and now and then a single voice. The more gas there is, the deeper it gets. */
 export function waiting(n: number, gas: number): Tone[] {
   const c = [[38, 57, 62, 65, 69], [38, 57, 60, 65, 69], [38, 55, 62, 65, 67], [38, 57, 62, 64, 69]][n % 4], v = [69, 74, 0, 65, 72, 0, 62, 69, 64, 0][n % 10], k = 0.5 + 0.16 * Math.min(3, gas), out: Tone[] = [{ voice: 'pedal', note: 38, at: 0, len: BAR + 1.4, peak: 0.17 * k, up: 1.2, down: 1.4 }, { voice: 'strings', note: c[1 + n % 2], at: 0.2, len: BAR + 1.6, peak: 0.12 * k, up: 1.6, down: 1.6, far: true }];
@@ -68,5 +84,5 @@ export function waiting(n: number, gas: number): Tone[] {
 /** The bar of music that belongs to this moment, or -1 when all has been played. */
 export const barAt = (f: Song, t: number): number => { const n = Math.floor(t / BAR + 1e-6); return n < hymn(f).length ? n : -1; };
 /** True where nothing may be heard. */
-export const silent = (f: Song, t: number): boolean => { if (f === 'size') return nowAt(t).part === 'back'; const c = chapterAt(f, t).chapter; return c === 'hush' || c === 'still'; };
+export const silent = (f: Song, t: number): boolean => { if (f === 'size') return nowAt(t).part === 'back'; if (f === 'light') return flown(t).leg === 'back'; const c = chapterAt(f, t).chapter; return c === 'hush' || c === 'still'; };
 export const startsAt = (f: Fate, c: Chapter): number => startOf(f, c) * BAR;

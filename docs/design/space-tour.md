@@ -310,7 +310,7 @@ All numbers live in `src/tour/worlds.ts`. Checked on 28 December 2026.
 - That a visitor may catch the lost bag, which fell back into the air long ago, and roll out the last wing with one touch. The path over the ground, from the Indian Ocean over India to the Himalaya, is chosen for the view, and time runs about 20 times faster.
 - The comet: its kind is real, this one is not. And the rocks of the belt stand far closer together than they do in truth.
 
-In the life of a star the numbers are real, and the sizes are made for the eye: what else is changed stands in [life-of-a-star.md](life-of-a-star.md). How the hammer and the feather fall, and what is ours in it: [hammer-and-feather.md](hammer-and-feather.md). How large the stars are, and how well that is known: [how-big.md](how-big.md).
+In the life of a star the numbers are real, and the sizes are made for the eye: what else is changed stands in [life-of-a-star.md](life-of-a-star.md). The same for the race with light in [light-beam.md](light-beam.md). How the hammer and the feather fall, and what is ours in it: [hammer-and-feather.md](hammer-and-feather.md). How large the stars are, and how well that is known: [how-big.md](how-big.md).
 
 Imagined too, without a word on screen: the deck under the balloon and that it could hold a ship, and where exactly the fountains of Io and Enceladus stand.
 
