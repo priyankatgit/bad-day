@@ -97,3 +97,5 @@
 @media (orientation: landscape) { .touch .tour.born:has(.act.on:not(.also)) .act:not(.also) { left: calc(50% - 98px); } .touch .tour.born:has(.act.on:not(.also)) .also { left: calc(50% + 104px); bottom: var(--b); } }
 /* The lens has gone out of your eyes to show you something: the buttons are away, and what is said moves down to their place. */
 .tour .line { transition: opacity .5s, bottom .6s; } .tour.filming .line { bottom: max(7%, calc(var(--b) + 34px)); } .touch .tour.filming .line { bottom: calc(var(--b) + 150px); } @media (orientation: landscape) { .touch .tour.filming .line { bottom: calc(var(--b) + 6px); } }
+/* On foot with the phone held sideways: both buttons in one row, so that what is said has the room above them. */
+@media (orientation: landscape) { .touch .tour[data-kit=walk]:has(.act.on:not(.also)):has(.also.on) .act:not(.also) { transform: translateX(calc(-50% - (var(--second, 180px) + 12px) / 2)); } .touch .tour[data-kit=walk]:has(.act.on:not(.also)) .also { transform: translateX(calc(-50% + (var(--first, 118px) + 12px) / 2)); bottom: calc(var(--b) + 4px); } }

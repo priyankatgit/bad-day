@@ -1,7 +1,7 @@
 {
   "name": "the-whole-universe",
   "private": true,
-  "version": "2.11.0",
+  "version": "2.11.1",
   "news": "Drop a hammer and a feather on any world",
   "type": "module",
   "scripts": {
