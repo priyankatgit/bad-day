@@ -4,7 +4,7 @@ The owner, 29 December 2026: what else could we add "so even kids who love space
 
 Nothing here is decided. It is a list to choose from, with an order we would suggest.
 
-**Where it stands.** The owner, 29 December 2026: first number 5, the life of a star, then number 1, the hammer and the feather. Both are built, see [life-of-a-star.md](life-of-a-star.md) and [hammer-and-feather.md](hammer-and-feather.md). The rest waits, and so do **the suits, and out through the airlock,** which would finish the space station; that stands in the order of work in [station-inside.md](station-inside.md).
+**Where it stands.** The owner, 29 December 2026: first number 5, the life of a star, then number 1, the hammer and the feather. Both are built, see [life-of-a-star.md](life-of-a-star.md) and [hammer-and-feather.md](hammer-and-feather.md). So is number 7, how big it all is, see [how-big.md](how-big.md). The rest waits, and so do **the suits, and out through the airlock,** which would finish the space station; that stands in the order of work in [station-inside.md](station-inside.md).
 
 ## One rule for all of them
 
@@ -22,7 +22,7 @@ No tests, no points, no schoolmaster. A question that stays open is worth more t
 | 4 | **Tip the Earth.** Take its axis in your hand. Watch the summer walk from north to south, stop it, tip it to 90 degrees | Why there are seasons, which most adults get wrong | Middle |
 | 5 | **The life of a star** (built), in one shot: a cloud in the Pillars falls together, lights up, shines, swells, and ends as a white dwarf, or as a black hole if you gave it more to begin with | Where the iron in your blood comes from | Large |
 | 6 | **Where people have been.** Apollo 11, Chandrayaan-3 near the south pole of the Moon, the Mars rovers, Huygens on Titan, each at its true place, with what they found | Real people did this, from many countries | Middle |
-| 7 | **How big is it?** The Earth in your hand, then Jupiter beside it, the Sun, the largest star we know. Each one pushes the last one out of the picture | Scale, the one thing that no book can show | Small |
+| 7 | **How big is it?** (built) The Earth in your hand, then Jupiter beside it, the Sun, the largest star we know. Each one pushes the last one out of the picture | Scale, the one thing that no book can show | Small |
 | 8 | **Take something away.** What if there were no Moon? No Jupiter? No air for one minute? | How everything hangs together | Middle |
 | 9 | **What is up tonight.** Meteor showers, eclipses, when Venus stands beside the Moon, over your own town, worked out on the device | A reason to come back, and to go outside | Small |
 | 10 | **Questions for an astronaut,** inside the space station: how do you sleep, wash, cry, eat soup? You try it | Physics that makes you laugh | Comes with the station |

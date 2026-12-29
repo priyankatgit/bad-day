@@ -142,6 +142,14 @@ Where you live stays on your device. Nobody is told.
 
 The music is written to every second of it: our own theme, for church organ, strings and choir. It climbs, holds its breath, and then the light comes. Use headphones.
 
+**How big is it?** The Moon fills the picture. Then the lens moves back, and beside it stands the Earth, then Neptune, Saturn, Jupiter, the Sun. It moves back again and again, and each time what was huge becomes a grain. At the end stands WOH G64, one of the largest stars anybody has found: Jupiter's whole way round the Sun would fit inside it. All of it in true size, side by side, to music that gains a voice with every step. Then all the way back, without a sound, until only the Earth is left.
+
+<p align="center"><img src="docs/media/tour-size-giant.webp" width="100%" alt="Two red giant stars side by side in black space, uneven and boiling. On the larger one two thin white circles show how far from the Sun the Earth and Jupiter go round"></p>
+
+| From the Earth to Saturn | The Sun, and beside it Sirius |
+|---|---|
+| ![The Moon, the Earth, Neptune, Saturn with its rings and Jupiter in one row, in true size](docs/media/tour-size-saturn.webp) | ![The Sun, with the planets as small beads on its left and the white star Sirius on its right](docs/media/tour-size-sun.webp) |
+
 **Beyond Neptune there is a door.** Behind it wait four real galaxies, each with a world to land on. Nobody knows what is there, so these four worlds are imagined.
 
 <p align="center"><img src="docs/media/tour-galaxy.webp" width="100%" alt="The spacecraft over a dark blue ocean world, with the glowing disc of another galaxy behind it"></p>
@@ -150,11 +158,11 @@ The music is written to every second of it: our own theme, for church organ, str
 
 <p align="center"><img src="docs/media/tour-black-hole-wide.webp" width="100%" alt="The spacecraft in front of a black hole and its glowing disc, bent over the top by gravity"></p>
 
-**Everything in one place.** One button opens every world and everything there is to do: the rooms of the station, a spacewalk, tonight's sky, the life of a star, a hammer and a feather, the view from above, the launch, the film. It is on the first page, so you can begin with any of it, and it stays with you at every moment, also during the launch, on the way down and in the wormhole. Choose, and the ship takes you there and does it. You never have to go back to the start.
+**Everything in one place.** One button opens every world and everything there is to do: the rooms of the station, a spacewalk, tonight's sky, the life of a star, how big it all is, a hammer and a feather, the view from above, the launch, the film. It is on the first page, so you can begin with any of it, and it stays with you at every moment, also during the launch, on the way down and in the wormhole. Choose, and the ship takes you there and does it. You never have to go back to the start.
 
 <p align="center"><img src="docs/media/tour-menu-wide.webp" width="100%" alt="The menu, Where to: the Sun and the planets in a row over a dimmed view of space, with the names of the other lists above"></p>
 
-<p align="center"><img src="docs/media/tour-menu-start.webp" width="100%" alt="The menu opened on the first page, in front of the waiting rocket: the launch, inside the station, a spacewalk, tonight's sky, the life of a star, hammer and feather, bird's eye, lean back, drift and settings, each with a small drawing"></p>
+<p align="center"><img src="docs/media/tour-menu-start.webp" width="100%" alt="The menu opened on the first page, in front of the waiting rocket: the launch, inside the station, a spacewalk, tonight's sky, the life of a star, how big is it, hammer and feather, bird's eye, lean back, drift and settings, each with a small drawing"></p>
 
 **Drift.** Nothing to do and nowhere to be. All writing fades away, and the worlds pass slowly while each picture melts into the next. A soft ring of light grows and shrinks at the pace of a slow breath, and the music breathes with it. One touch, and you are flying again.
 
@@ -169,6 +177,7 @@ The music is written to every second of it: our own theme, for church organ, str
 - **The life of a star**, from a cold cloud to a white dwarf, a pulsar or a black hole. You choose how much gas it gets, and that decides everything.
 - **The space station, the Webb telescope, a comet, the asteroid belt and Voyager 1**, each with its own story, on the way.
 - **A ship you can walk into**, up its steps and through its rooms to the pilots' seats, on every world.
+- **How big it all is**: twelve worlds and stars in one row, from the Moon to a star 1,500 times as wide as the Sun.
 - **A hammer and a feather** to drop on every one of them. Guess first, then look.
 - **Tonight's sky over your own town**, with a telescope, on a hill by the sea.
 - **A spacewalk** beside the station, on a line, with work to do and seven stories to find.

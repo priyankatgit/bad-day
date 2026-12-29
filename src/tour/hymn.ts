@@ -1,5 +1,6 @@
 import type { Voice } from '../audio/orchestra';
-import { barsOf, chapterAt, PLAN, startOf, type Chapter, type Fate } from './life';
+import { chapterAt, PLAN, startOf, type Chapter, type Fate } from './life';
+import { BACK, HOME, nowAt, ROW, STARTS, UP } from './sizes';
 import { BAR, DAWN, JOURNEY, STEP, type Score, type Tone } from './theme';
 
 /**
@@ -49,16 +50,23 @@ function page(f: Fate, c: Chapter, i: number, n: number, of: number): Tone[] {
     default: return [];
   }
 }
-const written = new Map<Fate, Tone[][]>();
+/** How big is it: one voice more with everything that is larger than the last. At the Sun the bright key opens, and then it only grows, up to the largest star. The way back has no sound at all. */
+function row(): Tone[][] {
+  const out: Tone[][] = []; ROW.forEach((b, s) => { for (let j = 0; j < b.bars; j++) { const n = out.length, k = (n + 1) / UP, sun = b.id === 'sun', last = n === UP - 1, on = (from: number, full: number) => Math.min(1, Math.max(0, (s - from + 1) / 3)) * full;
+    out.push(bar(sun ? DAWN : JOURNEY, sun ? j : n % 8, n, { pedal: 0.22 + 0.7 * k, deep: on(5, 0.35 + 0.6 * k), strings: 0.12 + 0.86 * k, choir: on(3, 0.2 + 0.75 * k), run: on(2, 0.3 + 0.6 * k), steps: s < 5 ? 6 : 12, full: sun ? 0.42 : on(8, 0.25 + 0.72 * k), wide: on(10, 0.55), tune: { flute: s ? 0.34 + 0.16 * k : 0, strings: on(4, 0.2 + 0.5 * k), full: on(9, 0.85 * k) }, climb: s > 7 ? [Math.min(10, n - STARTS[8]), 0.25 + 0.7 * k] : undefined, up: n ? (last ? 0.4 : 0.7) : 1.6, far: n < 1, stop: last })); } });
+  for (let i = 0; i < BACK; i++) out.push([]); for (let i = 0; i < HOME; i++) out.push(bar(DAWN, [0, 1, 5, 6, 0][i], out.length, { pedal: 0.3 - 0.03 * i, strings: 0.34 * (1 - i / HOME), choir: i && i < 4 ? 0.14 : 0, piano: LAST[[0, 1, 5, 6, 7][i]], up: 1.3 })); return out;
+}
+export type Song = Fate | 'size';
+const written = new Map<Song, Tone[][]>();
 /** The whole of it: one list of notes for every bar. */
-export function hymn(f: Fate): Tone[][] { let h = written.get(f); if (!h) { h = []; for (const [c, bars] of PLAN[f]) for (let i = 0; i < bars; i++) h.push(page(f, c, i, h.length, bars)); written.set(f, h); } return h; }
+export function hymn(f: Song): Tone[][] { let h = written.get(f); if (!h) { h = f === 'size' ? row() : []; if (f !== 'size') for (const [c, bars] of PLAN[f]) for (let i = 0; i < bars; i++) h.push(page(f, c, i, h.length, bars)); written.set(f, h); } return h; }
 /** Before the cloud is let go: one held note, a chord far away, and now and then a single voice. The more gas there is, the deeper it gets. */
 export function waiting(n: number, gas: number): Tone[] {
   const c = [[38, 57, 62, 65, 69], [38, 57, 60, 65, 69], [38, 55, 62, 65, 67], [38, 57, 62, 64, 69]][n % 4], v = [69, 74, 0, 65, 72, 0, 62, 69, 64, 0][n % 10], k = 0.5 + 0.16 * Math.min(3, gas), out: Tone[] = [{ voice: 'pedal', note: 38, at: 0, len: BAR + 1.4, peak: 0.17 * k, up: 1.2, down: 1.4 }, { voice: 'strings', note: c[1 + n % 2], at: 0.2, len: BAR + 1.6, peak: 0.12 * k, up: 1.6, down: 1.6, far: true }];
   if (gas >= 1) out.push({ voice: 'pedal', note: 26, at: 0.1, len: BAR + 1.2, peak: 0.12 * gas, up: 1.3, down: 1.4 }); if (n % 2) out.push({ voice: 'choir', note: c[3], at: 0.4, len: BAR + 1, peak: 0.09 * k, up: 1.5, down: 1.5, far: true }); if (v && n) out.push({ voice: 'flute', note: v, at: 0.5 + 0.37 * (n % 3), len: 2.6, peak: 0.13, up: 0.5, down: 1.4, far: n % 3 === 1 }); return out;
 }
 /** The bar of music that belongs to this moment, or -1 when all has been played. */
-export const barAt = (f: Fate, t: number): number => { const n = Math.floor(t / BAR + 1e-6); return n < barsOf(f) ? n : -1; };
+export const barAt = (f: Song, t: number): number => { const n = Math.floor(t / BAR + 1e-6); return n < hymn(f).length ? n : -1; };
 /** True where nothing may be heard. */
-export const silent = (f: Fate, t: number): boolean => { const c = chapterAt(f, t).chapter; return c === 'hush' || c === 'still'; };
+export const silent = (f: Song, t: number): boolean => { if (f === 'size') return nowAt(t).part === 'back'; const c = chapterAt(f, t).chapter; return c === 'hush' || c === 'still'; };
 export const startsAt = (f: Fate, c: Chapter): number => startOf(f, c) * BAR;

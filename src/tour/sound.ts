@@ -5,8 +5,8 @@ import { softly } from '../audio/sounds';
 import type { Settings } from '../ui/settings';
 import type { Show } from './journey';
 import { PASS, swell } from './film';
-import { hymn, silent, waiting } from './hymn';
-import type { Fate } from './life';
+import { hymn, silent, waiting, type Song } from './hymn';
+
 import { createPiece, moodFor, type Mood, type Piece } from './moods';
 import { BAR, createTheme, type Tone } from './theme';
 import type { WorldId } from './worlds';
@@ -56,7 +56,7 @@ export function createSound(settings: Settings) {
   /** The next stretch is written half a second before it is due. */
   const sing = (heat: number, loud: boolean) => { const b = playing, now = ac!.currentTime; if (!b) return; if (b.next < now) b.next = now + 0.12; if (b.next < now + 0.5 && pitches.size > 3) { const x = b.piece.next(heat); if (loud) for (const n of x.notes) tone(n, b.next, b); b.from = b.next; b.long = x.long; b.next += x.long; } };
   const change = (mood: Mood, slow: number) => { const now = ac!.currentTime, was = playing; if (was) { const all = [was.dry, was.send, was.far]; for (const n of all) n.gain.setTargetAtTime(0, now, slow); setTimeout(() => { for (const n of all) n.disconnect(); }, slow * 6000 + 1500); } let piece = pieces.get(mood); if (!piece) pieces.set(mood, piece = createPiece(mood)); playing = { mood, piece, dry: g!.gain(was ? 0 : 1, g!.dry), send: g!.gain(was ? 0 : 1, g!.send), far: g!.gain(was ? 0 : 1, g!.far), next: 0, from: now, long: 1 }; if (was) for (const n of [playing.dry, playing.send, playing.far]) n.gain.setTargetAtTime(1, now, slow * 0.6); };
-  /** The music of a star is written to its picture. zero: when on the clock of the ears its cloud was let go. */ let song: { dry: GainNode; send: GainNode; far: GainNode; fate: Fate; zero: number; bar: number; wait: number; next: number } | null = null;
+  /** The music of a star is written to its picture. zero: when on the clock of the ears its cloud was let go. */ let song: { dry: GainNode; send: GainNode; far: GainNode; fate: Song; zero: number; bar: number; wait: number; next: number } | null = null;
   const fadeSong = (slow: number) => { if (!song) return; const now = ac!.currentTime, all = [song.dry, song.send, song.far]; song = null; for (const n of all) n.gain.setTargetAtTime(0, now, slow); setTimeout(() => { for (const n of all) n.disconnect(); }, slow * 6000 + 1500); };
   const starSong = (b: NonNullable<Show['star']>) => {
     const now = ac!.currentTime; if (playing) { const all = [playing.dry, playing.send, playing.far]; playing = null; for (const n of all) n.gain.setTargetAtTime(0, now, 0.9); setTimeout(() => { for (const n of all) n.disconnect(); }, 7000); }

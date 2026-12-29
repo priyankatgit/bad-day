@@ -5,25 +5,30 @@ import { NOISE } from '../render/glsl';
 import type { Post } from '../render/post';
 import { cloudBlock, cloudsReady } from './clouds';
 import { dialsOf, fateOf, GAS, heatText, lensAt, lineAt, longOf, nameOf, starAt, startOf, tintOf, WORLD, type Fate, type Star } from './life';
+import type { Song } from './hymn';
 import { BAR } from './theme';
 import { CLOUD, createVeil, SHELLS, type Uniforms } from './veil';
 import type { Hands, Kit } from './visit';
+import type { Mark } from './void';
 
 const S = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const VIEW = 'varying vec3 vL, vN, vP; void main(){ vL = normalize(position); vN = mat3(modelMatrix) * normal; vec4 m = modelMatrix * vec4(position, 1.); vP = m.xyz; gl_Position = projectionMatrix * viewMatrix * m; }';
-/** The skin of a star of any heat. While it is thin you see what burns inside: one layer round the other, the newest in the middle. */
-const SKIN = `${NOISE} uniform float uTime, uGain, uGrain, uThin, uInner, uLayers, uSpot; uniform vec3 uTint, uPale; varying vec3 vL, vN, vP;
-  float rim(float b, float R, float w){ return b > R + w ? 0. : w / sqrt(max(R * R - b * b, 0.) + w * w) * smoothstep(R + w, R - w * .4, b); }
-  void main(){ vec3 d = normalize(vL), v = normalize(cameraPosition - vP), n = normalize(vN); float mu = max(dot(n, v), 0.), g = uGrain; vec3 w = vec3(fbm(d * 6. * g + uTime * .02), fbm(d * 6. * g + 4.), fbm(d * 6. * g + 8. - uTime * .02)) - .47; float net = abs(fbm(d * 15. * g + w * 5.) - .47), cell = vnoise(d * 74. * g + w * 9. + uTime * .05), grain = vnoise(d * 190. * g + w * 14. - uTime * .16) * .6 + vnoise(d * 430. * g + uTime * .22) * .4;
+/** What the skin of a star looks like. d: where on the ball, mu: how much it faces you. */
+export const SURFACE = `uniform float uTime, uGain, uGrain, uThin, uSpot, uFar; uniform vec3 uTint, uPale;
+  vec3 skin(vec3 d, float mu){ float g = uGrain; vec3 w = vec3(fbm(d * 6. * g + uTime * .02), fbm(d * 6. * g + 4.), fbm(d * 6. * g + 8. - uTime * .02)) - .47; float net = abs(fbm(d * 15. * g + w * 5.) - .47), cell = vnoise(d * 74. * g + w * 9. + uTime * .05), grain = vnoise(d * 190. * g + w * 14. - uTime * .16) * .6 + vnoise(d * 430. * g + uTime * .22) * .4; /* Too fine to be seen from afar. */ grain = mix(grain, .5, uFar);
     float busy = smoothstep(.5, .72, fbm(d * vec3(2.6, 4.6, 2.6) + 3.)), hot = .27 + .3 * grain + .22 * cell + .4 * smoothstep(.07, .0, net) * (.35 + busy) + busy * .26, spot = smoothstep(.745, .775, fbm(d * vec3(4.6, 6., 4.6) + 3.) + busy * .06) * uSpot, fil = smoothstep(.022, .0, abs(fbm(d * 5.5 + w * 1.6 + 9.) - .46)) * smoothstep(.4, .55, fbm(d * 3. + 1.)) * uSpot;
-    vec3 deep = pow(uTint, vec3(2.6)) * .16, mid = pow(uTint, vec3(1.7)), rise = mix(uTint, uPale, .3), c = mix(deep, mid * .95, smoothstep(.2, .55, hot)); c = mix(c, mix(mid, rise, .4) * 1.8, smoothstep(.5, .82, hot)); c = mix(c, rise * 3.1, smoothstep(.84, 1.2, hot)); c *= (1. - .62 * fil) * (1. - .92 * spot) * (.24 + .86 * pow(mu, .62)); c += mid * 1.3 * pow(1. - mu, 5.) * (1. - uThin); c *= uGain;
+    vec3 deep = pow(uTint, vec3(2.6)) * .16, mid = pow(uTint, vec3(1.7)), rise = mix(uTint, uPale, .3), c = mix(deep, mid * .95, smoothstep(.2, .55, hot)); c = mix(c, mix(mid, rise, .4) * 1.8, smoothstep(.5, .82, hot)); c = mix(c, rise * 3.1, smoothstep(.84, 1.2, hot)); c *= (1. - .62 * fil) * (1. - .92 * spot) * (.24 + .86 * pow(mu, .62)); c += mid * 1.3 * pow(1. - mu, 5.) * (1. - uThin); c *= uGain; return c; }`;
+/** The skin of a star of any heat. While it is thin you see what burns inside: one layer round the other, the newest in the middle. */
+const SKIN = `${NOISE} ${SURFACE} uniform float uInner, uLayers; varying vec3 vL, vN, vP;
+  float rim(float b, float R, float w){ return b > R + w ? 0. : w / sqrt(max(R * R - b * b, 0.) + w * w) * smoothstep(R + w, R - w * .4, b); }
+  void main(){ vec3 d = normalize(vL), v = normalize(cameraPosition - vP), n = normalize(vN); float mu = max(dot(n, v), 0.); vec3 c = skin(d, mu);
     if (uInner > .003) { float b = sqrt(max(1. - mu * mu, 0.)); vec3 q = n - v * mu, f = vec3(0.); float turn = uTime * .05;
       for (int i = 0; i < 6; i++) { float k = float(i), on = clamp(uLayers - k, 0., 1.); if (on <= 0.) break; float R = i == 0 ? .7 : i == 1 ? .54 : i == 2 ? .41 : i == 3 ? .3 : i == 4 ? .2 : .105; if (b > R * 1.12) continue; vec3 m = normalize(q + v * sqrt(max(R * R - b * b, 0.)) + 1e-4); float t = fbm(m * (5. + k * 1.4) + vec3(turn * (1. + k), 0., k * 7.)), web = smoothstep(.1, 0., abs(t - .47)); R *= 1. + (t - .47) * .07;
         vec3 h = i == 0 ? vec3(1., .52, .13) : i == 1 ? vec3(1., .8, .36) : i == 2 ? vec3(.22, .86, .66) : i == 3 ? vec3(.2, .5, 1.) : i == 4 ? vec3(.62, .34, 1.) : vec3(1.5, 1.42, 1.3); /* What lies deeper is hotter, and outshines what is over it. */ f *= 1. - .78 * on * smoothstep(R, R * .9, b); f += h * on * (rim(b, R, .014) * 1.3 + rim(b, R, .06) * (.1 + .9 * web) + .05) * (i == 5 ? 1.9 : 1.); }
       c = mix(c, c * (.05 + .5 * pow(1. - mu, 2.5)) + f * .86, uInner); }
     gl_FragColor = vec4(c, 1. - uThin); }`;
-const FLAT = 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
-const CORONA = `${NOISE} uniform float uTime, uGlow; uniform vec3 uTint, uPale; varying vec2 vP; void main(){ float q = length(vP); if (q < .9 || uGlow <= 0.) discard; vec2 a = vP / max(q, .01); float e = max(q - 1., 0.), n = fbm(vec3(a * 2.4, q * .5 - uTime * .012)), s = vnoise(vec3(a * 21., q * .8 - uTime * .03)) * .6 + vnoise(vec3(a * 47., q * 1.4 - uTime * .05)) * .4, jag = vnoise(vec3(a * 60., uTime * .12)); vec3 c = pow(uTint, vec3(1.6)) * 1.5 * exp(-e * (26. + 40. * jag)) + mix(uTint, uPale, .5) * exp(-e * 3.4) * pow(n * 1.7, 4.) * (.2 + 1.1 * s) * .7; gl_FragColor = vec4(c * smoothstep(3.2, 1.8, q) * uGlow, 1.); }`;
+export const FLAT = 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
+export const CORONA = `${NOISE} uniform float uTime, uGlow; uniform vec3 uTint, uPale; varying vec2 vP; void main(){ float q = length(vP); if (q < .9 || uGlow <= 0.) discard; vec2 a = vP / max(q, .01); float e = max(q - 1., 0.), n = fbm(vec3(a * 2.4, q * .5 - uTime * .012)), s = vnoise(vec3(a * 21., q * .8 - uTime * .03)) * .6 + vnoise(vec3(a * 47., q * 1.4 - uTime * .05)) * .4, jag = vnoise(vec3(a * 60., uTime * .12)); vec3 c = pow(uTint, vec3(1.6)) * 1.5 * exp(-e * (26. + 40. * jag)) + mix(uTint, uPale, .5) * exp(-e * 3.4) * pow(n * 1.7, 4.) * (.2 + 1.1 * s) * .7; gl_FragColor = vec4(c * smoothstep(3.2, 1.8, q) * uGlow, 1.); }`;
 /** The ring of dust in which worlds grow. Each of them sweeps its own road clean. */
 const DISC = `${NOISE} uniform float uTime, uShow, uRoads; uniform vec3 uPale; varying vec2 vP; float road(float r, float at, float w){ return 1. - uRoads * exp(-pow((r - at) / w, 2.)); }
   void main(){ float r = length(vP), k = 0., dust = 0.; vec2 a = vP / r; if (r < 1.25 || r > 15.) discard; for (int j = 0; j < 2; j++) { float f = fract(uTime * .016 + .5 * float(j)), w = 1. - abs(2. * f - 1.), t = (f - .5) * 26. / pow(r, 1.5) * 1.7, c = cos(t), s = sin(t); vec2 p = vec2(c * vP.x - s * vP.y, s * vP.x + c * vP.y); vec2 u = p / r; k += w * (fbm(vec3(u * r * .55, r * 1.9)) * .6 + fbm(vec3(u * r * .8, r * 5.)) * .4); dust += w * vnoise(vec3(u * r * 2.1, r * 15.)); }
@@ -52,9 +57,9 @@ const HOLE = (steps: number) => `${NOISE} varying vec2 vQ; uniform vec3 uCam; un
       p = o; if (left < .03) break; }
     float al = lost ? 1. : 1. - left; al *= uShow; gl_FragColor = vec4(col * uShow, al); }`;
 
-export interface Read { line: string; act: string; also: string; name: string; dials: [string, string][]; /** How loud the ears may be: a deep rumble, and the moment of the great light. */ rough: number; bang: number; /** Back to where you came from. */ leave: boolean }
+export interface Read { /** A name, large, in the moment it appears. */ title?: [string, string, number?] | null; /** Small names beside what is no longer the main thing. */ marks?: Mark[]; line: string; act: string; also: string; name: string; dials: [string, string][]; /** How loud the ears may be: a deep rumble, and the moment of the great light. */ rough: number; bang: number; /** Back to where you came from. */ leave: boolean }
 /** The hymn that belongs to the picture: which star, and how many seconds since the cloud was let go. Before that, t is below zero. */
-export interface Beat { fate: Fate; t: number; gas: number }
+export interface Beat { fate: Song; t: number; gas: number }
 const OTHERS: { far: number; r: number; at: number; pace: number; a: number; b: number; band: number }[] = [{ far: 2.5, r: 0.11, at: 1.9, pace: 0.05, a: 0x8a7b70, b: 0x4d4440, band: 0 }, { far: 4.3, r: 0.21, at: -1.35, pace: 0.028, a: 0xe0c690, b: 0xb08850, band: 0.8 }, { far: 13.4, r: 0.8, at: 2.75, pace: 0.006, a: 0xd8b48c, b: 0x8a5638, band: 1 }, { far: 18.5, r: 0.36, at: 3.9, pace: 0.004, a: 0x86b6d4, b: 0x4f7fb0, band: 1 }];
 
 export function createStar(r: THREE.WebGLRenderer, post: Post, kit: Kit) {
