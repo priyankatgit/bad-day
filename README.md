@@ -88,6 +88,10 @@ Where you live stays on your device. Nobody is told.
 
 <p align="center"><img src="docs/media/tour-station-water-wide.webp" width="100%" alt="A ball of water as large as a grapefruit floats in a warm lit room of the space station. In it the white laboratory behind hangs upside down. A brass bell on the wall"></p>
 
+**Go for a run, on the wall.** Without weight, muscles and bones waste away, so everybody up there does sport for two hours a day. Rubber ropes pull you onto the belt, the lamps go up, the room tips onto its side, and the garden is the sky above you. While you run a hundred metres, the station flies almost three hundred kilometres. In 2007 Sunita Williams ran the whole Boston Marathon like this.
+
+<p align="center"><img src="docs/media/tour-station-run-wide.webp" width="100%" alt="Running on the wall of the space station: the dark belt under your feet, cupboards with small lights in front of it, bags tied to the walls, and an amber lit door at the end of the room"></p>
+
 <p align="center"><img src="docs/media/tour-station-lab-wide.webp" width="100%" alt="The laboratory of the space station: cupboards, screens, cables and strapped bags on all four walls, a round window in the floor, and a warm lit door at the far end"></p>
 
 | | |
@@ -140,7 +144,7 @@ Where you live stays on your device. Nobody is told.
 - **A ship you can walk into**, up its steps and through its rooms to the pilots' seats, on every world.
 - **Tonight's sky over your own town**, with a telescope, on a hill by the sea.
 - **A spacewalk** beside the station, on a line, with work to do and seven stories to find.
-- **The rooms of the station**, to float through by night, with a bell to ring, a ball of water to play with, ten stories, and the great window at the end.
+- **The rooms of the station**, to float through by night, with a bell to ring, a ball of water to play with, a belt to run on, twelve stories, and the great window at the end.
 - **A compass, a round map and a bird's eye view** from your ship to the farthest galaxy, so you always know where you are and which way to turn.
 - **Nothing to win, nothing locked, and no way to die.** Let go of the controls and the autopilot flies.
 - **Drift**, with calm music, for when you only want to look and breathe.

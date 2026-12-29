@@ -26,13 +26,13 @@ All measures fit the hull that stands there already: the way through is a little
 
 1. **Where they sleep.** Four cabins, one of them open: a sleeping bag tied to the wall, a lamp, photographs from home.
 2. **The laboratory.** 24 cupboards of equipment on four sides, screens, cables that float, a round window in the floor, and a box with gloves in which a flame burns as a ball.
-3. **The garden.** Lettuce under pink light, which shines out into the next room.
+3. **The garden.** Lettuce under pink light, which shines out into the next room. On the wall across from it hangs the belt for sport.
 4. **The table.** Where they eat. And the ship's bell.
 5. **The Cupola.** The best window there is.
 
 Every room has its own light: amber where they sleep, neutral and dim in the laboratory, pink in the garden, warm at the table, and in the Cupola none but the Sun and the Earth.
 
-Closed doors lead on. Behind them the next versions are built: the room for sport, and the airlock with the suits.
+Closed doors lead on. Behind them the next versions are built: the airlock with the suits.
 
 ## How it feels
 
@@ -70,8 +70,16 @@ Fans, always. A soft touch when a hand finds a rail. The bell, if you ring it. C
 - **It shows the real room.** The room is drawn once from the place of the ball, in all six directions, one side a picture. Each ray is bent where it goes in, crosses the ball, and is bent again where it comes out. With the bending switched off, the ball is invisible. That was the check.
 - **It is in nobody's way.** Your head pushes it before it, softly. It can't break and can't get lost.
 
+## Running on the wall
+
+- **The belt hangs on a wall, as the real one does.** For the runner that wall is the floor, so the whole room lies on its side. The shot shows it: the room tips over, you see the belt start under you, and then you look up along the room.
+- **The run is worked out, not played back.** An easy 9.4 kilometres an hour, up to 14 if you want. Two and a half to three steps a second, one foot after the other. Your head moves by about three centimetres, and less still when the shaking is switched off in the settings.
+- **Somebody is awake.** The lamps in the garden go up while you run, and down again when you stop.
+- **Nothing ticks.** Every step sounds a little different, soft on rubber, with your own breath over it.
+
 ## Order of work
 
 1. Rooms, floating, light, windows, stories, the shot in and out. (2.7)
 2. The ball of water. (2.8)
-3. Sport, the suits, and through the airlock out into space. (later)
+3. Running on the wall. (2.9)
+4. The suits, and through the airlock out into space. (later)

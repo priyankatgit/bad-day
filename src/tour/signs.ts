@@ -9,7 +9,7 @@ const SCREENS = ['plan', 'curves', 'steps', 'track', 'cells'] as const, PHOTOS =
 SCREENS.forEach((s, i) => { SHEET[s] = [i * 408 + 4, 4, 400, 256]; }); PHOTOS.forEach((s, i) => { SHEET[s] = [i * 255 + 4, 268, 246, 180]; });
 /** The names of the places on the walls, as up there: which room, which row, which side: left, right, above, below. */
 export const CODES = ['LAB1P1', 'LAB1P2', 'LAB1P4', 'LAB1S1', 'LAB1S3', 'LAB1S5', 'LAB1O2', 'LAB1O4', 'LAB1D3', 'LAB1D6', 'NOD2P2', 'NOD2S4', 'NOD2O5', 'NOD2D1', 'NOD1P3', 'NOD1S4', 'NOD1O1', 'COL1A2', 'COL1F3', 'COL1O1', 'COL1D4', 'CUP1'] as const;
-const WORDS = ['EXIT', 'CAUTION', 'STOWAGE', 'FOOD', 'WATER', 'DO NOT BLOCK', 'QUIET PLEASE', 'GARDEN', 'NODE 1', 'NODE 2', 'LAB', 'CUPOLA', 'WARM', 'COLD', 'CLOTHES', 'TOOLS', 'SAMPLES', 'DATA', 'POWER', 'AIR'] as const;
+const WORDS = ['EXIT', 'CAUTION', 'STOWAGE', 'FOOD', 'WATER', 'DO NOT BLOCK', 'QUIET PLEASE', 'GARDEN', 'NODE 1', 'NODE 2', 'LAB', 'CUPOLA', 'WARM', 'COLD', 'CLOTHES', 'TOOLS', 'SAMPLES', 'DATA', 'POWER', 'AIR', 'SPORT', '42 KM'] as const;
 [...CODES, ...WORDS].forEach((s, i) => { SHEET[s] = [(i % 8) * 256 + 4, 456 + Math.floor(i / 8) * 68, 248, 60]; }); const LISTS = 6, KEYS = 456 + 6 * 68;
 for (let i = 0; i < LISTS; i++) SHEET[`list${i}`] = [i * 128 + 4, KEYS, 120, 152]; SHEET.keys = [6 * 128 + 4, KEYS, 330, 152]; SHEET.stripes = [6 * 128 + 342, KEYS, 250, 60]; SHEET.leaf = [6 * 128 + 600, KEYS, 152, 152]; SHEET.patch0 = [1536, KEYS, 152, 152]; SHEET.patch1 = [1692, KEYS, 152, 152]; SHEET.patch2 = [1848, KEYS, 152, 152];
 /** A place on the sheet as a picture sees it, 0 to 1: left, bottom, right, top. */

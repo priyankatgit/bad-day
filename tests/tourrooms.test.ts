@@ -51,7 +51,7 @@ describe('what there is to see', () => {
     for (const o of INSIDE) { expect(clear(o.stand).d, o.id).toBeGreaterThan(HEAD - 0.01); expect(seesInside(o.stand, o.at, o.size), o.id).toBe(true); expect(off(o.stand, o.at) - o.size, o.id).toBeLessThan(o.near); }
     const bed = INSIDE.find(o => o.id === 'bed')!; expect(seesInside([0, -4.2, -7], bed.at, bed.size)).toBe(false); expect(seesInside([0, -9, -5.6], INSIDE.find(o => o.id === 'flame')!.at, 0.3)).toBe(false);
   });
-  it('leads you through every room when you lean back, and ends at the great window', () => { const seen = TOUR.map(s => roomAt(s.p)); for (const id of all) expect(seen).toContain(id); expect(seen[seen.length - 1]).toBe('cupola'); for (const s of TOUR) expect(clear(s.p).d).toBeGreaterThan(HEAD - 0.01); const s = TOUR.reduce((a, b) => a + b.stay, 0); expect(s).toBeGreaterThan(40); expect(s).toBeLessThan(120); });
+  it('leads you through every room when you lean back, and ends at the great window', () => { const seen = TOUR.map(s => roomAt(s.p)); for (const id of all) expect(seen).toContain(id); expect(seen[seen.length - 1]).toBe('cupola'); for (const s of TOUR) expect(clear(s.p).d).toBeGreaterThan(HEAD - 0.01); const s = TOUR.reduce((a, b) => a + b.stay, 0); expect(s).toBeGreaterThan(40); expect(s).toBeLessThan(150); });
   it('leaves room round everything that stands in the way', () => { for (const t of THINGS as Solid[]) if ('c' in t) expect(clear(t.c, []).d).toBeGreaterThan(-0.1); });
 });
 

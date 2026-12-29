@@ -1,8 +1,8 @@
 {
   "name": "the-whole-universe",
   "private": true,
-  "version": "2.8.0",
-  "news": "In the space station: play with a floating ball of water",
+  "version": "2.9.0",
+  "news": "In the space station: go for a run on the wall",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5173 --strictPort",

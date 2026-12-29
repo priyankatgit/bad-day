@@ -1,6 +1,7 @@
 import { gap, type P3, type Solid } from './eva';
 import type { Thing } from './outing';
 import { steps } from './tremor';
+import { BELT } from './run';
 import { HOVER, TAP, type Water } from './water';
 
 /** Inside the station: the rooms, how you float through them, and what they have to tell. Pure numbers, in metres, seen from the station like everything outside: x along its long beam, y away from the Earth, z the way it flies. */
@@ -90,10 +91,10 @@ export function followIn(f: Drift, way: P3[], dt: number, top = TOP): boolean {
   let v = Math.min(top, 0.12 + rest * 0.8); if (way.length > 1) { const m = dist(way[1], to) || 1, k = Math.max(0, (u[0] * (way[1][0] - to[0]) + u[1] * (way[1][1] - to[1]) + u[2] * (way[1][2] - to[2])) / m); v = Math.min(v, 0.45 + l * 1.5 + top * k); } f.step(dt, { x: 0, y: 0, lookX: 0, lookY: 0, run: false, up: false }, [u[0] * v, u[1] * v, u[2] * v]); return way.length === 1 && l < 0.3 && Math.hypot(...me.v) < 0.45;
 }
 
-/** What your hand can do here: the bell, the tap, or the water that already floats about. Always the one you look at. */
-export function reach(me: Pick<Drifter, 'p' | 'yaw' | 'pitch' | 'over'>, water: Pick<Water, 'state' | 'p'>): '' | 'bell' | 'tap' | 'ball' {
-  if (roomAt(me.p) !== 'table') return ''; const look = lookOf(me); let best: '' | 'bell' | 'tap' | 'ball' = '', most = 0.5;
-  for (const [id, at, far] of [['bell', [-0.9, -3.85, -4.3], 1.35], ['tap', TAP, 1.45], ['ball', water.p, 1.3]] as ['bell' | 'tap' | 'ball', P3, number][]) { if (id === 'tap' ? water.state !== 'none' : id === 'ball' && water.state !== 'free') continue; const x = at[0] - me.p[0], y = at[1] - me.p[1], z = at[2] - me.p[2], l = Math.hypot(x, y, z) || 1, k = (look[0] * x + look[1] * y + look[2] * z) / l + (id === 'ball' ? 0.05 : 0); if (l < far && k > most) { most = k; best = id; } } return best;
+/** What your hand can do here: the bell, the tap, the water that already floats about, or the belt to run on. Always the one you look at. */
+export function reach(me: Pick<Drifter, 'p' | 'yaw' | 'pitch' | 'over'>, water: Pick<Water, 'state' | 'p'>): '' | 'bell' | 'tap' | 'ball' | 'run' {
+  const room = roomAt(me.p), look = lookOf(me); let best: '' | 'bell' | 'tap' | 'ball' | 'run' = '', most = 0.5;
+  for (const [id, at, far] of room === 'garden' ? [['run', BELT, 1.5] as ['run', P3, number]] : room !== 'table' ? [] : [['bell', [-0.9, -3.85, -4.3], 1.35], ['tap', TAP, 1.45], ['ball', water.p, 1.3]] as ['bell' | 'tap' | 'ball', P3, number][]) { if (id === 'tap' ? water.state !== 'none' : id === 'ball' && water.state !== 'free') continue; const x = at[0] - me.p[0], y = at[1] - me.p[1], z = at[2] - me.p[2], l = Math.hypot(x, y, z) || 1, k = (look[0] * x + look[1] * y + look[2] * z) / l + (id === 'ball' ? 0.05 : 0); if (l < far && k > most) { most = k; best = id; } } return best;
 }
 /** Where you come up from the glass, and where you look then: into the laboratory. */
 export const START: P3 = [0, -4.25, -5.6];
@@ -108,16 +109,19 @@ export const INSIDE: Thing[] = [
   { id: 'lamps', name: 'Evening light', story: 'The Sun rises 16 times a day here. So the lamps say when it is evening: warm and dim, and the body gets tired.', at: [0.88, -3.38, 3.62], size: 0.24, stand: [0, -4.2, 3], near: 2.2 },
   { id: 'bed', name: 'A bed on the wall', story: 'Small as a telephone booth, and the sleeping bag is tied to the wall. A fan keeps fresh air at your face.', at: [1.4, -4.2, 7.2], size: 0.5, stand: [0, -4.2, 7.2], near: 2.2 },
   { id: 'garden', name: 'The garden', story: 'Lettuce, cabbage and even flowers grow here. Leaves drink red and blue light, so their lamps shine pink.', at: [5.55, -4.15, 8.5], size: 0.5, stand: [5.55, -4.2, 9.8], near: 2.2 },
+  { id: 'sport', name: 'Sport on the wall', story: 'Rubber ropes pull you onto the belt, two hours of sport every day. Without it, muscles and bones would waste away.', at: BELT, size: 0.4, stand: [4.9, -4.2, 9.5], near: 1.8 },
+  { id: 'marathon', name: '42 kilometres', story: 'In 2007 Sunita Williams ran the Boston Marathon up here, in about 4 hours and 24 minutes. The Earth went by almost three times.', at: [4.05, -3.72, 10.6], size: 0.16, stand: [4.2, -4, 9.6], near: 1.6 },
   { id: 'glass', name: 'The great window', story: 'The round pane is 80 centimetres across. No larger window has ever flown in space.', at: [0, -10.82, -5.6], size: 0.4, stand: [0, -9.75, -5.6], near: 1.7 },
 ];
 /** Where you are led while you lean back, what you look at there, and for how long. */
-export const TOUR: { p: P3; look: P3; stay: number; what?: 'bell' | 'water' }[] = [
+export const TOUR: { p: P3; look: P3; stay: number; what?: 'bell' | 'water' | 'run' }[] = [
   { p: [-0.05, -4.15, -4.55], look: [-0.9, -3.85, -4.3], stay: 5, what: 'bell' },
   { p: [0.16, -4, -5.32], look: HOVER, stay: 19, what: 'water' },
   { p: [-0.15, -4.2, 0.6], look: [1.2, -4.22, 0.72], stay: 8 },
   { p: [0, -4.5, 1.7], look: [0, -5.5, 1.92], stay: 8 },
   { p: [-0.35, -4.15, 6.95], look: [1.4, -4.25, 7.25], stay: 8 },
   { p: [5.1, -4.15, 9.95], look: [5.6, -4.2, 8.5], stay: 8 },
+  { p: [4.9, -4.2, 9.5], look: BELT, stay: 24, what: 'run' },
   { p: [-0.4, -4, -6.2], look: [0.45, -4.6, -7], stay: 7 },
   { p: [0, -9.9, -5.65], look: [0, -12.2, -2.2], stay: 40 },
 ];

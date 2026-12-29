@@ -256,6 +256,9 @@ All numbers live in `src/tour/worlds.ts`. Checked on 28 December 2026.
 | Beds: a cabin as small as a telephone booth, the bag tied to the wall, a fan for fresh air | asc-csa.gc.ca, Sleeping in space; esa.int, Sleeping in space |
 | Water: 98 percent is used again | nasa.gov/missions/station/iss-research/nasa-achieves-water-recovery-milestone-on-international-space-station |
 | Water becomes a ball, held by its skin, and shows what is behind it upside down | nsta.org, Why is a water sphere shaped in space; plus.nasa.gov, Surface tension; nasa.gov/image-article/astronaut-nicole-manns-image-refracts-through-sphere-of-water |
+| Two hours of sport a day, against the loss of muscle and bone | nasa.gov/missions/station/iss-research/astronaut-exercise |
+| The belt hangs on a wall, and ropes hold the runner down | esa.int, Node-3 Cupola, T2 Colbert Treadmill |
+| Sunita Williams ran the Boston Marathon in orbit on 16 April 2007, in about 4 hours and 24 minutes | guinnessworldrecords.com, Fastest time to complete a marathon in orbit; phys.org/news/2007-04-space-suni-williams-boston-marathon.html |
 | How slowly it wobbles: only size and skin count | Lord Rayleigh, 1879, On the capillary phenomena of jets |
 | Tortillas and no bread, because of the crumbs | asc-csa.gc.ca/eng/astronauts/living-in-space/eating-in-space.asp; airandspace.si.edu |
 | Flames are round where nothing rises | svs.gsfc.nasa.gov/31394, svs.gsfc.nasa.gov/11640 |
