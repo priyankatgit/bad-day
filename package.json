@@ -1,8 +1,8 @@
 {
   "name": "the-whole-universe",
   "private": true,
-  "version": "2.6.0",
-  "news": "Drift past the worlds, with calm music of our own",
+  "version": "2.7.0",
+  "news": "Float through the space station, up to its great window",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5173 --strictPort",

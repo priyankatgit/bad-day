@@ -1,23 +1,24 @@
 import { PLACE, type PlaceId } from './map';
 
 /** What can be done, besides flying somewhere. act and also: whatever the two buttons on the glass offer right now. */
-export type Deed = 'act' | 'also' | 'home' | 'walk' | 'tonight' | 'above' | 'lean' | 'view' | 'drift' | 'launch' | 'film' | 'settings';
+export type Deed = 'act' | 'also' | 'home' | 'walk' | 'inside' | 'tonight' | 'above' | 'lean' | 'view' | 'drift' | 'launch' | 'film' | 'settings';
 export interface Offer { id: Deed; name: string; where: string; go: string }
 /** Where you are when you open the menu. home: the Earth can be found in this sky. high: you look down on the map. film: this device can show it. */
-export interface Here { stage: string; place: PlaceId | null; act: string; also: string; leaning: boolean; high: boolean; film: boolean; home: boolean; /** Only drifting. */ still?: boolean }
+export interface Here { stage: string; place: PlaceId | null; act: string; also: string; leaning: boolean; high: boolean; film: boolean; home: boolean; /** Only drifting. */ still?: boolean; /** In the rooms of the station. */ indoors?: boolean }
 
 /** Everything there is to do, from wherever you are. Nobody has to leave to find it. What you are doing already is left out. */
 export function offers(h: Here): Offer[] {
   const at = h.place ? `${PLACE[h.place].name}, here and now` : 'Here and now', out = h.stage === 'outside', hill = h.stage === 'tonight', list: (Offer | false)[] = [
-    /* Flying somewhere is what the places are for. */ !!h.act && !/^(Go |Fly to|Fly round|Leap|Set course)/.test(h.act) && { id: 'act', name: h.act, where: at, go: 'Do it' },
+    /* Flying somewhere is what the places are for. */ !!h.act && !/^(Go |Fly to|Fly round|Leap|Set course|Turn )/.test(h.act) && { id: 'act', name: h.act, where: at, go: 'Do it' },
     !!h.also && !/^Tonight/.test(h.also) && { id: 'also', name: h.also, where: at, go: 'Do it' },
     h.home && { id: 'home', name: 'Where is home', where: 'Find the Earth in this sky', go: 'Show me' },
-    !out && { id: 'walk', name: 'A spacewalk', where: 'Float beside the space station', go: 'Go outside' },
+    !h.indoors && { id: 'inside', name: 'Inside the station', where: 'Float through its rooms to the great window', go: 'Go inside' },
+    (!out || !!h.indoors) && { id: 'walk', name: 'A spacewalk', where: 'Float beside the space station', go: 'Go outside' },
     !hill && { id: 'tonight', name: 'Tonight’s sky', where: 'Real stars and planets over your own home', go: 'Look up' },
     h.stage !== 'hole' && h.stage !== 'pillars' && h.stage !== 'dive' && (h.high ? { id: 'above', name: 'Back to the ship', where: 'Down from the map', go: 'Go down' } : { id: 'above', name: 'Bird’s eye', where: 'All the worlds from high above', go: 'Go up' }),
     h.leaning ? { id: 'lean', name: 'Fly yourself', where: 'Take the stick again', go: 'I fly' } : { id: 'lean', name: 'Lean back', where: 'The ship flies the whole tour for you', go: 'Lean back' },
     !h.still && { id: 'drift', name: 'Drift', where: 'Slowly past the worlds, with calm music', go: 'Let go' },
-    !hill && !h.high && { id: 'view', name: out || h.stage === 'visit' ? 'See yourself' : 'Window seat', where: out || h.stage === 'visit' ? 'Through your own eyes, or from outside' : 'From inside the ship, or from outside', go: 'Change it' },
+    !hill && !h.high && !h.indoors && { id: 'view', name: out || h.stage === 'visit' ? 'See yourself' : 'Window seat', where: out || h.stage === 'visit' ? 'Through your own eyes, or from outside' : 'From inside the ship, or from outside', go: 'Change it' },
     { id: 'launch', name: 'The launch', where: 'Once more, from the ground into space', go: 'To the rocket' },
     h.film && { id: 'film', name: 'The film', where: 'From the Earth to a black hole, in one take', go: 'Watch it' },
     { id: 'settings', name: 'Settings', where: 'Sound, music and the picture', go: 'Open' },
@@ -31,13 +32,13 @@ export function deedAt(id: PlaceId, stage: string, here: PlaceId | null): string
 }
 
 /** What the button on the glass says when one of these can begin. */
-const BEGINS = /^(Land on|Go outside|Fly through|Fall in)/;
+const BEGINS = /^(Land on|Go outside|Go inside|Fly through|Fall in)/;
 /** You chose more than a place: you also want to land there, or go outside. It is done on arrival, after a moment to look. */
 export function createErrand() {
-  let id: PlaceId | null = null, seen = 0; const drop = () => { id = null; seen = 0; };
-  return { get id() { return id; }, set(p: PlaceId | null) { drop(); id = p; }, drop,
+  let id: PlaceId | null = null, seen = 0, into = false, was = false; const drop = () => { id = null; seen = 0; into = false; };
+  return { get id() { return id; }, /** Into the rooms of the station: that is the other button. */ get into() { return into; }, /** The same, for the one that has just begun. */ get was() { return was; }, set(p: PlaceId | null, inn = false) { drop(); id = p; into = inn && !!p; }, drop,
     /** off: you took the stick, or fly somewhere else. True once: press the button now. */
-    step(dt: number, now: { off: boolean; place: PlaceId | null; act: string }): boolean { if (!id) return false; if (now.off) { drop(); return false; } if (now.place !== id || !BEGINS.test(now.act)) return false; seen += dt; if (seen < (id === 'station' ? 3 : 1.4)) return false; drop(); return true; } };
+    step(dt: number, now: { off: boolean; place: PlaceId | null; act: string }): boolean { if (!id) return false; if (now.off) { drop(); return false; } if (now.place !== id || !BEGINS.test(now.act)) return false; seen += dt; if (seen < (id === 'station' ? 3 : 1.4)) return false; was = into; drop(); return true; } };
 }
 
 /** Small drawings, 48 by 48, for what is not a place. */
@@ -46,6 +47,7 @@ export const ART: Partial<Record<Deed, string>> = {
   /** Whatever the button on the glass does. */ act: '<circle cx="24" cy="24" r="19" fill="#ffcf8a14" stroke="#ffcf8a" stroke-width="1.7"/><path d="M20 15L30 24L20 33" fill="none" stroke="#ffcf8a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
   home: '<defs><radialGradient id="ha" cx=".36" cy=".32"><stop stop-color="#e6f6ff"/><stop offset=".45" stop-color="#3f8fdc"/><stop offset="1" stop-color="#0a2a58"/></radialGradient></defs><circle cx="30" cy="16" r="6.4" fill="url(#ha)"/><circle cx="30" cy="16" r="11" fill="none" stroke="#ffcf8a" stroke-width="1.3" stroke-dasharray="11 6.3" stroke-dashoffset="5"/><path d="M0 41Q12 32 22 36T48 33V48H0Z" fill="#8d7a68"/><path d="M0 41Q12 32 22 36T48 33" fill="none" stroke="#d8c4ac" stroke-width="1.2"/>',
   walk: '<path d="M1 45C13 42 6 27 17 27" stroke="#ffcf8a" stroke-width="1.2" fill="none"/><g transform="rotate(16 27 24)"><rect x="17" y="16" width="19" height="17" rx="4.5" fill="#8e98a4"/><path d="M23 31L20.5 42M31 31L35 41" stroke="#d3dae1" stroke-width="6" stroke-linecap="round"/><path d="M21 21L11.5 27M33 21L43 14" stroke="#e6ebf0" stroke-width="5.2" stroke-linecap="round"/><path d="M14.8 23L16.6 27M38.4 14.8L41 18.4" stroke="#e8772e" stroke-width="1.5"/><rect x="19.4" y="17" width="15.2" height="16.5" rx="5" fill="#f3f6f8"/><rect x="23" y="23.4" width="8" height="5" rx="1.2" fill="#76828f"/><circle cx="27" cy="11.4" r="7.6" fill="#f7f9fb"/><ellipse cx="28" cy="12" rx="5.5" ry="4.7" fill="#c98a24"/><path d="M24.4 10.6Q26 8.4 29.4 8.6" stroke="#fff3cf" stroke-width="1.4" fill="none" stroke-linecap="round"/></g>',
+  inside: '<defs><radialGradient id="ia" cx=".5" cy="1.36" r="1.2"><stop offset=".56" stop-color="#1b5fae"/><stop offset=".68" stop-color="#8fd0ff"/><stop offset=".72" stop-color="#16305e"/><stop offset="1" stop-color="#04060f"/></radialGradient></defs><path d="M15 3H33L45 15V33L33 45H15L3 33V15Z" fill="#8d949d"/><path d="M16.6 13L23 9.6H25L31.4 13L25.6 17H22.4ZM33 14.4L39.4 18V28.6L33 33L30.4 27V20ZM15 14.4L8.6 18V28.6L15 33L17.6 27V20ZM16.6 34.6L22.4 30.6H25.6L31.4 34.6L25 38.6H23Z" fill="url(#ia)"/><circle cx="24" cy="24" r="5.6" fill="url(#ia)" stroke="#5c646e" stroke-width="1.4"/><path d="M17 5.6H31M17 42.4H31" stroke="#ffcf8a" stroke-width="1.7" stroke-linecap="round"/>',
   tonight: '<defs><linearGradient id="na" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#0a1238"/><stop offset=".62" stop-color="#2a3f7e"/><stop offset=".86" stop-color="#b8788a"/></linearGradient><clipPath id="nb"><circle cx="24" cy="24" r="22"/></clipPath></defs><g clip-path="url(#nb)"><path d="M0 0H48V48H0Z" fill="url(#na)"/><path d="M6 32Q20 12 44 8" stroke="#c9d6ff" stroke-width="5" opacity=".13" fill="none"/><g fill="#fff"><circle cx="13" cy="13" r="1.1"/><circle cx="21" cy="8" r=".7"/><circle cx="25" cy="18" r=".9"/><circle cx="17" cy="23" r=".7"/><circle cx="37" cy="24" r="1"/><circle cx="9" cy="24" r=".7"/><circle cx="29" cy="27" r=".6"/><circle cx="42" cy="17" r=".7"/></g><path d="M35 7.6A5.6 5.6 0 1 0 39.4 16.6A6.6 6.6 0 0 1 35 7.6Z" fill="#fff1cf"/><path d="M0 40Q15 30 28 35.6T48 37V48H0Z" fill="#070a14"/><path d="M19 29.4v5M17.4 37l1.6-3 1.6 3" stroke="#070a14" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="27.8" r="1.5" fill="#070a14"/></g>',
   above: '<g fill="none" stroke="#9db8e6" stroke-width="1"><circle cx="24" cy="24" r="8.5" opacity=".75"/><circle cx="24" cy="24" r="15" opacity=".6"/><circle cx="24" cy="24" r="21.6" opacity=".45"/></g><circle cx="24" cy="24" r="3.6" fill="#ffd27a"/><circle cx="17.4" cy="18.6" r="2" fill="#e0b566"/><circle cx="37" cy="31.4" r="2.6" fill="#4d9be0"/><circle cx="11" cy="41.2" r="3.4" fill="#d3a375"/><path d="M33.6 8.4L38.6 18.6L33.6 16.2L28.6 18.6Z" fill="#fff"/>',
   lean: '<path d="M3 39C12 44 20 37 22 28S32 10 44 9" stroke="#ffcf8a" stroke-width="1.5" stroke-dasharray="3.4 3" fill="none"/><circle cx="12" cy="27" r="6" fill="#c4602f"/><path d="M12 21A6 6 0 0 1 12 33A9 9 0 0 0 12 21Z" fill="#6a2c12"/><circle cx="35" cy="28" r="8" fill="#d3a375"/><path d="M27.5 25.4Q35 28.4 42.5 25.2M27.6 31Q35 34 42.4 30.8" stroke="#8a5c3a" stroke-width="1.7" fill="none"/><circle cx="19" cy="9.4" r="3.6" fill="#8ecbe0"/><path d="M47 8L38.6 4.6L40.4 9.2L37.8 13.4Z" fill="#fff"/>',

@@ -21,17 +21,17 @@ const Q: Record<string, Finish> = { wall: { c: [0.4, 0.39, 0.36], rough: 0.7, me
 const shell = (z: number, a: number, s: number, off = WALL): THREE.Vector3 => skinAt(z, a, s, V()).addScaledVector(skinNormal(z, a, s, V()), -off);
 const shellAt = (z: number, y: number, s: number, off = WALL) => shell(z, angleAtHeight(z, y), s, off), roofAt = (z: number) => skinAt(z, Math.PI / 2, 1, V()).y - WALL;
 /** A surface from two numbers, 0 to 1 each, with its good side towards a point. */
-function sheet(at: (u: number, v: number) => THREE.Vector3, nu: number, nv: number, toward: THREE.Vector3): THREE.BufferGeometry {
+export function sheet(at: (u: number, v: number) => THREE.Vector3, nu: number, nv: number, toward: THREE.Vector3): THREE.BufferGeometry {
   const g = new THREE.PlaneGeometry(1, 1, nu, nv), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) { const q = at(uv.getX(i), uv.getY(i)); p.setXYZ(i, q.x, q.y, q.z); } g.computeVertexNormals(); const n = g.attributes.normal, m = (p.count >> 1) + (nu >> 1), d = V(toward.x - p.getX(m), toward.y - p.getY(m), toward.z - p.getZ(m)); if (d.x * n.getX(m) + d.y * n.getY(m) + d.z * n.getZ(m) < 0) { const ix = g.index!; for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i); ix.setX(i, ix.getX(i + 1)); ix.setX(i + 1, a); } g.computeVertexNormals(); } g.deleteAttribute('uv'); return g;
 }
 /** Cuts large faces into small ones. */
-function cut(g: THREE.BufferGeometry, most: number): THREE.BufferGeometry {
+export function cut(g: THREE.BufferGeometry, most: number): THREE.BufferGeometry {
   const x = g.index ? g.toNonIndexed() : g, names = Object.keys(x.attributes), src = names.map(k => x.attributes[k]), size = src.map(a => a.itemSize), wide = size.reduce((a, b) => a + b, 0), out: number[] = [], P = names.indexOf('position'), at = size.slice(0, P).reduce((a, b) => a + b, 0), read = (i: number) => { const v: number[] = []; src.forEach((a, k) => { for (let c = 0; c < size[k]; c++) v.push(a.array[i * size[k] + c]); }); return v; }, far = (a: number[], b: number[]) => Math.hypot(a[at] - b[at], a[at + 1] - b[at + 1], a[at + 2] - b[at + 2]), mid = (a: number[], b: number[]) => a.map((v, i) => (v + b[i]) / 2);
   const go = (a: number[], b: number[], c: number[]) => { const ab = far(a, b), bc = far(b, c), ca = far(c, a), m = Math.max(ab, bc, ca); if (m <= most) { out.push(...a, ...b, ...c); return; } if (m === ab) { const q = mid(a, b); go(a, q, c); go(q, b, c); } else if (m === bc) { const q = mid(b, c); go(a, b, q); go(a, q, c); } else { const q = mid(c, a); go(a, b, q); go(q, b, c); } };
   for (let i = 0; i < x.attributes.position.count; i += 3) go(read(i), read(i + 1), read(i + 2)); const n = out.length / wide, r = new THREE.BufferGeometry(); let o = 0; names.forEach((k, j) => { const a = new Float32Array(n * size[j]); for (let i = 0; i < n; i++) for (let c = 0; c < size[j]; c++) a[i * size[j] + c] = out[i * wide + o + c]; r.setAttribute(k, new THREE.BufferAttribute(a, size[j])); o += size[j]; }); return r;
 }
 /** How far a line gets before it meets a box. */
-function reach(boxes: Float64Array, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, far: number): number {
+export function reach(boxes: Float64Array, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, far: number): number {
   const ix = 1 / (Math.abs(dx) < 1e-6 ? 1e-6 : dx), iy = 1 / (Math.abs(dy) < 1e-6 ? 1e-6 : dy), iz = 1 / (Math.abs(dz) < 1e-6 ? 1e-6 : dz); let best = far;
   for (let i = 0; i < boxes.length; i += 6) { let t0 = (boxes[i] - ox) * ix, t1 = (boxes[i + 1] - ox) * ix, a = t0 < t1 ? t0 : t1, b = t0 < t1 ? t1 : t0; t0 = (boxes[i + 2] - oy) * iy; t1 = (boxes[i + 3] - oy) * iy; if (t0 < t1) { if (t0 > a) a = t0; if (t1 < b) b = t1; } else { if (t1 > a) a = t1; if (t0 < b) b = t0; } if (a > b) continue; t0 = (boxes[i + 4] - oz) * iz; t1 = (boxes[i + 5] - oz) * iz; if (t0 < t1) { if (t0 > a) a = t0; if (t1 < b) b = t1; } else { if (t1 > a) a = t1; if (t0 < b) b = t0; } if (a < 0) a = 0; if (a <= b && a > 1e-4 && a < best) best = a; } return best;
 }

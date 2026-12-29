@@ -28,7 +28,7 @@ export function createAuto(route: PlaceId[] = ROUTE) {
       if (s.stage === 'hole') { /* The fall takes a while. It is over when the ship is home. */ if (s.t > 27 && once('fall')) w.go = true; return w; }
       if (id === 'hole' && did === 'fall') { leave(); return w; }
       if (sent !== id) { if (s.t > 2.5) { sent = id; did = ''; w.travel = id; } return w; }
-      if (TALES[id]) { /* Nothing to land on: it circles, listens, and goes on. At the station you float outside first. */ if (s.arrived && s.t > (did === 'walk' ? 6 : talesTake(id) + 1)) { if (id === 'station' && once('walk')) w.go = true; else leave(); } else if (!s.arrived && s.t > 80) { sent = null; did = ''; } return w; }
+      if (TALES[id]) { /* Nothing to land on: it circles, listens, and goes on. At the station you float outside first, and then through its rooms. */ if (s.arrived && s.t > (did === 'walk' || did === 'rooms' ? 6 : talesTake(id) + 1)) { if (id === 'station' && did !== 'rooms') { if (did === 'walk') { did = 'rooms'; w.hands.deeper = true; } else { did = 'walk'; w.go = true; } } else leave(); } else if (!s.arrived && s.t > 80) { sent = null; did = ''; } return w; }
       if (s.arrived && s.t > 6 && (s.place === id || s.place === null)) { if (id === 'sun') { if (once('dive')) w.go = true; else if (s.t > 8) leave(); } else if (once('land')) w.go = true; }
       // Past the Sun the ship is beside nothing: a moment to breathe, then on. And if something turned it away, it is sent again.
       else if (!s.arrived && did === 'dive') { if (s.t > 3) leave(); } else if (!s.arrived && s.t > 80) { sent = null; did = ''; }

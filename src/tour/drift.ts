@@ -6,7 +6,8 @@ import { F, made, partsMaterial, type Detail, type Finish } from './detail';
 import { stationFrame } from './eva';
 import type { Spot, V3 } from './map';
 import { bolts, box, join, rod, spare, tiny, turned, type Part } from './parts';
-import { CHALK, dice, f, station } from './station';
+import { CHALK, f, station } from './station';
+import { dice } from './dice';
 
 type P3 = [number, number, number];
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);

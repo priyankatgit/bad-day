@@ -30,5 +30,6 @@ describe('the tour that flies itself', () => {
     // Turned away on the way there, then given back: the same place once more. After the last one comes the first.
     a.join(null, false); expect(a.step(0.1, open).travel).toBe('jupiter'); a.join('earth', true); expect(a.step(0.1, open).travel).toBe('moon');
   });
+  it('at the station it floats outside, then through the rooms, and then flies on', () => { const a = createAuto(['station', 'moon']); a.skip('station'); const s: Seen = { stage: 'space', place: 'station', phase: null, t: 99, arrived: true, busy: false }, w = a.step(0.1, s); expect(w.go).toBe(true); expect(w.hands.deeper).toBeFalsy(); s.t = 1; expect(a.step(0.1, s).hands.deeper).toBeFalsy(); s.t = 9; const r = a.step(0.1, s); expect(r.go).toBe(false); expect(r.hands.deeper).toBe(true); s.t = 9; a.step(0.1, s); expect(a.step(0.1, s).travel).toBe('moon'); });
   it('starts with the next place when you take over and give it back', () => { const a = createAuto(['mars', 'venus', 'earth']); expect(a.step(0.1, { stage: 'space', place: 'moon', phase: null, t: 9, arrived: false, busy: false }).travel).toBe('mars'); a.skip('venus'); const n = a.step(0.1, { stage: 'space', place: 'venus', phase: null, t: 99, arrived: true, busy: false }); expect(n.go).toBe(true); });
 });

@@ -68,6 +68,6 @@ export function createPiece(m: Mood, random: () => number = Math.random): Piece 
 export interface Moment { choice: Mood | 'auto'; stage: string; region: string; place: string | null; phase: string; /** How much is happening. */ heat: number; /** Only drifting. */ still: boolean; /** How many places you have come to. */ visits: number }
 /** By itself the music follows the place, and changes a little on every journey. */
 export function moodFor(m: Moment): Mood {
-  if (m.stage === 'pad' || m.stage === 'launch') return 'journey'; if (m.choice !== 'auto') return m.choice; if (m.still) return 'calm'; if (m.stage === 'tonight') return 'night'; if (m.stage === 'outside') return 'dawn'; const fast = m.heat > 0.42;
+  if (m.stage === 'pad' || m.stage === 'launch') return 'journey'; if (m.choice !== 'auto') return m.choice; if (m.still) return 'calm'; if (m.stage === 'tonight') return 'night'; if (m.stage === 'outside') return 'dawn'; if (m.stage === 'rooms') return 'calm'; const fast = m.heat > 0.42;
   if (fast) return m.visits % 2 ? 'dawn' : 'journey'; if (m.region === 'trappist') return 'worlds'; return (['journey', 'calm', 'dawn', 'calm'] as const)[m.visits % 4];
 }

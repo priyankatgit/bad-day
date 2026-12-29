@@ -20,6 +20,7 @@ The owner's words: "make them experience, if it is possible by humankind, how it
 8. **Sink.** On the worlds of gas, G lets the deck go down, into the dark and the heat, to where the last probe fell silent, and up again.
 9. **Meet what drifts between the worlds.** The space station, the Webb telescope, a comet, the asteroid belt and Voyager 1. Nothing to land on, so the ship goes round them, lights them with its lamps, and they tell three or four short stories. At full power it curves past them.
 10. **Go outside.** Beside the space station, E opens the hatch. You float out on a line, with small jets on your back, over a turning Earth. There is a lost bag to catch, a wing to roll out, and seven stories. One press brings you home.
+    **Or go inside.** G beside the station: the lens floats in through the round window, and you drift through five rooms by night. How it was made: [inside the station](station-inside.md).
 11. **Rise.** B, or a touch on the round map, lifts the lens off the ship. In one unbroken pull you see the planets, the neighbouring suns, the Milky Way, and other galaxies. Touch a place: a course is drawn, with its direction, distance and time. One press, and the ship flies it while you watch from above. The lens sinks back by itself when you arrive.
 12. **Auto tour.** One switch, and the ship does all of it by itself, world after world. Touch the controls at any moment to take over.
 13. **Begin at home.** Choose your town and stand on a hill under tonight's real sky. Look through the telescope, then fly to what you see. From space, G beside the Earth brings you there too.
@@ -250,6 +251,15 @@ All numbers live in `src/tour/worlds.ts`. Checked on 28 December 2026.
 | The first person outside: Alexei Leonov, 18 March 1965, about 12 minutes, a line of about five metres | NASA and ESA history pages |
 | The lost tool bag: 1 November 2023, seen from the ground with binoculars | Smithsonian Magazine, CBS News |
 | The Cupola: seven windows, six to the sides and one down, since February 2010 | nasa.gov/international-space-station/cupola, esa.int |
+| The round pane of the Cupola: 80 centimetres, the largest window flown in space | esa.int, Cupola |
+| The laboratory: racks on all four walls, a round window in the floor of 50.9 centimetres | nasa.gov/international-space-station/destiny-laboratory-module |
+| Beds: a cabin as small as a telephone booth, the bag tied to the wall, a fan for fresh air | asc-csa.gc.ca, Sleeping in space; esa.int, Sleeping in space |
+| Water: 98 percent is used again | nasa.gov/missions/station/iss-research/nasa-achieves-water-recovery-milestone-on-international-space-station |
+| Tortillas and no bread, because of the crumbs | asc-csa.gc.ca/eng/astronauts/living-in-space/eating-in-space.asp; airandspace.si.edu |
+| Flames are round where nothing rises | svs.gsfc.nasa.gov/31394, svs.gsfc.nasa.gov/11640 |
+| Lamps that turn warm before sleep, cool and bright to wake up | ntrs.nasa.gov/citations/20160005080 |
+| A ship's bell, rung for those who come and those who leave | collectspace.com/news/news-110210a.html |
+| Lettuce, cabbage and flowers under pink lamps | nasa.gov, Growing plants in space |
 | The robot arm: about 17.6 metres, a hand at each end, walks end over end | asc-csa.gc.ca/eng/iss/canadarm2 |
 | The first piece: Zarya, 20 November 1998 | nasa.gov/international-space-station/zarya-module |
 | The wings that roll out: 18.2 by 6 metres, the eighth and last fitted on 5 November 2026, 160 to about 215 kilowatts | nasa.gov/blogs/spacestation, 15 June 2023 and 5 November 2026 |

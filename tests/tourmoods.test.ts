@@ -45,7 +45,7 @@ describe('the song of the seven worlds', () => {
 
 describe('which music is played', () => {
   it('follows the place by itself', () => {
-    expect(moodFor(at({ stage: 'tonight' }))).toBe('night'); expect(moodFor(at({ still: true }))).toBe('calm'); expect(moodFor(at({ region: 'trappist' }))).toBe('worlds'); expect(moodFor(at({ stage: 'visit', region: 'trappist', place: 'trappist', phase: 'walk' }))).toBe('worlds'); expect(moodFor(at({ stage: 'outside' }))).toBe('dawn'); expect(moodFor(at({ stage: 'launch', heat: 0.8 }))).toBe('journey'); expect(moodFor(at({ stage: 'pad' }))).toBe('journey');
+    expect(moodFor(at({ stage: 'tonight' }))).toBe('night'); expect(moodFor(at({ still: true }))).toBe('calm'); expect(moodFor(at({ stage: 'rooms' }))).toBe('calm'); expect(moodFor(at({ region: 'trappist' }))).toBe('worlds'); expect(moodFor(at({ stage: 'visit', region: 'trappist', place: 'trappist', phase: 'walk' }))).toBe('worlds'); expect(moodFor(at({ stage: 'outside' }))).toBe('dawn'); expect(moodFor(at({ stage: 'launch', heat: 0.8 }))).toBe('journey'); expect(moodFor(at({ stage: 'pad' }))).toBe('journey');
   });
   it('changes from time to time while you travel', () => { const all = [0, 1, 2, 3, 4, 5, 6, 7].map(visits => moodFor(at({ visits }))); expect(new Set(all).size).toBeGreaterThan(2); for (let i = 1; i < all.length; i++) expect(all[i]).not.toBe(all[i - 1]); });
   it('what is fast or dangerous is never sung to sleep', () => { for (const visits of [0, 1, 2, 3, 4, 5]) for (const stage of ['space', 'leap', 'worm', 'dive', 'visit']) expect(['journey', 'dawn']).toContain(moodFor(at({ stage, heat: 0.7, visits }))); });

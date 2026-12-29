@@ -10,7 +10,7 @@ No shop, no adverts, no sign-up, nothing locked.</p>
 
 <h2 align="center"><a href="https://the-whole-universe.pages.dev">▶ Launch</a></h2>
 
-<p align="center">On a computer or a phone. About 3.9 MB, once. After that it works without internet.<br>
+<p align="center">On a computer or a phone. About 4.2 MB, once. After that it works without internet.<br>
 Does the link not open? Some networks block it. <a href="https://priyankatgit.github.io/the-whole-universe/">Try it here instead</a>.</p>
 
 ---
@@ -80,6 +80,19 @@ Where you live stays on your device. Nobody is told.
 | ![Your own glove, a lost white tool bag with orange handles, and the edge of the Earth](docs/media/tour-spacewalk-bag.webp) | ![The astronaut above the cities of India at night](docs/media/tour-spacewalk-night.webp) |
 | **The lost tool bag.** The real one was so bright that people saw it from the ground with binoculars | **Night over India.** The sunrise is never far. Up here there are 16 in one day |
 
+**Or go inside.** The lens floats up through the great round window, and you are in. It is night on board, and everybody sleeps. Nobody walks up here: you pull yourself along with your hands, glide through the doors, and turn upside down whenever you like, because there is no up. The laboratory hums under cold white lamps. It is amber where they sleep, pink in the garden, and warm at the table, where a ship's bell waits for you to ring it. At the end there are seven windows, and the whole Earth.
+
+<p align="center"><img src="docs/media/tour-cupola-wide.webp" width="100%" alt="Sunrise seen from inside the Cupola of the space station: the dark blue Earth behind seven windows, a line of orange light along its edge, and sunlight on the window frames"></p>
+
+<p align="center"><img src="docs/media/tour-station-lab-wide.webp" width="100%" alt="The laboratory of the space station: cupboards, screens, cables and strapped bags on all four walls, a round window in the floor, and a warm lit door at the far end"></p>
+
+| | |
+|---|---|
+| ![A small cabin with a green sleeping bag tied to its wall, photographs and a child's drawing](docs/media/tour-station-bed.webp) | ![Lettuce and red cabbage growing under pink lamps](docs/media/tour-station-garden.webp) |
+| **A bed on the wall.** Small as a telephone booth, with a fan that keeps fresh air at your face | **The garden.** Leaves drink red and blue light, so their lamps shine pink |
+| ![A round flame glowing in a box with gloves](docs/media/tour-station-flame.webp) | ![A round window in the floor, the blue Earth far below](docs/media/tour-station-port.webp) |
+| **A round flame.** Hot air does not rise here, so a flame does not know which way is up | **A window in the floor.** The Earth goes by below at almost eight kilometres a second |
+
 **Press W until the stars let go.** At half the speed of light the sky begins to fold forward and turn blue. At the speed of light a wave breaks round the ship. What comes after that nobody has seen, so we painted it.
 
 <p align="center"><img src="docs/media/tour-light-speed.webp" width="100%" alt="The spacecraft in a river of blue and white light, streaming out of one bright point ahead"></p>
@@ -105,7 +118,7 @@ Where you live stays on your device. Nobody is told.
 
 <p align="center"><img src="docs/media/tour-black-hole-wide.webp" width="100%" alt="The spacecraft in front of a black hole and its glowing disc, bent over the top by gravity"></p>
 
-**Everything in one place.** One button, "Where to?", opens every world and everything there is to do: a spacewalk, tonight's sky, the view from above, the launch once more, the film. Choose, and the ship takes you there and does it. You never have to go back to the start.
+**Everything in one place.** One button, "Where to?", opens every world and everything there is to do: the rooms of the station, a spacewalk, tonight's sky, the view from above, the launch once more, the film. Choose, and the ship takes you there and does it. You never have to go back to the start.
 
 <p align="center"><img src="docs/media/tour-menu-wide.webp" width="100%" alt="The menu, Where to: the Sun and the planets in a row over a dimmed view of space, with the names of the other lists above"></p>
 
@@ -123,6 +136,7 @@ Where you live stays on your device. Nobody is told.
 - **A ship you can walk into**, up its steps and through its rooms to the pilots' seats, on every world.
 - **Tonight's sky over your own town**, with a telescope, on a hill by the sea.
 - **A spacewalk** beside the station, on a line, with work to do and seven stories to find.
+- **The rooms of the station**, to float through by night, with a bell to ring, nine stories, and the great window at the end.
 - **A compass, a round map and a bird's eye view** from your ship to the farthest galaxy, so you always know where you are and which way to turn.
 - **Nothing to win, nothing locked, and no way to die.** Let go of the controls and the autopilot flies.
 - **Drift**, with calm music, for when you only want to look and breathe.
@@ -130,17 +144,17 @@ Where you live stays on your device. Nobody is told.
 - **Look at something for a moment** and it tells you its story. A logbook in the menu keeps every place and every story.
 - **What is known and what is imagined** are kept apart. The facts were checked against NASA and ESA, and where nobody has ever looked, the screen says so. Where each one comes from: [the design notes](docs/design/space-tour.md).
 
-| | In space | On the way down | On foot | Outside, at the station | On the hill at night |
+| | In space | On the way down | On foot | At the station, outside and inside | On the hill at night |
 |---|---|---|---|---|---|
 | Mouse or arrows | Steer | Keep to the ring | Look | Look | Look, wheel to come closer |
 | W A S D | W faster, S slower | | Walk | Float, towards where you look | |
 | Space | | Hold to hurry | Jump, hold for the jet | Up | Let the night pass |
-| E | Land, or go outside | | Board and take off | Catch the bag, roll out the wing | The telescope, then fly there |
+| E | Land, or go outside | | Board and take off | Catch the bag, roll out the wing, ring the bell | The telescope, then fly there |
 | M | Where to? | | Where to? | Where to? | Where to? |
 | B | Bird's eye view (then drag, wheel, and touch a place) | | | | |
-| V | Window seat | Window seat | See yourself | See yourself | |
+| V | Window seat | Window seat | See yourself | See yourself, or turn upside down inside | |
 | H | | | Where is home? | Back to the ship | |
-| G | Tonight's sky, beside the Earth | | Sink deeper, on worlds of gas | Back to the ship | Up to the ship |
+| G | Tonight's sky, beside the Earth. Go inside, beside the station | | Sink deeper, on worlds of gas | Back to the ship | Up to the ship |
 | T | Lean back | Lean back | Lean back | Lean back | Lean back |
 
 With thumbs there is a button for each of these. At night, it is best with headphones.
@@ -148,7 +162,7 @@ With thumbs there is a button for each of these. At night, it is best with headp
 ## What makes it unusual
 
 - **Almost nothing in it is a file.** The planets, the ground you walk on, the ship, your spacesuit, the space station, the clouds and the whole orchestra are made by code while it starts.
-- **About 3.9 MB in all**, with every world in it. Smaller than one photo from a phone.
+- **About 4.2 MB in all**, with every world in it. About as much as one photo from a phone.
 - **It works offline.** The first visit downloads it. After that it opens without internet, and it only asks the server one small question: is there a newer version?
 - **It can be installed** like an app, on a computer or a phone, with thumb controls for touch screens.
 - **The numbers are real.** Gravity, air, heat, distances and where the planets stand today come from NASA and ESA, and the tests check them.

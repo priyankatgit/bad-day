@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { BODY, createFloat, follow, gap, groundAt, LINE, wayThrough, type P3 } from '../src/tour/eva';
 import { storiesOf } from '../src/tour/log';
 import { HATCH, STATION } from '../src/tour/outpost';
+import { INSIDE } from '../src/tour/rooms';
 import { below, BAG, OUTSIDE, ROLL, ROUND, seesIt } from '../src/tour/outing';
 import { TALES } from '../src/tour/tales';
 
 const far = (a: P3, b: P3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), DAY = new Date('2026-12-29T12:00:00Z');
 describe('what there is to see outside', () => {
   it('every story is short, plain and told once', () => { expect(new Set(OUTSIDE.map(s => s.id)).size).toBe(OUTSIDE.length); expect(OUTSIDE.length).toBeGreaterThanOrEqual(6); for (const s of OUTSIDE) { expect(s.story.length, s.id).toBeLessThan(150); expect(s.story, s.id).not.toMatch(/[\u2013\u2014!]/); expect(s.name.length, s.id).toBeLessThan(26); } });
-  it('they stand in the logbook with the other stories of the station', () => { const ids = storiesOf('station', DAY).map(s => s.id); expect(ids).toEqual([...TALES.station!, ...OUTSIDE].map(s => s.id)); });
+  it('they stand in the logbook with the other stories of the station', () => { const ids = storiesOf('station', DAY).map(s => s.id); expect(ids).toEqual([...TALES.station!, ...OUTSIDE, ...INSIDE].map(s => s.id)); });
   it('you can fly up to each of them on the line, and see it from there', () => { for (const s of OUTSIDE) { expect(gap(s.stand, STATION).d, s.id).toBeGreaterThan(BODY); expect(far(s.stand, HATCH), s.id).toBeLessThan(LINE - 3); expect(far(s.stand, s.at) - s.size, s.id).toBeLessThan(s.near); expect(seesIt(s.stand, s, STATION), s.id).toBe(true); } });
   it('a wall in between hides it', () => { const c = OUTSIDE.find(s => s.id === 'cupola')!; expect(seesIt([0, 6, -5.6], c, STATION)).toBe(false); expect(seesIt([0, -16, -5.6], c, STATION)).toBe(true); });
   it('the bag floats free, close to the first steps', () => { expect(gap(BAG, STATION).d).toBeGreaterThan(1.5); expect(far(BAG, HATCH)).toBeLessThan(32); expect(far(BAG, HATCH)).toBeGreaterThan(8); });
