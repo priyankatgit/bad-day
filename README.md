@@ -84,6 +84,10 @@ Where you live stays on your device. Nobody is told.
 
 <p align="center"><img src="docs/media/tour-cupola-wide.webp" width="100%" alt="Sunrise seen from inside the Cupola of the space station: the dark blue Earth behind seven windows, a line of orange light along its edge, and sunlight on the window frames"></p>
 
+**Let out some water.** Nothing pulls it down, so its own skin makes a ball of it. Touch it, and it wobbles as slowly as the real thing: five seconds from long to flat and back, worked out from its size and its skin. Look through it, and the whole room hangs upside down, because the light is truly bent on the way in and on the way out. Then drink it.
+
+<p align="center"><img src="docs/media/tour-station-water-wide.webp" width="100%" alt="A ball of water as large as a grapefruit floats in a warm lit room of the space station. In it the white laboratory behind hangs upside down. A brass bell on the wall"></p>
+
 <p align="center"><img src="docs/media/tour-station-lab-wide.webp" width="100%" alt="The laboratory of the space station: cupboards, screens, cables and strapped bags on all four walls, a round window in the floor, and a warm lit door at the far end"></p>
 
 | | |
@@ -136,7 +140,7 @@ Where you live stays on your device. Nobody is told.
 - **A ship you can walk into**, up its steps and through its rooms to the pilots' seats, on every world.
 - **Tonight's sky over your own town**, with a telescope, on a hill by the sea.
 - **A spacewalk** beside the station, on a line, with work to do and seven stories to find.
-- **The rooms of the station**, to float through by night, with a bell to ring, nine stories, and the great window at the end.
+- **The rooms of the station**, to float through by night, with a bell to ring, a ball of water to play with, ten stories, and the great window at the end.
 - **A compass, a round map and a bird's eye view** from your ship to the farthest galaxy, so you always know where you are and which way to turn.
 - **Nothing to win, nothing locked, and no way to die.** Let go of the controls and the autopilot flies.
 - **Drift**, with calm music, for when you only want to look and breathe.
@@ -149,7 +153,7 @@ Where you live stays on your device. Nobody is told.
 | Mouse or arrows | Steer | Keep to the ring | Look | Look | Look, wheel to come closer |
 | W A S D | W faster, S slower | | Walk | Float, towards where you look | |
 | Space | | Hold to hurry | Jump, hold for the jet | Up | Let the night pass |
-| E | Land, or go outside | | Board and take off | Catch the bag, roll out the wing, ring the bell | The telescope, then fly there |
+| E | Land, or go outside | | Board and take off | Catch the bag, roll out the wing, ring the bell, play with water | The telescope, then fly there |
 | M | Where to? | | Where to? | Where to? | Where to? |
 | B | Bird's eye view (then drag, wheel, and touch a place) | | | | |
 | V | Window seat | Window seat | See yourself | See yourself, or turn upside down inside | |

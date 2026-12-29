@@ -255,6 +255,8 @@ All numbers live in `src/tour/worlds.ts`. Checked on 28 December 2026.
 | The laboratory: racks on all four walls, a round window in the floor of 50.9 centimetres | nasa.gov/international-space-station/destiny-laboratory-module |
 | Beds: a cabin as small as a telephone booth, the bag tied to the wall, a fan for fresh air | asc-csa.gc.ca, Sleeping in space; esa.int, Sleeping in space |
 | Water: 98 percent is used again | nasa.gov/missions/station/iss-research/nasa-achieves-water-recovery-milestone-on-international-space-station |
+| Water becomes a ball, held by its skin, and shows what is behind it upside down | nsta.org, Why is a water sphere shaped in space; plus.nasa.gov, Surface tension; nasa.gov/image-article/astronaut-nicole-manns-image-refracts-through-sphere-of-water |
+| How slowly it wobbles: only size and skin count | Lord Rayleigh, 1879, On the capillary phenomena of jets |
 | Tortillas and no bread, because of the crumbs | asc-csa.gc.ca/eng/astronauts/living-in-space/eating-in-space.asp; airandspace.si.edu |
 | Flames are round where nothing rises | svs.gsfc.nasa.gov/31394, svs.gsfc.nasa.gov/11640 |
 | Lamps that turn warm before sleep, cool and bright to wake up | ntrs.nasa.gov/citations/20160005080 |

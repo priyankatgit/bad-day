@@ -32,7 +32,7 @@ All measures fit the hull that stands there already: the way through is a little
 
 Every room has its own light: amber where they sleep, neutral and dim in the laboratory, pink in the garden, warm at the table, and in the Cupola none but the Sun and the Earth.
 
-Closed doors lead on. Behind them the next versions are built: the room for sport, the airlock with the suits, a ball of water to play with.
+Closed doors lead on. Behind them the next versions are built: the room for sport, and the airlock with the suits.
 
 ## How it feels
 
@@ -64,7 +64,14 @@ Fans, always. A soft touch when a hand finds a rail. The bell, if you ring it. C
 - **What is near is drawn in the near half of the depth.** Otherwise the hull and the Earth shine through the gaps between two walls.
 - **Everything shows its good side.** A test looks at every round thing from where you can be, so that nothing is inside out.
 
+## The ball of water
+
+- **It behaves as the real one.** How fast it swings follows from its size and the skin that holds it, by the rule Lord Rayleigh found in 1879: about five seconds for a ball of 15 centimetres. Only the calming down is quicker than in truth, where it would take a quarter of an hour.
+- **It shows the real room.** The room is drawn once from the place of the ball, in all six directions, one side a picture. Each ray is bent where it goes in, crosses the ball, and is bent again where it comes out. With the bending switched off, the ball is invisible. That was the check.
+- **It is in nobody's way.** Your head pushes it before it, softly. It can't break and can't get lost.
+
 ## Order of work
 
 1. Rooms, floating, light, windows, stories, the shot in and out. (2.7)
-2. Things to do: the ball of water, sport, the suits, and through the airlock out into space. (2.8 and later)
+2. The ball of water. (2.8)
+3. Sport, the suits, and through the airlock out into space. (later)
