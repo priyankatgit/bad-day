@@ -150,9 +150,11 @@ The music is written to every second of it: our own theme, for church organ, str
 
 <p align="center"><img src="docs/media/tour-black-hole-wide.webp" width="100%" alt="The spacecraft in front of a black hole and its glowing disc, bent over the top by gravity"></p>
 
-**Everything in one place.** One button, "Where to?", opens every world and everything there is to do: the rooms of the station, a spacewalk, tonight's sky, the life of a star, the view from above, the launch once more, the film. Choose, and the ship takes you there and does it. You never have to go back to the start.
+**Everything in one place.** One button opens every world and everything there is to do: the rooms of the station, a spacewalk, tonight's sky, the life of a star, a hammer and a feather, the view from above, the launch, the film. It is on the first page, so you can begin with any of it, and it stays with you at every moment, also during the launch, on the way down and in the wormhole. Choose, and the ship takes you there and does it. You never have to go back to the start.
 
 <p align="center"><img src="docs/media/tour-menu-wide.webp" width="100%" alt="The menu, Where to: the Sun and the planets in a row over a dimmed view of space, with the names of the other lists above"></p>
+
+<p align="center"><img src="docs/media/tour-menu-start.webp" width="100%" alt="The menu opened on the first page, in front of the waiting rocket: the launch, inside the station, a spacewalk, tonight's sky, the life of a star, hammer and feather, bird's eye, lean back, drift and settings, each with a small drawing"></p>
 
 **Drift.** Nothing to do and nowhere to be. All writing fades away, and the worlds pass slowly while each picture melts into the next. A soft ring of light grows and shrinks at the pace of a slow breath, and the music breathes with it. One touch, and you are flying again.
 
@@ -184,7 +186,7 @@ The music is written to every second of it: our own theme, for church organ, str
 | W A S D | W faster, S slower | | Walk | Float, towards where you look | |
 | Space | | Hold to hurry | Jump, hold for the jet | Up | Let the night pass |
 | E | Land, or go outside | | Board and take off | Catch the bag, roll out the wing, ring the bell, play with water | The telescope, then fly there |
-| M | Where to? | | Where to? | Where to? | Where to? |
+| M | Menu | Menu | Menu | Menu | Menu |
 | B | Bird's eye view (then drag, wheel, and touch a place) | | | | |
 | V | Window seat | Window seat | See yourself | See yourself, or turn upside down inside | |
 | F | | | Drop a hammer and a feather | | |

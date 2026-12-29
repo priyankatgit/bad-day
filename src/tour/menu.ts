@@ -8,7 +8,8 @@ export interface Here { stage: string; place: PlaceId | null; act: string; also:
 
 /** Everything there is to do, from wherever you are. Nobody has to leave to find it. What you are doing already is left out. */
 export function offers(h: Here): Offer[] {
-  const at = h.place ? `${PLACE[h.place].name}, here and now` : 'Here and now', out = h.stage === 'outside', hill = h.stage === 'tonight', list: (Offer | false)[] = [
+  const pad = h.stage === 'pad', start: Offer = { id: 'launch', name: 'The launch', where: pad ? 'From the ground into space' : 'Once more, from the ground into space', go: pad ? 'Launch' : 'To the rocket' }, at = h.place ? `${PLACE[h.place].name}, here and now` : 'Here and now', out = h.stage === 'outside', hill = h.stage === 'tonight', list: (Offer | false)[] = [
+    pad && start,
     /* Flying somewhere is what the places are for. */ !!h.act && !/^(Go |Fly to|Fly round|Leap|Set course|Turn )/.test(h.act) && { id: 'act', name: h.act, where: at, go: 'Do it' },
     !!h.also && !/^(Tonight|Live |Drop |Once )/.test(h.also) && { id: 'also', name: h.also, where: at, go: 'Do it' },
     h.home && { id: 'home', name: 'Where is home', where: 'Find the Earth in this sky', go: 'Show me' },
@@ -20,8 +21,8 @@ export function offers(h: Here): Offer[] {
     h.stage !== 'hole' && h.stage !== 'pillars' && h.stage !== 'dive' && (h.high ? { id: 'above', name: 'Back to the ship', where: 'Down from the map', go: 'Go down' } : { id: 'above', name: 'Bird’s eye', where: 'All the worlds from high above', go: 'Go up' }),
     h.leaning ? { id: 'lean', name: 'Fly yourself', where: 'Take the stick again', go: 'I fly' } : { id: 'lean', name: 'Lean back', where: 'The ship flies the whole tour for you', go: 'Lean back' },
     !h.still && { id: 'drift', name: 'Drift', where: 'Slowly past the worlds, with calm music', go: 'Let go' },
-    !hill && h.stage !== 'star' && !h.high && !h.indoors && { id: 'view', name: out || h.stage === 'visit' ? 'See yourself' : 'Window seat', where: out || h.stage === 'visit' ? 'Through your own eyes, or from outside' : 'From inside the ship, or from outside', go: 'Change it' },
-    { id: 'launch', name: 'The launch', where: 'Once more, from the ground into space', go: 'To the rocket' },
+    !pad && !hill && h.stage !== 'star' && !h.high && !h.indoors && { id: 'view', name: out || h.stage === 'visit' ? 'See yourself' : 'Window seat', where: out || h.stage === 'visit' ? 'Through your own eyes, or from outside' : 'From inside the ship, or from outside', go: 'Change it' },
+    !pad && start,
     h.film && { id: 'film', name: 'The film', where: 'From the Earth to a black hole, in one take', go: 'Watch it' },
     { id: 'settings', name: 'Settings', where: 'Sound, music and the picture', go: 'Open' },
   ]; return list.filter((o): o is Offer => !!o);
@@ -29,7 +30,7 @@ export function offers(h: Here): Offer[] {
 
 /** What can be done at a place, for the second button beside its name. Empty: nothing, or you are doing it. */
 export function deedAt(id: PlaceId, stage: string, here: PlaceId | null): string {
-  if (id === here && (stage === 'visit' || stage === 'outside')) return ''; const p = PLACE[id];
+  if (id === here && (stage === 'visit' || stage === 'outside' || stage === 'dive')) return ''; const p = PLACE[id];
   return id === 'station' ? 'Go outside' : id === 'hole' ? 'Fall in' : p.kind === 'star' ? 'Fly through it' : p.world ? 'Land there' : '';
 }
 

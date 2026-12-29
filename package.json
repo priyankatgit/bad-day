@@ -1,8 +1,8 @@
 {
   "name": "the-whole-universe",
   "private": true,
-  "version": "2.11.1",
-  "news": "Drop a hammer and a feather on any world",
+  "version": "2.12.0",
+  "news": "The whole menu opens right from the start, and at any moment on the way",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5173 --strictPort",

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ART, createErrand, deedAt, offers, type Here } from '../src/tour/menu';
+import { front } from '../src/tour/front';
 import { clean, PLACES } from '../src/tour/map';
+import { readFileSync } from 'node:fs';
 
 const here = (x: Partial<Here> = {}): Here => ({ stage: 'space', act: '', also: '', leaning: false, high: false, film: true, home: false, place: null, ...x }), ids = (x: Partial<Here> = {}) => offers(here(x)).map(o => o.id);
 describe('everything is in the menu', () => {
@@ -13,6 +15,8 @@ describe('everything is in the menu', () => {
     const hole = ids({ stage: 'hole', act: 'Fall in' }); expect(hole[0]).toBe('act'); expect(hole).toContain('walk'); expect(hole).not.toContain('above');
     const star = ids({ stage: 'star', act: 'Let it fall', also: 'More gas' }); expect(star).not.toContain('life'); expect(star).not.toContain('view'); expect(star.slice(0, 2)).toEqual(['act', 'also']); for (const x of ['walk', 'above', 'lean', 'launch']) expect(star, x).toContain(x); expect(ids({ stage: 'pillars', also: 'Live the life of a star' })).not.toContain('also');
   });
+  it('opens on the first page too, with the launch first and nothing that needs a flight already begun', () => { const pad = ids({ stage: 'pad' }); expect(pad[0]).toBe('launch'); expect(pad.filter(x => x === 'launch')).toHaveLength(1); expect(pad).not.toContain('view'); expect(pad).not.toContain('act'); for (const x of ['inside', 'walk', 'tonight', 'life', 'drop', 'above', 'lean', 'drift', 'film', 'settings']) expect(pad, x).toContain(x); expect(offers(here({ stage: 'pad' }))[0].where).not.toMatch(/once more/i); expect(front(true)).toContain('data-to="all"'); expect(front(false)).toContain('See everything'); });
+  it('is there at every moment, also on the way: no part of the journey takes its button or the pause away', () => { const css = readFileSync('src/tour/tour.css', 'utf8'), gone = css.replace(/\/\*[\s\S]*?\*\//g, '').split('}').filter(r => /display:\s*none/.test(r) && /data-kit/.test(r)); expect(gone.length).toBeGreaterThan(0); for (const r of gone) expect(r).not.toMatch(/\.(map|pause)\b/); });
   it('says nothing twice', () => { expect(ids({ act: 'Go outside' })).not.toContain('act'); expect(ids({ act: 'Land on Earth', also: 'Tonight’s sky' })).toEqual(['act', 'inside', 'walk', 'tonight', 'life', 'drop', 'above', 'lean', 'drift', 'view', 'launch', 'film', 'settings']); });
   it('leaves flying somewhere to the places themselves', () => { for (const act of ['Fly round it', 'Fly to Mars', 'Leap to TRAPPIST-1e', 'Set course for Amber', 'Go through the wormhole', 'Go in', 'Turn upside down', 'Turn back up']) expect(ids({ act }), act).not.toContain('act'); expect(ids({ act: 'Fly through its fire' })).toContain('act'); });
   it('drops the hammer and the feather where you stand, or takes you to the Moon for it', () => { const at = (x: Partial<Here>) => offers(here(x)).find(o => o.id === 'drop')!; expect(at({ stage: 'visit', place: 'mars' }).where).toMatch(/here/); expect(at({}).where).toMatch(/Moon/); expect(at({ stage: 'outside', indoors: true }).where).toMatch(/Moon/); for (const also of ['Drop hammer and feather', 'Once more, slowly', 'Once more']) { const l = ids({ stage: 'visit', act: 'Take off', also }); expect(l, also).not.toContain('also'); expect(l.filter(x => x === 'drop').length).toBe(1); } });
@@ -25,7 +29,7 @@ describe('everything is in the menu', () => {
 });
 describe('a second button at every place', () => {
   it('says what can be done there', () => { expect(deedAt('station', 'space', 'earth')).toBe('Go outside'); expect(deedAt('mars', 'space', 'earth')).toBe('Land there'); expect(deedAt('sun', 'space', null)).toBe('Fly through it'); expect(deedAt('hole', 'space', null)).toBe('Fall in'); for (const id of ['webb', 'belt', 'comet', 'voyager', 'pillars', 'wormhole'] as const) expect(deedAt(id, 'space', null), id).toBe(''); for (const p of PLACES) if (p.world) expect(deedAt(p.id, 'space', p.id), p.id).toBe('Land there'); });
-  it('does not offer what you are doing', () => { expect(deedAt('moon', 'visit', 'moon')).toBe(''); expect(deedAt('mars', 'visit', 'moon')).toBe('Land there'); expect(deedAt('station', 'outside', 'station')).toBe(''); expect(deedAt('hole', 'hole', 'hole')).toBe('Fall in'); });
+  it('does not offer what you are doing', () => { expect(deedAt('moon', 'visit', 'moon')).toBe(''); expect(deedAt('moon', 'dive', 'moon')).toBe(''); expect(deedAt('mars', 'dive', 'moon')).toBe('Land there'); expect(deedAt('mars', 'visit', 'moon')).toBe('Land there'); expect(deedAt('station', 'outside', 'station')).toBe(''); expect(deedAt('hole', 'hole', 'hole')).toBe('Fall in'); });
 });
 describe('an errand: go there, and do it', () => {
   const at = (place: string | null, act: string, off = false) => ({ off, place: place as never, act });
