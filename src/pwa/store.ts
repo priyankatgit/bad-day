@@ -1,5 +1,5 @@
 /** Every file of one version of the game, as the build wrote it down. */
-export interface Release { version: string; files: { url: string; size: number; hash: string }[] }
+export interface Release { version: string; /** In a few words: what is new. */ news?: string; files: { url: string; size: number; hash: string }[] }
 export interface World { base: string; caches: CacheStorage; get: typeof fetch; wait(ms: number): Promise<void> }
 
 export const PREFIX = 'bad-day-files-';
@@ -14,7 +14,7 @@ export const fingerprint = async (b: ArrayBuffer): Promise<string> => [...new Ui
 export function looksLike(v: unknown): Release | null {
   const r = v as Partial<Release> | null; if (!r || typeof r !== 'object' || typeof r.version !== 'string' || !r.version || !Array.isArray(r.files) || !r.files.length) return null;
   const files = r.files.map(f => ({ url: f?.url, size: f?.size, hash: f?.hash }));
-  return files.every(f => typeof f.url === 'string' && typeof f.hash === 'string' && Number.isFinite(f.size) && /^(\.\/|[\w-][\w./-]*)$/.test(f.url) && !f.url.includes('..')) ? { version: r.version, files } : null;
+  return files.every(f => typeof f.url === 'string' && typeof f.hash === 'string' && Number.isFinite(f.size) && /^(\.\/|[\w-][\w./-]*)$/.test(f.url) && !f.url.includes('..')) ? { version: r.version, files, ...(typeof r.news === 'string' && r.news.trim() ? { news: r.news.replace(/\s+/g, ' ').trim().slice(0, 90) } : {}) } : null;
 }
 
 const noteKey = (w: World) => fileKey(w.base, 'active-version');

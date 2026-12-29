@@ -1,7 +1,8 @@
 {
   "name": "the-whole-universe",
   "private": true,
-  "version": "2.4.0",
+  "version": "2.5.0",
+  "news": "New versions now arrive with one touch",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5173 --strictPort",

@@ -1,0 +1,17 @@
+/* The window that says something newer is here: dark glass with a sunrise along its upper edge. */
+#fresh, [role=dialog].gone { position: fixed; inset: 0; z-index: 30; display: grid; place-items: end center; padding: 20px max(20px, env(safe-area-inset-right)) max(7vh, 24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); background: linear-gradient(transparent 20%, #01030acc); font-family: "Bahnschrift", "DIN Alternate", "Avenir Next", "Helvetica Neue", Arial, sans-serif; color: #fff; animation: fresh-in .5s both; }
+#fresh > div, [role=dialog].gone > div { position: relative; box-sizing: border-box; width: min(460px, 100%); padding: 26px 28px 20px; border-radius: 22px; background: linear-gradient(#0b1220fa, #04070f); box-shadow: 0 24px 80px #000c, inset 0 0 0 1px #ffffff1f; text-align: center; overflow: hidden; animation: fresh-up .7s cubic-bezier(.2, .8, .2, 1) both; }
+#fresh > div::before, [role=dialog].gone > div::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 90px; background: radial-gradient(50% 2px at 50% 0, #fff, #ffd9a0 40%, transparent), radial-gradient(46% 100% at 50% 0, #ffb46a4d, #4a8cff1f 60%, transparent); pointer-events: none; }
+#fresh h2, [role=dialog].gone h2 { position: relative; margin: 0; font-size: clamp(22px, 5.6vw, 28px); font-weight: 400; letter-spacing: .02em; line-height: 1.2; }
+#fresh p, [role=dialog].gone p { position: relative; margin: 8px 0 0; font-size: 17px; line-height: 1.4; opacity: .86; text-wrap: balance; }
+#fresh nav, [role=dialog].gone nav { position: relative; display: flex; gap: 12px; margin: 22px 0 14px; }
+#fresh button, [role=dialog].gone button { flex: 1; min-height: 50px; padding: 0 18px; border: 0; border-radius: 30px; font-family: inherit; font-weight: 600; font-size: 18px; line-height: 1; color: #fff; background: #ffffff1c; cursor: pointer; touch-action: manipulation; }
+#fresh .yes, [role=dialog].gone .yes { flex: 1.5; background: #ffcf8a; color: #1a0f02; }
+#fresh button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; } #fresh button:active { transform: scale(.97); }
+#fresh small, [role=dialog].gone small { display: block; font-size: 14px; opacity: .6; }
+[role=dialog].gone { opacity: 0; transition: opacity .4s; pointer-events: none; }
+@keyframes fresh-in { from { opacity: 0; } } @keyframes fresh-up { from { transform: translateY(40px); } }
+/* What the first screen says under the Sun gives way to it. */
+#load :is(p, .mag, .by, .help) { transition: opacity .3s; } body:has(#fresh) #load :is(p, .mag, .by, .help) { opacity: 0; }
+@media (max-height: 460px) { #fresh { padding-bottom: 14px; } #fresh > div, [role=dialog].gone > div { padding: 13px 24px 11px; } #fresh h2, [role=dialog].gone h2 { font-size: 22px; } #fresh p, [role=dialog].gone p { margin-top: 3px; font-size: 16px; } #fresh nav, [role=dialog].gone nav { margin: 11px 0 8px; } #fresh button, [role=dialog].gone button { min-height: 44px; } #fresh small, [role=dialog].gone small { font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) { #fresh, #fresh > div { animation: none; } }

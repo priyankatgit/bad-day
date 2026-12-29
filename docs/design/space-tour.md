@@ -108,6 +108,16 @@ The owner, 28 December 2026: the whole tour should be next level on a phone. So 
 - Files may be fetched ahead of time. The game already stores every file of a new version when it starts, so the whole tour works offline. Worlds are prepared before you reach them: the next one is made while you look out of the window.
 - Sideways is the main way to hold it. Upright works too: the lens steps back so the whole ship fits, and nothing on screen covers anything else.
 
+## Always the newest
+
+The owner, 29 December 2026: when there is a new version, a nice window with "Update app" and "Close", right after the first screen.
+
+- **Asked while the Sun comes up** (`src/pwa/boot.ts`). The question goes out with the first line of the page. If something newer exists, the window opens over the sunrise, before the rocket is built: the buttons answer at once, and nobody waits for a rocket that is thrown away. The start waits at most 1.1 seconds for the answer, and without internet not at all.
+- **Only what has changed is loaded**, and the window says how much that is. A dropped signal keeps what has arrived.
+- **"Close" is a real answer.** The tour starts as it is, the new version comes in quietly, and is used from the next start. Nobody is asked twice about the same one.
+- **An answer that comes late** is kept for a moment where nothing is interrupted: the front page, or the pause.
+- **What is new, in a few words,** stands as `news` in `package.json`. It has to be written anew for every version.
+
 ## Light speed
 
 The owner, 28 December 2026: "it doesn't seem anything, it looks more static. Create that aura." What was only stars running past is now a sequence with a wall in the middle:

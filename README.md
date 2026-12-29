@@ -155,7 +155,7 @@ Open [the-whole-universe.pages.dev](https://the-whole-universe.pages.dev), or [p
 
 Then open it once from its new icon while you still have internet. From there on it needs none.
 
-It works upright and sideways. New versions arrive by themselves while you fly.
+It works upright and sideways. When there is a new version, a small window tells you at the start what is new. "Update app" loads only what has changed and starts again. "Close" lets you fly on, and the new version is there the next time.
 
 ## Run the code yourself
 

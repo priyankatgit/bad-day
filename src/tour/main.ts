@@ -4,6 +4,7 @@ import { fitPaint, left } from '../cinema/bake';
 import { clampDt } from '../loop';
 import { createSteadyPost, density } from '../render/steady';
 import { chipOf, createSharp } from '../render/sharp';
+import { askFresh } from '../pwa/fresh';
 import { phone } from '../pwa/phone';
 import { ear, hearing } from '../audio/ear';
 import { loadSettings, saveSettings, type Settings } from '../ui/settings';
@@ -103,8 +104,10 @@ function start(): void {
     // The bang of a parting rocket goes through the hand too.
     if (thumbs && settings.shake && s.heard.bolt > 0.3 && boltWas <= 0.3 && s.stage === 'launch') navigator.vibrate?.(60); boltWas = s.heard.bolt;
   }
+  /** Something newer has arrived meanwhile. It is offered where nothing is interrupted: on the front page, or when the tour is paused. */
+  const fresh = () => { if (!phone.state.ask || premiere.on || !(mode === 'paused' || (mode === 'title' && ready))) return; phone.set({ ask: false }); void askFresh(document.body, { version: phone.state.next, news: phone.state.news }).then(a => { if (a === 'update') phone.restart(); }); };
   let last = performance.now(), peek = 0; const times: number[] = [];
-  let place = ''; const loop = (now: number) => { requestAnimationFrame(loop); const ms = now - last; last = now; if (manual) return; if (ms < 200 && mode !== 'paused') { times.push(ms); if (times.length > 1200) times.shift(); if (journey.stage !== place) { place = journey.stage; sharp.hope(); } if (settled && !premiere.on && sharp.frame(ms)) resize(); } sound.film(premiere.time()); if (journey.busy && mode === 'title') kit.bodies.paint(); else if (journey.busy && journey.stage !== 'launch') kit.bodies.paint(); const seen = !premiere.covers || peek > 0; frame(ms / 1000, undefined, seen); if (seen && peek > 0) { peek--; kit.bodies.turn.given(); } };
+  let place = ''; const loop = (now: number) => { requestAnimationFrame(loop); const ms = now - last; last = now; if (manual) return; fresh(); if (ms < 200 && mode !== 'paused') { times.push(ms); if (times.length > 1200) times.shift(); if (journey.stage !== place) { place = journey.stage; sharp.hope(); } if (settled && !premiere.on && sharp.frame(ms)) resize(); } sound.film(premiere.time()); if (journey.busy && mode === 'title') kit.bodies.paint(); else if (journey.busy && journey.stage !== 'launch') kit.bodies.paint(); const seen = !premiere.covers || peek > 0; frame(ms / 1000, undefined, seen); if (seen && peek > 0) { peek--; kit.bodies.turn.given(); } };
   requestAnimationFrame(loop);
   // While you read, the planets are painted and everything is shown to the graphics chip once.
   void (async () => {
