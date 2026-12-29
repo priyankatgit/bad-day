@@ -1,3 +1,5 @@
+import { band } from '../audio/band';
+import { ear } from '../audio/ear';
 import { hall, type Voice } from '../audio/orchestra';
 import { softly } from '../audio/sounds';
 import type { Settings } from '../ui/settings';
@@ -17,7 +19,7 @@ const clamp = (v: number) => Math.min(1, Math.max(0, v));
 /** Everything you hear on the tour, made here. Out in space only what the hull carries reaches you. */
 export function createSound(settings: Settings) {
   let ac: AudioContext | null = null; const notes = new Map<string, { buffer: AudioBuffer; pitch: number; loop: [number, number] | null }>(), pitches = new Map<Voice, number[]>();
-  const w = typeof Worker === 'undefined' ? null : new Worker(new URL('../audio/orchestra.worker.ts', import.meta.url), { type: 'module' }); if (w) w.onmessage = (e: MessageEvent<{ voice: Voice; pitch: number; rate: number; left: Float32Array<ArrayBuffer>; right: Float32Array<ArrayBuffer>; loop: [number, number] | null }>) => { const m = e.data, b = new AudioBuffer({ length: m.left.length, sampleRate: m.rate, numberOfChannels: 2 }); b.copyToChannel(m.left, 0); b.copyToChannel(m.right, 1); notes.set(m.voice + m.pitch, { buffer: b, pitch: m.pitch, loop: m.loop && [m.loop[0] / m.rate, m.loop[1] / m.rate] }); pitches.set(m.voice, [...(pitches.get(m.voice) ?? []), m.pitch]); };
+  band.play(m => { const b = new AudioBuffer({ length: m.left.length, sampleRate: m.rate, numberOfChannels: 2 }); b.copyToChannel(m.left as Float32Array<ArrayBuffer>, 0); b.copyToChannel(m.right as Float32Array<ArrayBuffer>, 1); notes.set(m.voice + m.pitch, { buffer: b, pitch: m.pitch, loop: m.loop && [m.loop[0] / m.rate, m.loop[1] / m.rate] }); pitches.set(m.voice, [...(pitches.get(m.voice) ?? []), m.pitch]); });
   const theme = createTheme(); let g: ReturnType<typeof build> | null = null, nextBar = 0, quietFor = 0, last = { bolt: 0, boom: 0, broke: 0, door: 0, step: 0, stage: '', phase: '' }, windAt = 0, surfAt = 0, boilAt = 0, breaths = 0, breathAt = 0, airWas = 0, bumpAt = 0, groanAt = 0, groaned = false, heat = 0, lastAt = 0;
   function build(c: AudioContext) {
     const gain = (v: number, to?: AudioNode) => { const n = c.createGain(); n.gain.value = v; if (to) n.connect(to); return n; }, filter = (type: BiquadFilterType, f: number, q: number, to: AudioNode) => { const n = c.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; };
@@ -40,8 +42,9 @@ export function createSound(settings: Settings) {
   const thud = (peak: number, hz: number, len: number, at = 0) => { const c = ac!, t = c.currentTime + at, o = c.createOscillator(), v = c.createGain(); o.frequency.setValueAtTime(hz * 2.1, t); o.frequency.exponentialRampToValueAtTime(hz, t + len * 0.4); v.gain.setValueAtTime(0.0001, t); v.gain.linearRampToValueAtTime(peak, t + 0.008); v.gain.exponentialRampToValueAtTime(0.0002, t + len); o.connect(v); v.connect(g!.body); o.start(t); o.stop(t + len + 0.02); o.onended = () => v.disconnect(); };
   /** The film's own way to your ears, so that all of it can fade at once, also what is written far ahead. */ let screen: { dry: GainNode; send: GainNode; far: GainNode; low: GainNode; next: number; past: Set<number> } | null = null;
   return {
-    /** Only a touch or a click may start sound. */
-    unlock() { if (!ac) { ac = new AudioContext(); g = build(ac); const talk = (navigator as { audioSession?: { type: string } }).audioSession; if (talk) talk.type = 'playback'; } void ac.resume(); }, get context() { return ac; }, get graph() { return g; }, get voices() { return pitches.size; },
+    /** Asks for sound. Some browsers give it at once, the others from the first touch on. */
+    unlock() { const c = ear.open(); if (!ac) { ac = c; g = build(c); } }, get context() { return ac; }, get graph() { return g; }, get voices() { return pitches.size; },
+    /** As loud as the settings say, at once. */ loud() { if (g) to(g.master.gain, settings.volume, 0.08); },
     hold(on: boolean) { if (!ac || !g) return; to(g.master.gain, on ? 0 : settings.volume, 0.15); if (on) setTimeout(() => { if (on && ac && g && g.master.gain.value < 0.02) void ac.suspend(); }, 900); else void ac.resume(); },
     /** The music of the film, at this moment of it. The page may stand still for many seconds while the rocket is built, so it is written far ahead. null: it is over. */
     film(t: number | null) {

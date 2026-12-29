@@ -13,3 +13,16 @@ describe('the cloth of the suit', () => {
 });
 import { EMBLEM } from '../src/tour/patch';
 describe('the patch', () => { it('is one word that can be changed: the emblem, the flag or our own badge', () => { expect(['isro', 'flag', 'badge']).toContain(EMBLEM); }); });
+import { upright } from '../src/tour/suit';
+describe('standing on the ground', () => {
+  it('is upright whatever way you floated before, and faces where you look', () => {
+    const o = new THREE.Object3D(), up = new THREE.Vector3(), front = new THREE.Vector3(); for (const [x, y, z, w] of [[0, 0, 0, 1], [0.7, 0.1, -0.4, 0.3], [-0.2, 0.9, 0.3, -0.1], [1, 0, 0, 0]]) for (const yaw of [0, 1.3, -2.8]) {
+      o.quaternion.set(x, y, z, w).normalize(); upright(o, yaw); up.set(0, 1, 0).applyQuaternion(o.quaternion); expect(up.y).toBeCloseTo(1, 6); front.set(0, 0, -1).applyQuaternion(o.quaternion); expect(front.x).toBeCloseTo(Math.sin(yaw), 6); expect(front.z).toBeCloseTo(-Math.cos(yaw), 6);
+    }
+  });
+});
+import { follows } from '../src/tour/visit';
+describe('what the steady picture goes along with on a world', () => {
+  it('is the astronaut whenever you see them, on the way out and back in too', () => { for (const p of ['out', 'walk', 'in'] as const) expect(follows(p, true)).toBe('suit'); });
+  it('is the ship while it flies and before the door opens, and nothing while you only look', () => { for (const p of ['fall', 'lift', 'gone', 'out', 'in'] as const) expect(follows(p, false)).toBe('ship'); expect(follows('fall', true)).toBe('ship'); expect(follows('walk', false)).toBeNull(); });
+});

@@ -1,4 +1,4 @@
-import { createSharp } from '../render/sharp';
+import { chipOf, createSharp, filmSize } from '../render/sharp';
 import { projector, type Say } from './film';
 import { createReel } from './reel';
 
@@ -11,10 +11,10 @@ const tell = (say: Told['say'], t: number) => self.postMessage({ say, t, at: per
 function open(s: Start): void {
   let reel: ReturnType<typeof createReel> = null; const words: Word[] = []; self.onmessage = (e: MessageEvent<Word>) => { words.push(e.data); };
   try { reel = createReel(s.canvas, { small: s.small, weak: false }); } catch (e) { console.warn(e); } if (!reel) { tell('no', 0); self.close(); return; } tell('made', 0); const r = reel, gl = r.gl;
-  let w = s.w, h = s.h, dots = s.dots, last = performance.now(), told = 0, awful = 0, warm = 0; const run = projector({ wait: s.wait, seen: s.seen }), chip = gl.getExtension('WEBGL_debug_renderer_info'), weak = s.small || /intel|swiftshader|basic render/i.test(String(gl.getParameter(chip ? chip.UNMASKED_RENDERER_WEBGL : gl.RENDERER))), /* A small picture is drawn whole. */ fair = () => Math.min(1, Math.max(weak ? 0.66 : 0.8, Math.sqrt(6e5 / (w * h)))); /* While the rocket is built, what makes it slow is not the film. */ let sharp = createSharp(fair(), fair() * 0.8); const fit = () => r.resize(w, h, sharp.scale, dots); fit();
+  let last = performance.now(), told = 0, awful = 0, warm = 0; const run = projector({ wait: s.wait, seen: s.seen }), chip = gl.getExtension('WEBGL_debug_renderer_info'), kind = chipOf(String(gl.getParameter(chip ? chip.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), s.small), cut = (s: { w: number; h: number; dots: number }) => filmSize(s.w, s.h, s.dots, kind); let { w, h, dots } = cut(s); const /* A small picture is drawn whole. */ fair = () => Math.min(1, Math.max({ phone: 0.66, weak: 0.66, strong: 0.8, card: 1 }[kind], Math.sqrt(6e5 / (w * h)))); /* While the rocket is built, what makes it slow is not the film. */ let sharp = createSharp(fair(), fair() * 0.8); const fit = () => r.resize(w, h, sharp.scale, dots); fit();
   const end = () => { gl.getExtension('WEBGL_lose_context')?.loseContext(); self.close(); };
   const loop = (now: number) => {
-    const ms = now - last; last = now; for (const x of words.splice(0)) { if (x === 'ready') { run.ready(); sharp = createSharp(fair(), fair() * 0.6); fit(); } else if (x === 'skip') run.skip(); else { w = x.w; h = x.h; dots = x.dots; sharp = createSharp(fair(), fair() * 0.6); fit(); } }
+    const ms = now - last; last = now; for (const x of words.splice(0)) { if (x === 'ready') { run.ready(); sharp = createSharp(fair(), fair() * 0.6); fit(); } else if (x === 'skip') run.skip(); else { ({ w, h, dots } = cut(x)); sharp = createSharp(fair(), fair() * 0.6); fit(); } }
     if (gl.isContextLost()) { tell('no', 0); self.close(); return; }
     try {
       const can = r.ready(), p = run.step(ms / 1000, can && warm > 3); if (p.say) tell(p.say, p.t); if (p.say === 'gone') { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); setTimeout(end, 60); return; }

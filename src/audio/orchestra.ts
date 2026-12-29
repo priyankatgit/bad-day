@@ -3,6 +3,8 @@ export type Voice = 'flute' | 'full' | 'pedal' | 'strings' | 'choir' | 'piano';
 export interface Take { rate: number; left: Float32Array; right: Float32Array; loop: [number, number] | null }
 const steps = (from: number, to: number, by: number) => { const l: number[] = []; for (let n = from; n <= to; n += by) l.push(n); return l; };
 /** The notes each instrument is recorded at. Others are the nearest one, moved a little. */
+/** What is made first. The film of the space tour begins with the pedal, the flute and the strings. */
+export const ORDER: Record<'city' | 'space', Voice[]> = { city: ['piano', 'strings', 'flute', 'choir', 'pedal', 'full'], space: ['pedal', 'flute', 'strings', 'choir', 'full', 'piano'] };
 export const ZONES: Record<Voice, number[]> = { flute: steps(48, 96, 4), full: steps(40, 88, 4), pedal: steps(16, 48, 4), strings: steps(28, 92, 4), choir: steps(45, 85, 4), piano: steps(28, 92, 4) };
 
 const TAU = Math.PI * 2, hz = (n: number) => 440 * 2 ** ((n - 69) / 12), smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));

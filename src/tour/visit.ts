@@ -16,7 +16,7 @@ import { createGait, type Pose as Stand } from './gait';
 import { createGaze } from './gaze';
 import { NOSE } from './liftoff';
 import type { Ship } from './ship';
-import { createPrints, type Suit } from './suit';
+import { createPrints, upright, type Suit } from './suit';
 import { shudder, sway, type Tremor } from './tremor';
 import { createWalk, goRound } from './walk';
 import type { World } from './worlds';
@@ -27,6 +27,8 @@ export interface Kit { ship: Ship; suit: Suit; bodies: Bodies; small: boolean; s
 /** What the ears need to know. All 0 to 1, but press. */
 export interface Heard { engine: number; heat: number; air: number; wind: number; rough: number; inside: number; step: number; stepHard: number; /** 1: your boots are on steel. */ metal: number; jet: number; bolt: number; door: number; press: number; /** How far down in a giant planet, 0 to 1. */ deep: number; /** A story opens. */ found: number; /** How much the grass sings at night. */ night?: number }
 export type Phase = 'fall' | 'out' | 'walk' | 'in' | 'lift' | 'gone';
+/** What the steady picture goes along with: the ship while it flies, and whoever walks as soon as you see them. Everything else stands still. */
+export const follows = (phase: Phase, seen: boolean): 'suit' | 'ship' | null => phase === 'fall' || phase === 'lift' || phase === 'gone' ? 'ship' : seen ? 'suit' : phase === 'walk' ? null : 'ship';
 const S = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180;
 interface Shot { eye: THREE.Vector3; to: THREE.Vector3; up: THREE.Vector3; fov: number }
 
@@ -55,14 +57,14 @@ export function createVisit(r: THREE.WebGLRenderer, post: Post, kit: Kit, w: Wor
     at.prints.x = prints.home.x; at.prints.z = prints.home.z; at.prints.y = w.ground ? 0 : -1e6;
   };
   /** Puts the legs under the body: leaning into the way up, ducking under the door. */
-  const body = (dt: number) => { const me = legs.me, fx = Math.sin(me.yaw) * 0.4, fz = -Math.cos(me.yaw) * 0.4, on = aboard.inside(me.x, me.z, me.y) || aboard.climbing(me.x, me.z, me.y), up = me.ground ? Math.max(-0.8, Math.min(0.8, (aboard.floor(me.x + fx, me.z + fz, me.y) - aboard.floor(me.x - fx, me.z - fz, me.y)) / 0.8)) : 0, low = on ? duck(me.x, me.z) : 0; slope += (up - slope) * Math.min(1, dt * 5); stoop += (low - stoop) * Math.min(1, dt * 6); suit.root.rotation.y = -me.yaw; suit.pose(me, w.g, dt, age, stand ?? undefined, slope, stoop); };
+  const body = (dt: number) => { const me = legs.me, fx = Math.sin(me.yaw) * 0.4, fz = -Math.cos(me.yaw) * 0.4, on = aboard.inside(me.x, me.z, me.y) || aboard.climbing(me.x, me.z, me.y), up = me.ground ? Math.max(-0.8, Math.min(0.8, (aboard.floor(me.x + fx, me.z + fz, me.y) - aboard.floor(me.x - fx, me.z - fz, me.y)) / 0.8)) : 0, low = on ? duck(me.x, me.z) : 0; slope += (up - slope) * Math.min(1, dt * 5); stoop += (low - stoop) * Math.min(1, dt * 6); upright(suit.root, me.yaw); suit.pose(me, w.g, dt, age, stand ?? undefined, slope, stoop); };
   /** Walks to a place by itself. Gives how far it still is. */
   const stroll = (dt: number, x: number, z: number, run = false): number => { const me = legs.me, dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz), to = Math.atan2(dx, -dz), off = Math.atan2(Math.sin(to - me.yaw), Math.cos(to - me.yaw)), go1 = d < 0.05 ? 0 : Math.min(1, 0.35 + d) * S(2.2, 0.7, Math.abs(off)), s = Math.sin(me.yaw), c = Math.cos(me.yaw); if (d > 0.15) me.yaw += off * Math.min(1, dt * 3.4); me.pitch += (-0.04 - me.pitch) * Math.min(1, dt * 2); tread(dt, { x: ((dx * c + dz * s) / Math.max(0.05, d)) * go1, z: ((dz * c - dx * s) / Math.max(0.05, d)) * go1, run, jump: false }); return Math.hypot(x - me.x, z - me.z); };
   let slope = 0, stoop = 0, hung = false;
   let come = 0, dip = 0, tied = 0, worn = 0, arch: number | null = null, cover: Cover | null = null; const COME = 5.2;
   const api = {
     /** The globe from free flight, until the ground below is near enough. way: how the ship stood there. */ wear(b: Lent | null, way: Way) { cover?.off(); const turn = turnOf(way, NOSE), n = POLE[w.id]; cover = b ? createCover(b, land.scene, turn, w.radius * 1000) : null; if (n) arch = land.sky.axis(V(...n).applyQuaternion(turn)); }, unwear() { cover?.off(); cover = null; if (land.ground) land.ground.group.visible = true; },
-    land, world: w, read, heard, ship, board, unboard, /** How the ship stood in the picture before this one. */ glide: (from: Pose) => carry.start(from), pose: (): Pose => poseOf(land.cam, ship.root, q.setFromAxisAngle(V(1, 0, 0), -dip - 0.06)), get phase() { return phase; }, get seat() { return seat; }, get outside() { return outside && !within; }, /** Does the ship hang on its stand? Then the two move as one. */ get hung() { return hung; }, /** What the lens goes along with. */ get body() { return phase === 'walk' ? (outside && !within ? suit.root : null) : ship.root; }, get p() { return fall.f.p; }, get facts() { return fact; }, sink, gaze, get t() { return t; }, me: legs.me,
+    land, world: w, read, heard, ship, board, unboard, /** How the ship stood in the picture before this one. */ glide: (from: Pose) => carry.start(from), pose: (): Pose => poseOf(land.cam, ship.root, q.setFromAxisAngle(V(1, 0, 0), -dip - 0.06)), get phase() { return phase; }, get seat() { return seat; }, get outside() { return outside && !within; }, /** Does the ship hang on its stand? Then the two move as one. */ get hung() { return hung; }, /** What the lens goes along with. */ get body() { return follows(phase, suit.seen) === 'suit' ? suit.root : follows(phase, suit.seen) === 'ship' ? ship.root : null; }, get p() { return fall.f.p; }, get facts() { return fact; }, sink, gaze, get t() { return t; }, me: legs.me,
     /** 0 to 1: how far the world is painted and ready to be looked at. */ get ready() { return (!w.ground || !!land.ground?.whole) && (!w.cloud || cloudsReady()); },
     /** Starts lower: 0 the black sky, 1 the ground. For looking at one moment. */ from(p: number) { fall.f.p = p; come = p > 0 ? 1 : 0; }, set seat(v: boolean) { seat = v; }, stand() { come = 1; fall.f.p = 1; }, skipOut() { if (phase === 'out') t = 99; },
     /** The next frame. Afterwards the scene and the lens are ready to be drawn. */

@@ -1,5 +1,8 @@
+import { band } from '../audio/band';
+import { ear } from '../audio/ear';
 import { BAD_DAY, movedTo } from '../brand';
 import { premiere } from '../tour/premiere';
+import { loadSettings } from '../ui/settings';
 import { createLoader } from './loader';
 import { phone } from './phone';
 import { activeRelease, dropOldVersions, install, looksLike, type Release, type World } from './store';
@@ -8,12 +11,12 @@ import { activeRelease, dropOldVersions, install, looksLike, type Release, type 
 const w: World = { base: new URL('./', location.href).href, caches: globalThis.caches, get: (u, o) => fetch(u, o), wait: ms => new Promise(r => setTimeout(r, ms)) };
 /** Space is the front page. The monster game has an address of its own. */
 const tour = location.hash !== BAD_DAY, loader = createLoader(document.getElementById('load')!, tour), version = document.querySelector<HTMLMetaElement>('meta[name=version]')?.content ?? 'dev', touch = matchMedia('(pointer: coarse)').matches;
-const AGAIN = 30 * 60e3; let using: Release | null = null, checking = false, checkedAt = 0;
+if (tour && loadSettings().volume > 0) ear.wait(); const AGAIN = 30 * 60e3; let using: Release | null = null, checking = false, checkedAt = 0;
 
 /** The page has been drawn at least once, or nobody is looking. */
 const painted = () => Promise.race([new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))), w.wait(300)]);
 async function play(first = false): Promise<void> {
-  loader.building(first); const began = performance.now(); await painted(); /* A film fills the time in which the rocket is fuelled. */ const film = tour && !document.hidden ? premiere.begin(3.3) : null; if (film) await Promise.race([premiere.made, w.wait(3000)]);
+  loader.building(first); if (tour) band.call(); const began = performance.now(); await painted(); /* A film fills the time in which the rocket is fuelled. */ const film = tour && !document.hidden ? premiere.begin(3.3) : null; if (film) await Promise.race([premiere.made, w.wait(3000)]);
   try { await (tour ? import('../tour/main') : import('../main')); await painted(); /* The sunrise is seen to its end. The rocket is made ready behind it, so nobody waits for it. */ if (!(await film) && tour && !document.hidden) await w.wait(Math.max(0, began + 3600 - performance.now())); loader.done(); }
   catch (e) { console.error(e); loader.trouble('Something is missing', 'The game could not start.', [['Try again', () => location.reload()]]); }
 }

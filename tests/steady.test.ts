@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { alive, beyond, density, follow, largest, nudge, nudges, trail, type Sight } from '../src/render/steady';
+import { alive, beyond, density, follow, largest, limbAt, LIMBS, nudge, nudges, trail, type Sight } from '../src/render/steady';
 import { lowest, slotAt, THIN } from '../src/tour/void';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), M = () => new THREE.Matrix4();
@@ -25,6 +25,10 @@ describe('the steady picture', () => {
   it('follows the ship, and a planet that comes nearer', () => {
     const a = cam(V(0, 0, -1)), b = cam(V(0.04, 0.01, -1)), ship = M().makeTranslation(1, -4, -20), ship2 = M().makeRotationY(0.05).setPosition(1.4, -4.1, -20.4), wing = V(4, 0.1, -0.4), was = sight(a, { body: ship }), now = sight(b, { body: ship2 }), m = follow(was, now);
     same(m.body, wing.clone().applyMatrix4(ship2), b, a, wing.clone().applyMatrix4(ship)); const spot = V(-3, 5, 20); same(trail(was, now, M().makeTranslation(10, 2, -90), M().makeTranslation(9, 2, -86)), spot.clone().add(V(9, 2, -86)), b, a, spot.clone().add(V(10, 2, -90)));
+  });
+  it('knows which part of somebody who walks a point belongs to, and leaves the ground beside the boot alone', () => {
+    const part = (x: number, y: number, turn: number) => { const o = new THREE.Object3D(); o.position.set(x, y, 0); o.rotation.x = turn; o.updateMatrixWorld(); return o; }, chest = { o: part(0, 1, 0), a: V(0, 0, 0), b: V(0, 0.5, 0), r: 0.3 }, arm = { o: part(0.36, 1.4, 0.9), a: V(0, 0, 0), b: V(0, -0.6, 0), r: 0.08 }, boot = { o: part(0.1, 0, 0), a: V(0, 0.08, 0), b: V(0, 0.1, -0.1), r: 0.08 }, all = [chest, arm, boot];
+    expect(limbAt(all, V(0, 1.2, 0.29))).toBe(0); expect(limbAt(all, V(0.36 + 0.07, 1.4, 0).add(V(0, -0.5 * Math.cos(0.9), -0.5 * Math.sin(0.9))))).toBe(1); expect(limbAt(all, V(0.1, 0.02, -0.05))).toBe(2); expect(limbAt(all, V(0.1, 0, 0.4))).toBe(-1); expect(limbAt(all, V(2, 1, 0))).toBe(-1); expect(limbAt([], V(0, 0, 0))).toBe(-1); expect(LIMBS).toBeGreaterThanOrEqual(13);
   });
   it('follows a planet that grows in the telescope and turns by itself', () => {
     const a = cam(V(0, 0, -1), 10), b = cam(V(0, 0, -1), 10), was = sight(a), now = sight(b), crater = V(0.3, 0.2, 0.93); const put = (x: number, y: number, r: number, turn: number) => M().compose(V(x, y, -10), new THREE.Quaternion().setFromAxisAngle(V(0.3, 1, 0).normalize(), turn), V(r, r, r)), before = put(0.01, 0, 0.5, 0.3), after = put(-0.01, 0.02, 0.51, 0.34); same(trail(was, now, before, after), crater.clone().applyMatrix4(after), b, a, crater.clone().applyMatrix4(before));
@@ -52,6 +56,7 @@ describe('the steady picture', () => {
   it('fills the points of a sharp phone, and asks no more of a weak chip than it can give', () => {
     const phone = density(390, 844, 3, 'phone'); expect(phone.fine).toBe(2.5); expect(phone.start).toBeGreaterThanOrEqual(1.5); expect(phone.least).toBeGreaterThanOrEqual(1);
     const weak = density(1920, 1080, 1, 'weak'); expect(weak.fine).toBe(1); expect(weak.start).toBeLessThan(0.8); expect(weak.least).toBeGreaterThanOrEqual(0.5);
+    /* A graphics card draws every point of the screen, on a wall of a screen too, and hardly gives way. */ for (const [w, h, d] of [[1920, 1080, 1], [2560, 1440, 1], [3840, 2160, 1], [1536, 864, 2.5]]) { const card = density(w, h, d, 'card'); expect(card.fine).toBeCloseTo(Math.min(d, 2), 5); expect(card.start).toBe(card.fine); /* If it must give way, then never below what fills a full HD screen. */ expect(w * h * card.least ** 2).toBeGreaterThan(Math.min(2.5e6, 0.7 * w * h * card.fine ** 2)); expect(card.least).toBeLessThan(card.start); } expect(density(3840, 2160, 1, 'card').least).toBeLessThan(0.65);
     const strong = density(1920, 1080, 1, 'strong'); expect(strong).toMatchObject({ fine: 1, start: 1 }); const wall = density(3840, 2160, 1, 'weak'); expect(3840 * 2160 * wall.fine ** 2).toBeLessThan(2.5e6); expect(density(1536, 864, 1.25, 'weak').fine).toBeCloseTo(1.25, 5);
     for (const d of [phone, weak, strong, wall]) { expect(d.least).toBeLessThan(d.start); expect(d.start).toBeLessThanOrEqual(d.fine); }
   });

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { blob, sinew } from '../render/geo';
 import { NOISE } from '../render/glsl';
+import type { Limb } from '../render/steady';
 import { clothMaterial, createSleeve, decal, folds, loft, type Mark } from './cloth';
 import { F, made, partsMaterial, type Detail, type Finish } from './detail';
 import { block, bolts, box, join, pipe, rail, rod, spare, tiny, turned, V, type Part } from './parts';
@@ -52,6 +53,9 @@ function boot(fine: boolean): Part[] {
 }
 
 /** You, in a suit made for other worlds. Feet at y 0, looking towards -z. */
+/** On the ground you stand upright, whatever way you floated before. The suit is the same one that turns freely beside the station. */
+export const upright = (o: THREE.Object3D, yaw: number): void => { o.rotation.set(0, -yaw, 0); };
+
 export function createSuit(detail: Detail, small: boolean) {
   const fine = !small, root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const u = { uSky: { value: new THREE.Color(0.02, 0.02, 0.03) }, uEarth: { value: new THREE.Color(0.2, 0.2, 0.2) }, uSun: { value: V(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uDust: { value: new THREE.Color(0.4, 0.3, 0.2) }, uDirt: { value: 0.4 }, /** Where the ship stands, seen from here, and how large it looks. */ uShip: { value: new THREE.Vector4(1, 0, 0, 0) }, /** Outside, high over the Earth: which way is up, 1 as long as you float there, and where you are beside the station. */ uTurn: { value: new THREE.Matrix3() }, uFloat: { value: 0 }, /** In the dark your own lamps shine on your hands. */ uGlim: { value: 0 }, uMe: { value: V() } }, pu = { uGlow: { value: 0 }, uLit: { value: 0.8 }, uDirt: { value: 0.42 }, uDirtCol: u.uDust };
@@ -118,7 +122,10 @@ export function createSuit(detail: Detail, small: boolean) {
     const low = new THREE.Group(); up.add(low); const foot = new THREE.Group(); low.add(foot); foot.position.y = -0.83; const x = add(foot, join(boot(fine)), hard); x.position.y = 0.83; return { up, low, foot, cut };
   });
   let sway = 0, seen = -1;
-  return { root, u, /** 0: only your shadow is there. 1: seen with your own eyes, so without the helmet you look out of. 2: seen from outside. */ look(k: 0 | 1 | 2) { if (k === seen) return; seen = k; root.traverse(o => { if (k) o.layers.enable(0); else o.layers.disable(0); }); if (k === 1) head.traverse(o => o.layers.disable(0)); lid.visible = k === 1; cut.value = k === 1 ? 0.41 : 9; body.position.z = k === 1 ? 0.11 : 0; }, /** Moves the arms and legs the way you walk, float or land. */
+  const P = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  /** Every part that swings on its own, as a round bar: the chest with its pack, the hips, the head, and each arm and leg above and below its joint. */
+  const limbs: Limb[] = [{ o: chest, a: P(0, 0.12, 0.11), b: P(0, 0.62, 0.11), r: 0.33 }, { o: body, a: P(-0.06, 0.88, 0), b: P(0.06, 0.88, 0), r: 0.17 }, { o: head, a: P(0, 0, 0), b: P(0, 0.03, 0.02), r: 0.2 }, ...arms.flatMap(m => [{ o: m.up, a: P(0, -0.02, 0), b: P(0, -0.23, 0), r: 0.1 }, { o: m.low, a: P(0, -0.34, 0), b: P(0, -0.72, 0), r: 0.085 }]), ...legs.flatMap(l => [{ o: l.up, a: P(0, -0.04, 0), b: P(0, -0.38, 0), r: 0.14 }, { o: l.low, a: P(0, -0.5, 0), b: P(0, -0.72, 0), r: 0.11 }, { o: l.foot, a: P(0, -0.02, 0.03), b: P(0, -0.05, -0.12), r: 0.085 }])];
+  return { root, u, limbs, /** Is it drawn, and not only its shadow? */ get seen() { return seen > 0; }, /** 0: only your shadow is there. 1: seen with your own eyes, so without the helmet you look out of. 2: seen from outside. */ look(k: 0 | 1 | 2) { if (k === seen) return; seen = k; root.traverse(o => { if (k) o.layers.enable(0); else o.layers.disable(0); }); if (k === 1) head.traverse(o => o.layers.disable(0)); lid.visible = k === 1; cut.value = k === 1 ? 0.41 : 9; body.position.z = k === 1 ? 0.11 : 0; }, /** Moves the arms and legs the way you walk, float or land. */
     pose(me: { gait: number; ground: boolean; air: number; jet: number; land: number; vx: number; vz: number; vy: number; pitch: number; /** 0 to 1: how far the hands reach out in front, left and right, and how close together. */ reach?: [number, number, number] }, g: number, dt: number, time: number, /** How the legs really stand. Without it they only swing. */ gait?: Pose, /** Up or down a slope: how far you lean into it, and how much you duck. */ up = 0, duck = 0) {
       const v = Math.hypot(me.vx, me.vz), a = me.gait * 4.1, go = Math.min(1, v / 2.4), run = Math.min(1, Math.max(0, (v - 2.5) / 3.5)), fly = me.ground ? 0 : Math.min(1, me.air * 2.2); sway += (fly - sway) * Math.min(1, dt * 6); const light = g < 3.9 ? 1 : 0, bend = me.land * 0.6, lean = -(0.05 + 0.1 * go + 0.16 * run + 0.14 * light * go) - bend * 0.4 - 0.16 * Math.max(-0.4, up) - duck * 1.3;
       if (gait) legs.forEach((l, i) => { const b = gait.legs[i]; l.up.rotation.set(b.hip, 0, b.splay); l.cut.bend(b.knee); l.cut.hang(l.low, b.knee); l.foot.rotation.x = Math.max(-0.95, Math.min(0.6, b.foot)); }); else legs.forEach((l, i) => { const s = Math.sin(a + i * Math.PI), c = Math.cos(a + i * Math.PI), hip = s * (0.42 + 0.3 * run) * go * (1 - sway) + (0.28 + (i ? 0.2 : -0.08)) * sway + bend + 0.03, knee = -(Math.max(0, c) * (0.6 + 0.6 * run) * go + 0.09) * (1 - sway) - (0.62 + 0.12 * i) * sway - bend * 1.7; l.up.rotation.x = hip; l.up.rotation.z = (i ? 1 : -1) * (0.045 + 0.05 * sway); l.cut.bend(knee); l.cut.hang(l.low, knee); /* The boot stays flat on the ground, and hangs when you fly. */ l.foot.rotation.x = Math.max(-0.5, Math.min(0.45, -(hip + knee) * (0.75 - 0.35 * go) * (1 - sway) - 0.22 * sway)); });

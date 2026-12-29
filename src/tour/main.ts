@@ -3,8 +3,9 @@ import { BAD_DAY, NAME } from '../brand';
 import { fitPaint, left } from '../cinema/bake';
 import { clampDt } from '../loop';
 import { createSteadyPost, density } from '../render/steady';
-import { createSharp } from '../render/sharp';
+import { chipOf, createSharp } from '../render/sharp';
 import { phone } from '../pwa/phone';
+import { ear, hearing } from '../audio/ear';
 import { loadSettings, saveSettings, type Settings } from '../ui/settings';
 import { createBodies } from './bodies';
 import { createChart } from './chart';
@@ -43,7 +44,7 @@ const lost = () => {
 /** The space tour has the whole page, and the whole memory of a phone, for itself. */
 function start(): void {
   document.title = NAME; for (const id of ['hud', 'film', 'touch', 'menu', 'lens']) $(id).hidden = true;
-  const canvas = $<HTMLCanvasElement>('view'), r = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false, stencil: false }), gl = r.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'), chip = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), weak = /intel|swiftshader|basic render/i.test(chip), pocket = matchMedia('(pointer: coarse)').matches; fitPaint(r, pocket); shadows(r); canvas.addEventListener('webglcontextlost', lost, { once: true });
+  const canvas = $<HTMLCanvasElement>('view'), r = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false, stencil: false }), gl = r.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'), chip = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), pocket = matchMedia('(pointer: coarse)').matches, kind = chipOf(chip, pocket); fitPaint(r, pocket); shadows(r); canvas.addEventListener('webglcontextlost', lost, { once: true });
   const settings = loadSettings(), sound = createSound(settings), post = createSteadyPost(r, new THREE.Scene(), new THREE.PerspectiveCamera()), layer = (name: string) => { const d = document.createElement('div'); d.id = name; document.body.append(d); return d; };
   const hudRoot = layer('tour'), chartRoot = layer('chart'), board = layer('board'); board.className = 'board'; hudRoot.classList.add('idle');
   const cards: Partial<Record<PlaceId, [string, string][]>> = {};
@@ -74,7 +75,8 @@ function start(): void {
   const copy = () => { const f = board.querySelector('.copy'); if (!f) return; const s = phone.state; f.innerHTML = s.update ? '<button class="tiny" data-to="again">A new version is ready</button>' : s.canInstall ? '<button class="tiny" data-to="install">Install it</button>' : s.offline && s.apple && !s.installed ? 'To keep it: Share, then Add to Home Screen.' : s.offline ? 'It works without internet.' : ''; }; phone.on(copy);
   const title = () => { board.classList.add('front'); board.innerHTML = front(thumbs, premiere.able()); copy(); board.hidden = false; }; title();
   /** The film lies over the front page. Nothing under it can be pressed until it is over. */
-  const watch = (again = false) => { if (again) void premiere.begin(0, true); premiere.sound(() => sound.unlock()); board.inert = true; stayAwake(true); premiere.after(() => { board.inert = false; if (mode === 'title') stayAwake(false); if (mode === 'title' && ready && !thumbs) board.querySelector<HTMLElement>('.main')?.focus({ preventScroll: true }); }); }; if (premiere.on) watch();
+  const heard = hearing(ear, settings, () => { saveSettings(settings); sound.loud(); }, () => sound.unlock()); ear.on(() => premiere.hear());
+  const watch = (again = false) => { if (again) void premiere.begin(0, true); premiere.sound(heard); /* Whoever turned it off is left alone. */ if (heard.state() !== 'off') sound.unlock(); board.inert = true; stayAwake(true); premiere.after(() => { board.inert = false; if (mode === 'title') stayAwake(false); if (mode === 'title' && ready && !thumbs) board.querySelector<HTMLElement>('.main')?.focus({ preventScroll: true }); }); }; if (premiere.on) watch();
   /** Whoever picked the spacewalk is let out once the ship lies beside the station. Seconds to look at it first. */
   let hatch = 0;
   board.addEventListener('click', e => { const b = (e.target as Element).closest<HTMLButtonElement>('button'); if (!b || b.disabled) return; const to = b.dataset.to, go = b.dataset.go as PlaceId | undefined; if (go) { board.classList.remove('front'); play(); journey.start('space'); journey.auto(false); if (go !== 'earth') journey.travel(go); hatch = go === 'station' ? 3 : 0; } else if (to === 'film') { sound.unlock(); watch(true); } else if (to === 'tonight') { sound.unlock(); ask(false); } else if (to === 'install') phone.install(); else if (to === 'home') home(); else if (to === 'again') location.reload(); else if (to === 'play') play(); else if (to === 'map') { play(); openMap(); } else if (to === 'auto') { journey.auto(!journey.leaning); play(); } else if (to === 'launch' || to === 'lean') { board.classList.remove('front'); play(); journey.start('pad'); journey.auto(to === 'lean'); } });
@@ -85,7 +87,7 @@ function start(): void {
   document.addEventListener('fullscreenchange', () => { if (thumbs && !document.fullscreenElement && mode === 'play') pause(); }); addEventListener('blur', () => { if (!manual && mode === 'play') pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && !manual) pause(); if (mode === 'title' && sound.context) sound.hold(document.hidden); });
   canvas.addEventListener('click', () => { if (mode === 'play' && !thumbs && !journey.high) void grab(); });
 
-  /** How fine the finished picture is, and how much of that is drawn anew each time. The rest is gathered. */ let full = density(innerWidth, innerHeight, devicePixelRatio, pocket ? 'phone' : weak ? 'weak' : 'strong'); const sharp = createSharp(full.start / full.fine, full.least / full.fine, pocket ? 0.6 : Math.min(1, 1 / full.fine)), resize = () => { full = density(innerWidth, innerHeight, devicePixelRatio, pocket ? 'phone' : weak ? 'weak' : 'strong'); full.fine *= sharp.whole; post.resize(innerWidth, innerHeight, sharp.scale * full.fine, full.fine); }; addEventListener('resize', resize); resize();
+  /** How fine the finished picture is, and how much of that is drawn anew each time. The rest is gathered. */ let full = density(innerWidth, innerHeight, devicePixelRatio, kind); const sharp = createSharp(full.start / full.fine, full.least / full.fine, pocket ? 0.6 : kind === 'card' ? 1 : Math.min(1, 1 / full.fine)), resize = () => { full = density(innerWidth, innerHeight, devicePixelRatio, kind); full.fine *= sharp.whole; post.resize(innerWidth, innerHeight, sharp.scale * full.fine, full.fine); }; addEventListener('resize', resize); resize();
   const none: Press = { x: 0, y: 0, lookX: 0, lookY: 0, run: false, jump: false, go: false, view: false }; let boltWas = 0;
   // On the first screen the rocket stands to the right of the words, and slides into the middle as you start.
   let aside = 1; const shift = (dt: number) => { if (mode !== 'title') aside = Math.max(0, aside - dt / 3); if (aside > 0 && journey.launch) { const k = aside * aside * (3 - 2 * aside), w = innerWidth, h = innerHeight; if (w > h) journey.launch.cam.setViewOffset(w, h, -w * 0.2 * k, 0, w, h); } else if (journey.launch?.cam.view?.enabled) journey.launch.cam.clearViewOffset(); };
@@ -97,7 +99,7 @@ function start(): void {
     if (thumbs && settings.shake && s.heard.bolt > 0.3 && boltWas <= 0.3 && s.stage === 'launch') navigator.vibrate?.(60); boltWas = s.heard.bolt;
   }
   let last = performance.now(), peek = 0; const times: number[] = [];
-  const loop = (now: number) => { requestAnimationFrame(loop); const ms = now - last; last = now; if (manual) return; if (ms < 200 && mode !== 'paused') { times.push(ms); if (times.length > 1200) times.shift(); if (settled && !premiere.on && sharp.frame(ms)) resize(); } sound.film(premiere.time()); if (journey.busy && mode === 'title') kit.bodies.paint(); else if (journey.busy && journey.stage !== 'launch') kit.bodies.paint(); const seen = !premiere.covers || peek > 0; frame(ms / 1000, undefined, seen); if (seen && peek > 0) { peek--; kit.bodies.turn.given(); } };
+  let place = ''; const loop = (now: number) => { requestAnimationFrame(loop); const ms = now - last; last = now; if (manual) return; if (ms < 200 && mode !== 'paused') { times.push(ms); if (times.length > 1200) times.shift(); if (journey.stage !== place) { place = journey.stage; sharp.hope(); } if (settled && !premiere.on && sharp.frame(ms)) resize(); } sound.film(premiere.time()); if (journey.busy && mode === 'title') kit.bodies.paint(); else if (journey.busy && journey.stage !== 'launch') kit.bodies.paint(); const seen = !premiere.covers || peek > 0; frame(ms / 1000, undefined, seen); if (seen && peek > 0) { peek--; kit.bodies.turn.given(); } };
   requestAnimationFrame(loop);
   // While you read, the planets are painted and everything is shown to the graphics chip once.
   void (async () => {
@@ -109,7 +111,7 @@ function start(): void {
   })();
 
   if (import.meta.env.DEV) { const api = {
-    journey, hud, log, sound, settings, hands, chart, post, renderer: r, times, get mode() { return mode; }, get ready() { return ready; }, get scale() { return sharp.scale; }, chip, info: () => r.info, openMap, shut, pause,
+    journey, hud, log, sound, suit: kit.suit, settings, hands, chart, post, renderer: r, times, get mode() { return mode; }, get ready() { return ready; }, get scale() { return sharp.scale; }, chip, info: () => r.info, openMap, shut, pause,
     /** Holds the clock, so time only runs when asked. */ hold(on: boolean) { manual = on; }, begin(from: 'pad' | 'space', lean = false) { manual = true; mode = 'play'; board.hidden = true; hudRoot.classList.remove('idle'); journey.start(from); journey.auto(lean); },
     /** Runs some seconds with chosen hands; what is pressed counts once. */
     async run(seconds: number, own: Partial<Press> = {}, rate = 20, /** So many pictures at the end are really drawn. */ seen = 4) { manual = true; const n = Math.max(1, Math.round(seconds * rate)); for (let i = 0; i < n; i++) { if (journey.busy) kit.bodies.paint(); frame(1 / rate, i ? { ...own, go: false, view: false, faster: false, slower: false, skip: false } : own, i >= n - seen); if (i % 6 === 5) await new Promise(q => setTimeout(q, 0)); } return `${journey.stage} ${journey.show.phase} ${journey.show.place ?? ''} ${journey.show.act}`; },
