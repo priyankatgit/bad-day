@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { AIRY } from '../render/steady';
 import { partsMaterial } from './detail';
 import { createFloat, follow, gap, groundAt, heightOfSun, HIGH, LINE, shine, turnRate, warmthAt, wayThrough, type P3, type Solid } from './eva';
 import type { Halo } from './gaze';
@@ -81,7 +82,7 @@ export function createOutside(r: THREE.WebGLRenderer, kit: Kit, space: Void) {
   let over = false;
   const api = {
     /** The station with all its rails takes a while to build. It happens a little at a time, while the picture goes on. */ async build() { const g = building(!small, true), rest = () => new Promise(q => setTimeout(q, 6)); let since = performance.now(); for (;;) { const x = g.next(); if (over) return; if (x.done) { await rest(); if (!over) wear(house, join(x.value)); await rest(); return; } if (performance.now() - since > 3) { await rest(); since = performance.now(); } } },
-    read, heard, me, told, get phase() { return phase; }, get t() { return t; }, get outside() { return outside; }, /** For the steady picture. */ get sight() { return { eye: shot.eye, turn: F, ball: { at: ea.o.position, r: ea.spot.r * ea.o.scale.x }}; }, /** For looking at one moment. */ set theta(v: number) { theta = v; }, get theta() { return theta; }, set ground(v: number) { ground = v; }, roll,
+    read, heard, me, told, get phase() { return phase; }, get t() { return t; }, get outside() { return outside; }, /** The ship itself is on its way, to where it waits or back. Else it is you who moves. */ get flies() { return (phase === 'go' && t < OUT * close) || (phase === 'in' && t > 5.7); }, /** For the steady picture. */ get sight() { return { eye: shot.eye, turn: F, balls: [{ o: ea.skin ?? ea.o, at: ea.o.position, r: ea.spot.r * ea.o.scale.x, reach: AIRY }] }; }, /** For looking at one moment. */ set theta(v: number) { theta = v; }, get theta() { return theta; }, set ground(v: number) { ground = v; }, roll,
     /** Shows it to the graphics chip once, before it is needed. */ glance() { scene.add(root, line.mesh, suit.root, dazzle); show(true); dazzle.visible = true; return () => { if (phase === 'gone') scene.remove(root, line.mesh, suit.root, dazzle); }; },
     /** Takes over the picture exactly as free flight has left it. */
     begin() {

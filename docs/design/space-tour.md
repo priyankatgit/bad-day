@@ -79,7 +79,7 @@ The owner, 29 December 2026, on the steps of the ship: the astronaut could not w
 - **No cut between the world and the ship.** Down the steps, up the steps, through the door, into the seat, and off: each is one take. From far away the picture melts over to the foot of the steps.
 - **Inside, your own eyes.** Nobody holds a camera in a corridor. Behind you, the lens swings round you before it would look through the hull.
 - **Light in a room is worked out once.** How much of the room and of its lamps each corner sees is found while loading (`src/tour/cabin.ts`), and only the Sun through the door and the windows moves. That way it looks lived in and costs almost nothing.
-- **Say what flies together.** The picture is gathered over many moments (`src/render/steady.ts`). Ship, stand, ropes and balloon move as one on the way down. When that was not said, the rails fell apart into dots.
+- **Say what flies together.** The picture is gathered over many moments (`src/render/steady.ts`). Ship, stand, ropes and balloon move as one on the way down. When that was not said, the rails fell apart into dots. Every far world goes its own way too, up to three at once (`trail`, `largest`), and one that stands behind you never counts. Its slice of depth is no distance: unpressed, it tells where each point of that world really is. When this was wrong, the Moon looked as if built from squares wherever the picture was drawn with few points. So judge a world at the coarsest size (`post.resize(w, h, 0.52, 1)`), beside the bare picture.
 - **A planet stands still when you come near.** The ship glides to its place in one move, and in the fire of the air only the ship shudders.
 
 ## Approaches considered

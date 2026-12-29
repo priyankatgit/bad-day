@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { AIRY } from '../render/steady';
 import { direction } from './air';
 import type { Bodies } from './bodies';
 import { iceRings } from './bodies';
@@ -168,7 +169,7 @@ export function createTonight(r: THREE.WebGLRenderer, kit: { detail: Detail; bod
       // Lean back: from one to the next, each with a look through the glass, and then the whole night in one minute.
       if (lean) { leanAt += dt; const list = ROWS.filter(id => rows.find(x => x.id === id)!.spans.length && id !== 'uranus' && id !== 'neptune'), i = lean - 1, id = list[i]; if (id) { if (leanAt - dt <= 0) api.seek(id); if (phase === 'hill' && leanAt > 8 && leanAt < 9 && balls[id].stand.up > 3) { target = id; worldOf(id); phase = 'aim'; goTo(id); } if (leanAt > 21) { if (phase === 'tube') { api.back(); cut = 'out'; } lean++; leanAt = 0; } } else if (leanAt - dt <= 0) { api.slide(0.05); api.play(true); goTo('polaris'); pitch = Math.max(pitch, 20); } else if (!playing && leanAt > 5) { phase = 'gone'; lean = 0; } } void eased; return cut;
     },
-    /** What the steady picture needs to know. */ get sight() { return { eye: phase === 'tube' ? { x: 0, y: 0, z: 0 } : land.seen, turn: null, ball: null, body: phase === 'tube' ? null : scope.tube, split: phase === 'tube' ? 0 : MOST, sky: phase === 'tube' ? null : wheel }; },
+    /** What the steady picture needs to know. */ get sight() { return { eye: phase === 'tube' ? { x: 0, y: 0, z: 0 } : land.seen, turn: null, /* In the glass a world grows, and trembles in the air. */ balls: phase === 'tube' ? [{ o: (worldOf(target).userData.ball as THREE.Group).userData.ball as THREE.Mesh, at: worldOf(target).position, r: worldOf(target).scale.x, reach: target === 'jupiter' ? 28 : target === 'saturn' ? 2.35 : AIRY }] : [], from: phase === 'tube' ? -1 : undefined, body: phase === 'tube' ? null : scope.tube, split: phase === 'tube' ? 0 : MOST, sky: phase === 'tube' ? null : wheel }; },
     /** Shows everything once, unseen. */ glance(what: 'hill' | SkyId): () => void { if (what === 'hill') { const l = lines.visible, m = moon.visible; lines.visible = moon.visible = true; return () => { lines.visible = l; moon.visible = m; }; } target = what; worldOf(what); tubeT = 9; dressTube(1080); beads.visible = far.points.visible = true; return () => { beads.visible = false; }; },
     dispose() { land.dispose(); scope.dispose(); for (const o of [points, far.points, lines, soft.m, ball.m, dome, lamps, beads]) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } (milk.material as THREE.Material).dispose(); },
   }; let jumped = false; return api;
