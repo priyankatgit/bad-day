@@ -4,6 +4,11 @@ The owner, 29 December 2026: what else could we add "so even kids who love space
 
 Nothing here is decided. It is a list to choose from, with an order we would suggest.
 
+**Kept for later.** The owner, 29 December 2026: "just note down this idea, will do it later". Nothing of it is being built now. When it is time, two things stand first in line:
+
+1. **The hammer and the feather,** number 1 in the list below. Small, and good for children and adults alike.
+2. **The suits, and out through the airlock,** which would finish the space station. It stands in the order of work in [station-inside.md](station-inside.md).
+
 ## One rule for all of them
 
 **Do it first, read it second.** Nobody learns gravity from a number. You jump, you are surprised, and only then one short sentence says why. Whoever wants more touches once and gets the grown-up answer: the real number, how we know it, and what nobody knows yet. So a child of six and an engineer can stand in the same place, and nobody is bored.
