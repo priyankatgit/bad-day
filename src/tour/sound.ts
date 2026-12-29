@@ -46,6 +46,8 @@ export function createSound(settings: Settings) {
     unlock() { const c = ear.open(); if (!ac) { ac = c; g = build(c); } }, get context() { return ac; }, get graph() { return g; }, get voices() { return pitches.size; },
     /** As loud as the settings say, at once. */ loud() { if (g) to(g.master.gain, settings.volume, 0.08); },
     hold(on: boolean) { if (!ac || !g) return; to(g.master.gain, on ? 0 : settings.volume, 0.15); if (on) setTimeout(() => { if (on && ac && g && g.master.gain.value < 0.02) void ac.suspend(); }, 900); else void ac.resume(); },
+    /** Everything of the ship and the world falls silent: the film has the room. */
+    quiet() { if (!ac || !g) return; for (const x of [g.roar, g.low, g.tear, g.hum, g.fan, g.air, g.fire, g.jet, g.rush, g.rain, g.drone, g.surf, g.singers]) to(x.gain, 0, 0.35); for (const x of g.wind) to(x.v.gain, 0, 0.35); },
     /** The music of the film, at this moment of it. The page may stand still for many seconds while the rocket is built, so it is written far ahead. null: it is over. */
     film(t: number | null) {
       if (!ac || !g || ac.state !== 'running') return; const now = ac.currentTime;

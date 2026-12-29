@@ -12,11 +12,11 @@ The owner's words: "make them experience, if it is possible by humankind, how it
 
 1. **Launch.** The rocket stands on the pad before sunrise. One press lights the engines. Through the clouds, the hardest push, the boosters fall away and tumble back to Earth, the sky goes black, the engines stop, silence.
 2. **Fly.** Mouse or thumb steers. W and S (or two buttons) change the speed in eight steps, from orbit speed to light speed and far beyond it.
-3. **Choose.** M opens the star map: our solar system, other suns, wonders, other galaxies. Pick one and the ship takes you there. Or fly there yourself.
+3. **Choose.** M opens the menu, "Where to?": our solar system, other suns, wonders, other galaxies. Pick one and the ship takes you there. Or fly there yourself.
 4. **Land.** Come close and press E. You fall into the air of that world. Each one has its own trouble, taken from what real probes met. Keep the ship in the bright ring with the mouse or arrows. Let go, and the autopilot catches it: you are never sent back.
 5. **Walk.** The hatch opens. You walk down the steps of the ship, and back up and in whenever you like. Real gravity: on the Moon you jump six times as far. Real sky colour, real size of the Sun, real weather. Short facts appear as you go. E takes off again.
 6. **Further.** A wormhole opens to four galaxies. The black hole can be circled, and entered.
-7. **Look closer.** Rest your eyes on something in the sky or on the ground, and it tells you what it is. H turns your head to where home is. On the Moon, Mars, Venus and Titan the real machines that people left there stand a short walk away. A logbook in the star map keeps every place and every story.
+7. **Look closer.** Rest your eyes on something in the sky or on the ground, and it tells you what it is. H turns your head to where home is. On the Moon, Mars, Venus and Titan the real machines that people left there stand a short walk away. A logbook in the menu keeps every place and every story.
 8. **Sink.** On the worlds of gas, G lets the deck go down, into the dark and the heat, to where the last probe fell silent, and up again.
 9. **Meet what drifts between the worlds.** The space station, the Webb telescope, a comet, the asteroid belt and Voyager 1. Nothing to land on, so the ship goes round them, lights them with its lamps, and they tell three or four short stories. At full power it curves past them.
 10. **Go outside.** Beside the space station, E opens the hatch. You float out on a line, with small jets on your back, over a turning Earth. There is a lost bag to catch, a wing to roll out, and seven stories. One press brings you home.
@@ -135,6 +135,16 @@ The owner asked for south, north, east, and a compass. There is no north in spac
 - Directions are the true ones, for planets (where they stand today), stars, the middle of the Milky Way, and other galaxies.
 - Distances are squeezed, or nothing would fit on one map. Farther always stays farther. The numbers beside the names are the real ones.
 - Names never cover each other or a button. When there is no room, the place keeps its mark and loses its name until you come closer.
+
+## Where to?
+
+The owner, 29 December 2026: the spacewalk and every other choice must also be in this menu, so that nobody has to come out of the journey to find something. What was a star map is now the one place for everything.
+
+- **Two kinds of things.** Places, in four lists, and "Things to do" (`menu.ts`): what the button in front of you does now, a spacewalk, tonight's sky, the bird's eye view, leaning back, the window seat, the launch, the film, settings, and on the ground, where home is. What is offered fits where you stand, and nothing is offered twice.
+- **Go there, or do it there.** A place where something waits has a second button: land there, go outside, fall in, fly through it. The ship flies there and does it by itself (`createErrand`). Whoever takes the controls on the way has changed their mind, and nothing more happens.
+- **From anywhere.** A choice made on a world, on the hill at night or in another galaxy works at once: the picture melts to the ship above the Earth and goes on from there (`cut` in `journey.ts`). The launch pad is built again while you look down at the Earth, so there is no loading screen.
+- **Nothing off the glass.** On a phone everything stands in rows, held upright or sideways. No list has to be pushed to the side to be seen.
+- **Bad Day is not in it.** It is another game, with its own door.
 
 ## The film while it fuels
 

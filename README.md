@@ -105,6 +105,10 @@ Where you live stays on your device. Nobody is told.
 
 <p align="center"><img src="docs/media/tour-black-hole-wide.webp" width="100%" alt="The spacecraft in front of a black hole and its glowing disc, bent over the top by gravity"></p>
 
+**Everything in one place.** One button, "Where to?", opens every world and everything there is to do: a spacewalk, tonight's sky, the view from above, the launch once more, the film. Choose, and the ship takes you there and does it. You never have to go back to the start.
+
+<p align="center"><img src="docs/media/tour-menu-wide.webp" width="100%" alt="The menu, Where to: the Sun and the planets in a row over a dimmed view of space, with the names of the other lists above"></p>
+
 ## What waits for you
 
 - **21 worlds to stand on**, each with its own gravity, sky, weather and trouble on the way down, taken from what real probes met.
@@ -116,7 +120,7 @@ Where you live stays on your device. Nobody is told.
 - **A compass, a round map and a bird's eye view** from your ship to the farthest galaxy, so you always know where you are and which way to turn.
 - **Nothing to win, nothing locked, and no way to die.** Let go of the controls and the autopilot flies.
 - **Lean back** (T): the ship makes the whole journey by itself while you watch.
-- **Look at something for a moment** and it tells you its story. A logbook in the star map keeps every place and every story.
+- **Look at something for a moment** and it tells you its story. A logbook in the menu keeps every place and every story.
 - **What is known and what is imagined** are kept apart. The facts were checked against NASA and ESA, and where nobody has ever looked, the screen says so. Where each one comes from: [the design notes](docs/design/space-tour.md).
 
 | | In space | On the way down | On foot | Outside, at the station | On the hill at night |
@@ -125,7 +129,7 @@ Where you live stays on your device. Nobody is told.
 | W A S D | W faster, S slower | | Walk | Float, towards where you look | |
 | Space | | Hold to hurry | Jump, hold for the jet | Up | Let the night pass |
 | E | Land, or go outside | | Board and take off | Catch the bag, roll out the wing | The telescope, then fly there |
-| M | Star map and logbook | | Star map and logbook | Star map and logbook | |
+| M | Where to? | | Where to? | Where to? | Where to? |
 | B | Bird's eye view (then drag, wheel, and touch a place) | | | | |
 | V | Window seat | Window seat | See yourself | See yourself | |
 | H | | | Where is home? | Back to the ship | |
